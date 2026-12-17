@@ -48,6 +48,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
   'packages/advisor/tool-advisor': { category: 'optional', reason: 'Model-facing advisor tool registered with the advisor service.' },
   'packages/advisor/advisor-driver': { category: 'optional', reason: 'Agent-lifecycle driver bound to the advisor service.' },
+  'packages/llm/cache-keepwarm': { category: 'optional', reason: 'Prompt-cache keep-warm service mounted through a disabled base bundle row and enabled explicitly by a profile patch.' },
+  'packages/context/tool-context-wasted': { category: 'optional', reason: 'Model-facing mark_context_wasted tool registered only when context-wasted is enabled.' },
   'packages/workflow/graph-workflow': { category: 'optional', reason: 'Graph workflow service mounted through disabled base bundle rows and enabled explicitly by a profile patch.' },
   'packages/workflow/tool-graph-workflow': { category: 'optional', reason: 'Model-facing workflow_run tool registered only when graph workflows are enabled in a profile.' },
   'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },

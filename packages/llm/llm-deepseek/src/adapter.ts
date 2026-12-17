@@ -97,6 +97,12 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
     options: GenerateOptions<string>, connection: C, signal: AbortSignal, activity: () => void,
   ): AsyncGenerator<StreamChunk> {
     signal.throwIfAborted()
+    if (options.cacheRetention !== undefined && options.cacheRetention !== 'none' && options.cacheRetention !== 'short') {
+      throw new LlmError(
+        `DeepSeek Messages does not support cacheRetention "${options.cacheRetention}"`,
+        'UNSUPPORTED_OPTION',
+      )
+    }
     const { messages, versions } = await prepareImages(
       options.messages, connection, options.model, this.dependencies.resolveAttachments?.(), this.imageAccess, signal,
     )

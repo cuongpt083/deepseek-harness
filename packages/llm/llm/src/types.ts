@@ -172,6 +172,21 @@ export interface FinishReasonMap {
 export type FinishReason = FinishReasonMap[keyof FinishReasonMap]
 
 /**
+ * Prompt-cache retention preference for one model request. `none` disables
+ * prompt caching where the route supports it, `short` uses the provider's
+ * default ephemeral TTL, and `long` requests the provider's long-lived TTL.
+ */
+export type CacheRetention = 'none' | 'short' | 'long'
+
+/** Prompt-cache retention support declared by one adapter route and model. */
+export interface LlmCacheCapabilities {
+  /** Retention values this exact route accepts for one request. */
+  readonly retention: readonly CacheRetention[]
+  /** Whether this exact route supports long retention (provider TTL of an hour or more). */
+  readonly longRetention: boolean
+}
+
+/**
  * Token accounting for one model call (cache fields are optional).
  *
  * Counts are DISJOINT: `inputTokens` is uncached input only; cached input is
@@ -462,6 +477,8 @@ export interface LlmResolvedModelInfo extends LlmModelInfo {
   systemPromptUpdate?: SystemPromptUpdate
   /** Declared mid-conversation tool declaration handling; absent means every request declares the complete tool list. */
   toolUpdate?: ToolUpdate
+  /** Prompt-cache retention capability for this exact route and model. */
+  cacheCapabilities?: LlmCacheCapabilities
 }
 
 /**
@@ -603,6 +620,12 @@ export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {
    * requests leave it unset.
    */
   purpose?: Purpose
+  /**
+   * Per-request prompt-cache retention override. Omission keeps the route
+   * profile's configured default. A value outside the exact model route's
+   * declared {@link LlmCacheCapabilities} fails with `UNSUPPORTED_OPTION`.
+   */
+  cacheRetention?: CacheRetention
 }
 
 export type { MessageId, ToolCallId, ProviderRequestId, LlmAttemptId, ReasoningEffortId } from './brand.ts'

@@ -619,6 +619,25 @@ interface LlmModelReasoningInfo {
 ```
 
 ```ts type-equiv
+/**
+ * Prompt-cache retention preference for one model request. `none` disables
+ * prompt caching where the route supports it, `short` uses the provider's
+ * default ephemeral TTL, and `long` requests the provider's long-lived TTL.
+ */
+type CacheRetention = 'none' | 'short' | 'long'
+```
+
+```ts type-equiv
+/** Prompt-cache retention support declared by one adapter route and model. */
+interface LlmCacheCapabilities {
+  /** Retention values this exact route accepts for one request. */
+  readonly retention: readonly CacheRetention[]
+  /** Whether this exact route supports long retention (provider TTL of an hour or more). */
+  readonly longRetention: boolean
+}
+```
+
+```ts type-equiv
 /** Exact-route model metadata resolved by its owning adapter. */
 interface LlmResolvedModelInfo extends LlmModelInfo {
   /** Provider-owned context capacity when known. */
@@ -631,6 +650,8 @@ interface LlmResolvedModelInfo extends LlmModelInfo {
   systemPromptUpdate?: SystemPromptUpdate
   /** Declared mid-conversation tool declaration handling; absent means every request declares the complete tool list. */
   toolUpdate?: ToolUpdate
+  /** Prompt-cache retention capability for this exact route and model. */
+  cacheCapabilities?: LlmCacheCapabilities
 }
 ```
 
@@ -708,6 +729,12 @@ interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {
    * requests leave it unset.
    */
   purpose?: Purpose
+  /**
+   * Per-request prompt-cache retention override. Omission keeps the route
+   * profile's configured default. A value outside the exact model route's
+   * declared {@link LlmCacheCapabilities} fails with `UNSUPPORTED_OPTION`.
+   */
+  cacheRetention?: CacheRetention
 }
 ```
 
@@ -901,6 +928,8 @@ interface PreparedLlmCall {
   readonly systemPromptUpdate?: SystemPromptUpdate
   /** Exact model tool update mode captured with the adapter dispatch generation. */
   readonly toolUpdate?: ToolUpdate
+  /** Exact model prompt-cache retention capability captured with the adapter dispatch generation. */
+  readonly cacheCapabilities?: LlmCacheCapabilities
   /** Config fields materialized by the captured adapter rather than proposed by the caller. */
   readonly adapterDefaults: LlmCallConfigAdapterDefaults
   /**
@@ -934,6 +963,19 @@ declare abstract class LlmAdapter {
    * @returns a resolved policy, or `undefined` to use the normal defaults.
    */
   providerRetryPolicy(_provider: string): ResolvedRetryPolicy | undefined;
+  /**
+   * Resolve prompt-cache retention capability for one exact model route.
+   * The base implementation declares no long-retention support.
+   * @param _provider - registered provider route.
+   * @param _model - exact model id.
+   * @param _signal - optional cancellation for adapter-owned capability lookup.
+   * @returns supported retention values and long-retention availability.
+   */
+  cacheCapabilities(
+    _provider: string,
+    _model: string,
+    _signal?: AbortSignal,
+  ): Promise<LlmCacheCapabilities> | LlmCacheCapabilities;
   /**
    * Resolve provider-side request-image pricing for one exact model route.
    * The default declares none, so consumers fall back to their own neutral

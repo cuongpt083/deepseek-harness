@@ -6,16 +6,16 @@ Kế hoạch này cụ thể hóa lộ trình ở `12-pham-vi-va-lo-trinh-v1.md`
 
 Cập nhật theo commit gần nhất trên nhánh `dsh-cuongpt`; trạng thái này chỉ ghi những gì đã nằm trong commit, không ghi công việc đang làm dở.
 
-| Giai đoạn | Trạng thái | Commit | Ghi chú |
+| Giai đoạn | Trạng thái | Mốc | Ghi chú |
 |---|---|---|---|
-| P0 — Thiết kế và Agent Note | Hoàn thành | `9571fce042` | Đã chốt `14-thiet-ke-p0.md`, bốn Agent Note proposed, D16–D19 và cập nhật `02`, `09`, `10`, `12`, `13`. |
-| P1 — Workflow đồ thị | Hoàn thành | `b980ad9895` | Đã có engine/format/registry/projection/driver/tool `workflow_run`, bundle rows mặc định tắt, catalog, persistence record, snapshot `graph-workflow-step` (M6/M7) và test AC-40..AC-53 trừ AC-50. |
-| P2 — Advisor | Đã triển khai phần mã, tài liệu và kiểm thử; còn thiếu snapshot phiên M1–M4 | `6cf13e9846` | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Chưa bổ sung các snapshot phiên M1–M4 của P2.6. |
-| P2.5 — Context/keep-warm v1 | Chưa bắt đầu | — | Phụ thuộc kết quả spike P0.3 đã có trong `14-thiet-ke-p0.md`. |
+| P0 — Thiết kế và Agent Note | Hoàn thành | P0 | Đã chốt `14-thiet-ke-p0.md`, bốn Agent Note proposed, D16–D19 và cập nhật `02`, `09`, `10`, `12`, `13`. |
+| P1 — Workflow đồ thị | Hoàn thành | P1 | Đã có engine/format/registry/projection/driver/tool `workflow_run`, bundle rows mặc định tắt, catalog, persistence record, snapshot `graph-workflow-step` (M6/M7) và test AC-40..AC-53 trừ AC-50. |
+| P2 — Advisor | Đã triển khai phần mã, tài liệu và kiểm thử; còn thiếu snapshot phiên M1–M4 | P2 | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Chưa bổ sung các snapshot phiên M1–M4 của P2.6. |
+| P2.5 — Context/keep-warm v1 | Hoàn thành | P2.5 | Đã có `packages/llm/cache-keepwarm`, `packages/context/{context-wasted,tool-context-wasted}`, LLM cache-retention seam, bundle rows mặc định tắt, catalog, persistence record, snapshot `context-wasted-mark` và test AC-90..AC-95. |
 | P4 — Gia cố và bàn giao | Chưa bắt đầu | — | Chờ P2.5; P4 sẽ rà lại toàn bộ ma trận AC và snapshot phiên. |
 | v1.1 — Optimizer đầy đủ | Chưa bắt đầu | — | Sau P2.5/P4. |
 
-Ghi chú kiểm chứng P2 tại commit `6cf13e9846`: `vitest` cho `packages/advisor`, `packages/workflow/tool-graph-workflow`, `packages/session/session-format-catalog` (79 test), `typecheck`, `lint`, `duplication`, `hygiene` (34/34), `doc-sync` (43/44 sau đó sửa nốt JSDoc và kiểm riêng xanh), `build:artifacts` và `build:check` đều xanh.
+Ghi chú kiểm chứng P2: `vitest` cho `packages/advisor`, `packages/workflow/tool-graph-workflow`, `packages/session/session-format-catalog` (79 test), `typecheck`, `lint`, `duplication`, `hygiene` (34/34), `doc-sync` (43/44 sau đó sửa nốt JSDoc và kiểm riêng xanh), `build:artifacts` và `build:check` đều xanh.
 
 ## 1. Ràng buộc chung
 

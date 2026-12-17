@@ -27,7 +27,7 @@ English | [中文](README.zh.md)
 
 Mount this plugin when a composition routes model requests through pi-ai's provider catalogs or through gateways that pi-ai's installed catalog does not describe. The `providers` dictionary configures the routes of the row itself: each key is the provider route name a request selects with `GenerateOptions.provider`. A composition layer that adds a route without restating that dictionary writes a [provider row](#add-a-route-from-another-composition-layer) instead.
 
-The adapter accepts the LLM service's [request-only user inputs](../llm/README.md#use-this-package) alongside durable history. User identity and attribution do not enter pi-ai content; assistant replay metadata and tool-call correlation remain attached to durable messages.
+The adapter accepts the LLM service's [request-only user inputs](../llm/README.md#use-this-package) alongside durable history. A per-request `cacheRetention` overrides the profile's configured retention (`none`, `short`, or `long`); the resolved model advertises `cacheCapabilities`, derived from its wire protocol and `compat.supportsLongCacheRetention`, and unsupported values fail with `UNSUPPORTED_OPTION`. User identity and attribution do not enter pi-ai content; assistant replay metadata and tool-call correlation remain attached to durable messages.
 
 ### When to choose it
 

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cache-Warmhaltung",
+    "description": "Hält Provider-Prompt-Caches über inaktive Agent-Session-Runden hinweg warm."
+  }
+}

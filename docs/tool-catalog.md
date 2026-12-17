@@ -54,6 +54,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`, `ctx.graphWorkflows`, `a calling Agent` | `tool/call`, `tool/result` | - | The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true. |
 | `@deepseek-ai/dsh-tool-advisor` | `advisor` | `ctx.tools`, `ctx.advisor`, `a calling Agent` | `tool/call`, `advisor/consult-prompt and advisor/consult-result for calls that reach the model`, `tool/result` | - | The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch. |
+| `@deepseek-ai/dsh-tool-context-wasted` | `mark_context_wasted` | `ctx.tools`, `ctx.contextWaste`, `a calling Agent` | `tool/call`, `context/wasted`, `tool/result` | - | The tool registers only while `contextWaste.enabled` is true; bundle rows are disabled by default and enabled by a profile patch. |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt`, `ctx.agents` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 
@@ -3174,6 +3175,43 @@ Refusals return a code and guidance: advisor_disabled (no preset configured), ad
 Source: [`packages/advisor/tool-advisor/src/index.ts`](../packages/advisor/tool-advisor/src/index.ts)
 
 The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch.
+
+<a id="deepseek-aidsh-tool-context-wasted"></a>
+
+## `@deepseek-ai/dsh-tool-context-wasted`
+
+### `mark_context_wasted`
+
+Mark tool call/result pairs you have already absorbed as wasted context.
+
+Use recent to mark the most recent tool results, or provide explicit decimal sequence ids from the session log. Marked pairs are omitted from later requests only when the prompt cache is cold, and pairs from the current turn are always kept. An empty selection or no matching ids returns the context_wasted_empty error.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "recent": {
+      "type": "integer",
+      "description": "Number of most recent tool results to mark (1 through 50)."
+    },
+    "ids": {
+      "type": "array",
+      "description": "Explicit decimal sequence ids naming tool calls or results to mark.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "description": "Optional short reason recorded with the mark event."
+    }
+  }
+}
+```
+
+Source: [`packages/context/tool-context-wasted/src/index.ts`](../packages/context/tool-context-wasted/src/index.ts)
+
+The tool registers only while `contextWaste.enabled` is true; bundle rows are disabled by default and enabled by a profile patch.
 
 <a id="deepseek-aidsh-tool-workspace-dependencies"></a>
 

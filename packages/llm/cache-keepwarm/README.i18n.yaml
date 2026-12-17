@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/llm/cache-keepwarm/README.md
+/:
+  en: 36fd2b615a55463e
+  zh: d371379dfdfb0324
+/deepseek-ai-dsh-cache-keepwarm:
+  en: b182afa60c818c7d
+  zh: 589c1b282c3ac45a
+/deepseek-ai-dsh-cache-keepwarm/summary:
+  en: 75e224e23d72fe71
+  zh: e85ce7ebbc8ce062
+/deepseek-ai-dsh-cache-keepwarm/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 75f067b4c4218355
+/deepseek-ai-dsh-cache-keepwarm/use-this-package:
+  en: 301a8033c603708d
+  zh: 03baab735cc58ae2
+/deepseek-ai-dsh-cache-keepwarm/use-this-package/policy-and-actions:
+  en: d653be0b43239e27
+  zh: 64364c8f0c3a4b20
+/deepseek-ai-dsh-cache-keepwarm/use-this-package/overrides-and-runner-lifecycle:
+  en: 30999acfaf7389c1
+  zh: 62ec3f70022b30ee
+/deepseek-ai-dsh-cache-keepwarm/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: c5500056b41ce570
+/deepseek-ai-dsh-cache-keepwarm/understand-the-implementation/design-concept:
+  en: 0fbeb12ffcb24caf
+  zh: 2f9648cfa8ec111f
+/deepseek-ai-dsh-cache-keepwarm/understand-the-implementation/source-map:
+  en: 382b7515b337f7c1
+  zh: 915c125c1a33bcca
+/deepseek-ai-dsh-cache-keepwarm/further-exploration:
+  en: 19ff2aa285fcbede
+  zh: d08618c83640f385
+/deepseek-ai-dsh-cache-keepwarm/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-cache-keepwarm/model-experience/keep-warm-ping-request:
+  en: 2cc7ec2370113966
+  zh: 8fa03261e505e453
+/deepseek-ai-dsh-cache-keepwarm/model-experience/keep-warm-ping-request/what-the-model-sees:
+  en: 6f2038d18c96af8b
+  zh: 650602c90929e38e
+/deepseek-ai-dsh-cache-keepwarm/model-experience/keep-warm-ping-request/token-effect:
+  en: ec782cea31b77b26
+  zh: 0298d993b1d1fe01
+/deepseek-ai-dsh-cache-keepwarm/model-experience/keep-warm-ping-request/kv-cache-effect:
+  en: d2ac565fec17d06d
+  zh: 1ad8d6e8c27aebb9
+/deepseek-ai-dsh-cache-keepwarm/known-limitations-and-deferred-work:
+  en: c700c214a7f1d619
+  zh: f478c51abbb2e1d3
+/deepseek-ai-dsh-cache-keepwarm/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

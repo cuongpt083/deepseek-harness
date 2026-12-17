@@ -382,6 +382,11 @@ flowchart LR
   svc_advisor["ctx.advisor<br/>Advisor service"]
   pkg_tool_advisor["tool-advisor"]
   pkg_advisor_driver["advisor-driver"]
+  pkg_cache_keepwarm["cache-keepwarm"]
+  svc_cacheKeepWarm["ctx.cacheKeepWarm<br/>Cache keep-warm service"]
+  pkg_context_wasted["context-wasted"]
+  svc_contextWaste["ctx.contextWaste<br/>Wasted-context service"]
+  pkg_tool_context_wasted["tool-context-wasted"]
   pkg_workflow["workflow"]
   svc_workflowEngine["ctx.workflowEngine<br/>Workflow script engine"]
   pkg_tool_workflow["tool-workflow"]
@@ -426,6 +431,7 @@ flowchart LR
   pkg_bash_local --> svc_shell
   pkg_bash_sandbox --> svc_shell
   pkg_browser_use --> svc_browserUse
+  pkg_cache_keepwarm --> svc_cacheKeepWarm
   pkg_cli_account --> svc_cliAccounts
   pkg_client_config --> svc_config
   pkg_client_connection --> svc_connection
@@ -449,6 +455,7 @@ flowchart LR
   pkg_compaction_tool_result_pruner --> svc_toolResultPruner
   pkg_computer_use --> svc_computerUse
   pkg_config_editor --> svc_configEditor
+  pkg_context_wasted --> svc_contextWaste
   pkg_cordis_host_runner --> svc_cordisInspect
   pkg_cordis_host_runner --> svc_dynamicCordisRunner
   pkg_credentials --> svc_credentials
@@ -631,6 +638,7 @@ flowchart LR
   svc_browserUse --> pkg_experimental_browser_use_chrome_devtools_mcp
   svc_browserUse --> pkg_experimental_browser_use_playwright_mcp
   svc_browserUse --> pkg_experimental_browser_use_stagehand_native
+  svc_cacheKeepWarm --> pkg_context_wasted
   svc_clientModules --> pkg_client_hmr
   svc_compaction --> pkg_compaction_basic
   svc_computerUse --> pkg_experimental_computer_use_cua_driver_mcp
@@ -640,6 +648,7 @@ flowchart LR
   svc_connection --> pkg_api_gateway
   svc_connection --> pkg_host_frontend_static
   svc_connection_authentication --> pkg_client_connection
+  svc_contextWaste --> pkg_tool_context_wasted
   svc_cordisInspect --> pkg_tool_cordis
   svc_credentials --> pkg_api_settings_controller
   svc_credentials --> pkg_deepseek_auth
@@ -958,6 +967,8 @@ flowchart LR
 | `ctx.config` | `service` | [`client-config`](../packages/client/config) | [`client-modules`](../packages/client/modules) | - | - | 只有类型的声明；client-modules 插件面提供对各包当前同步 Config 的只读查询。 |
 | `ctx.clientModules` | `core` | [`client-modules`](../packages/client/modules) | - | [`client-hmr`](../packages/client/hmr) | - | 通过增量 `dsh.client` 扫描组合 __DSH_BOOT__ 入口图，提供插件组合包，并通知重建／图变更订阅方。 |
 | `ctx.advisor` | `service` | [`advisor`](../packages/advisor/advisor) | - | [`tool-advisor`](../packages/advisor/tool-advisor), [`advisor-driver`](../packages/advisor/advisor-driver) | - | 负责顾问策略、准入、账本、证据收集、咨询调用、持久 Session 投影与感知重启的状态读取；兄弟包暴露模型工具并绑定 agent／工具生命周期钩子。 |
+| `ctx.cacheKeepWarm` | `service` | [`cache-keepwarm`](../packages/llm/cache-keepwarm) | - | [`context-wasted`](../packages/context/context-wasted) | - | 解析提供方家族缓存策略，从 Session 日志重建保温请求，在真实回合期间抑制 ping，并持久化每会话覆盖。 |
+| `ctx.contextWaste` | `service` | [`context-wasted`](../packages/context/context-wasted) | - | [`tool-context-wasted`](../packages/context/tool-context-wasted) | - | 记录浪费工具调用/结果标记，投影有上限的浪费 id，并追加由消息投影应用的冷缓存配对丢弃决策。 |
 | `ctx.workflowEngine` | `seam` | [`workflow`](../packages/workflow/workflow) | [`workflow-ptc`](../packages/workflow/workflow-ptc) | [`tool-workflow`](../packages/workflow/tool-workflow), [`tool-ralph`](../packages/experimental/tool-ralph) | - | 每个上下文使用一个引擎，与 bash 相同，且没有具名提供方注册表；通用工作流与固定 Ralph 消费方启动运行，其中的 agent() 调用通过 ctx.subagents 扇出。 |
 | `ctx.graphWorkflows` | `service` | [`graph-workflow`](../packages/workflow/graph-workflow) | - | [`tool-graph-workflow`](../packages/workflow/tool-graph-workflow) | - | 使用纯状态机、持久 Session 投影、工作区／技能注册表和 agent 生命周期驱动运行数据驱动的图 bundle；它是 ctx.workflowEngine 的同级服务，并复用 workflow/* 观察事件。 |
 | `ctx.webhookRuntime` | `core` | [`webhook`](../packages/experimental/webhook) | - | [`webhook-github`](../packages/experimental/webhook-github) | - | 提供方适配器分派已认证交付；可信插件注册独立的进程本地规则，runtime 把非 null 结果转换为普通的 Workspace-backed Session，不保留交付或完成状态。 |

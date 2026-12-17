@@ -122,7 +122,7 @@ export function deriveEventMessage(
   projectedMessages?: ReadonlyMap<SessionSeq, Message>,
 ): Message | null {
   const projected = projectedMessages?.get(event.seq)
-  if (projected !== undefined) return projected
+  if (projected !== undefined) return projected.content.length === 0 ? null : projected
   // Intentionally non-exhaustive: only message-producing events derive
   // history; turn/step boundaries, failed attempts, and errors are trace/replay
   // data.

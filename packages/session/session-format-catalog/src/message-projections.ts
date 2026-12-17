@@ -2,7 +2,12 @@
 
 import { imageOffloadProjection } from '@deepseek-ai/dsh-compaction-image-offload/projection'
 import { advisorToolNoteProjection } from '@deepseek-ai/dsh-advisor/tool-note'
+import { wastedDropProjection } from '@deepseek-ai/dsh-context-wasted/wasted-drop'
 import type { SessionMessageProjection } from '@deepseek-ai/dsh-session/types'
 
 /** Installed interpretation definitions; recovery listeners are mounted separately by their owning plugins. */
-export const currentSessionMessageProjections: readonly SessionMessageProjection[] = [imageOffloadProjection, advisorToolNoteProjection]
+export const currentSessionMessageProjections: readonly SessionMessageProjection[] = [
+  imageOffloadProjection,
+  advisorToolNoteProjection,
+  wastedDropProjection,
+]

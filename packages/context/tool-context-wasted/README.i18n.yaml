@@ -1,0 +1,55 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/context/tool-context-wasted/README.md
+/:
+  en: be76d03cdfaa7f10
+  zh: 1c7820afd1b2a72b
+/deepseek-ai-dsh-tool-context-wasted:
+  en: 7acfe2ebf7ce6208
+  zh: 91405dc8c7d87de0
+/deepseek-ai-dsh-tool-context-wasted/summary:
+  en: 0ada79c138d8e1d3
+  zh: 163500bc4a001318
+/deepseek-ai-dsh-tool-context-wasted/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 75f067b4c4218355
+/deepseek-ai-dsh-tool-context-wasted/use-this-package:
+  en: f2c6105b2ad8fe66
+  zh: 93c8afcdd5bda0e6
+/deepseek-ai-dsh-tool-context-wasted/use-this-package/arguments-and-results:
+  en: 913779d91fb0d4d9
+  zh: b7af3b026e571063
+/deepseek-ai-dsh-tool-context-wasted/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: c5500056b41ce570
+/deepseek-ai-dsh-tool-context-wasted/understand-the-implementation/design-concept:
+  en: 1f087c70a6e24b82
+  zh: aa59c039e4c31a5a
+/deepseek-ai-dsh-tool-context-wasted/understand-the-implementation/source-map:
+  en: f621f8e509343667
+  zh: 2c87c46a86dd997b
+/deepseek-ai-dsh-tool-context-wasted/further-exploration:
+  en: 45bc02ff9d43d313
+  zh: 0861adc5e3124e39
+/deepseek-ai-dsh-tool-context-wasted/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-context-wasted/model-experience/tool-mark-context-wasted:
+  en: 629472f7971722d3
+  zh: 796425ddf3d8fced
+/deepseek-ai-dsh-tool-context-wasted/model-experience/tool-mark-context-wasted/what-the-model-sees:
+  en: 01d86cf3aae46453
+  zh: 5af6b80bc21141a3
+/deepseek-ai-dsh-tool-context-wasted/model-experience/tool-mark-context-wasted/token-effect:
+  en: a74f676b72e5d455
+  zh: 6c7af150f521964a
+/deepseek-ai-dsh-tool-context-wasted/model-experience/tool-mark-context-wasted/kv-cache-effect:
+  en: bc69cf72ed21cb1f
+  zh: 9afb85ff1360fe19
+/deepseek-ai-dsh-tool-context-wasted/known-limitations-and-deferred-work:
+  en: f7a43bc2435a13e8
+  zh: 60944d0a6db5c8f5
+/deepseek-ai-dsh-tool-context-wasted/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

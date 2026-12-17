@@ -49,8 +49,10 @@ import {
   textOnlyImageText,
 } from '@deepseek-ai/dsh-llm'
 import type {
+  CacheRetention,
   GenerateOptions,
   ImageAttachmentAccess,
+  LlmCacheCapabilities,
   LlmImageRequestPricing,
   LlmModelInfo,
   LlmProviderInfo,
@@ -152,18 +154,36 @@ export interface PiAiAuthInjection {
   authContext: AuthContext
 }
 
+/** Resolve prompt-cache retention capability from the materialized pi-ai model. */
+function cacheCapabilitiesOf(model: Model<Api>): LlmCacheCapabilities {
+  const configured = model.compat !== undefined && 'supportsLongCacheRetention' in model.compat
+    ? model.compat.supportsLongCacheRetention
+    : undefined
+  const longRetention = configured
+    ?? (model.api === 'anthropic-messages'
+      || model.api === 'openai-responses'
+      || model.api === 'azure-openai-responses'
+      || model.api === 'openai-codex-responses')
+  return {
+    retention: longRetention ? ['none', 'short', 'long'] : ['none', 'short'],
+    longRetention,
+  }
+}
+
 /** Copy profile stream knobs into pi-ai's common option vocabulary. */
 function profileOptions(
   profile: ResolvedPiAiProviderProfile,
   reasoning: ModelThinkingLevel | undefined,
   apiKey: string | undefined,
+  cacheRetention: CacheRetention | undefined,
 ): SimpleStreamOptions {
   const enabledReasoning: ThinkingLevel | undefined = reasoning === 'off' ? undefined : reasoning
+  const retention = cacheRetention ?? profile.cacheRetention
   return {
     ...apiKey === undefined ? {} : { apiKey },
     ...enabledReasoning === undefined ? {} : { reasoning: enabledReasoning },
     ...profile.thinkingBudgets === undefined ? {} : { thinkingBudgets: profile.thinkingBudgets },
-    ...profile.cacheRetention === undefined ? {} : { cacheRetention: profile.cacheRetention },
+    ...retention === undefined ? {} : { cacheRetention: retention },
     ...profile.transport === undefined ? {} : { transport: profile.transport },
     ...profile.timeoutMs === undefined ? {} : { timeoutMs: profile.timeoutMs },
     ...profile.websocketConnectTimeoutMs === undefined ? {} : { websocketConnectTimeoutMs: profile.websocketConnectTimeoutMs },
@@ -435,6 +455,7 @@ export class PiAiAdapter extends LlmAdapter {
       ...configuredMaxTokens === undefined ? {} : { defaultMaxTokens: configuredMaxTokens },
       ...reasoningInfo(resolvedModel, defaultLevel),
       ...conversationUpdates(resolvedModel),
+      cacheCapabilities: cacheCapabilitiesOf(resolvedModel),
     }
   }
 
@@ -464,6 +485,15 @@ export class PiAiAdapter extends LlmAdapter {
     // the one it started with and the next call picks up the new one.
     const profile = this.profileOf(snapshot, options.provider)
     const model = this.modelOf(snapshot, options.provider, options.model)
+    if (options.cacheRetention !== undefined) {
+      const capabilities = cacheCapabilitiesOf(model)
+      if (!capabilities.retention.includes(options.cacheRetention)) {
+        throw new LlmError(
+          `pi-ai provider "${options.provider}" model "${options.model}" does not support cacheRetention "${options.cacheRetention}"`,
+          'UNSUPPORTED_OPTION',
+        )
+      }
+    }
     const updates = conversationUpdates(model)
     // pi-ai collapses Anthropic tool updates without an initially active declaration.
     const tools = options.tools ?? []
@@ -519,7 +549,7 @@ export class PiAiAdapter extends LlmAdapter {
       // resends ends on the response to the request it sent last.
       let lastResponse: ProviderResponse | undefined
       const events = snapshot.models.streamSimple(model, context, {
-        ...profileOptions(profile, reasoning, apiKey),
+        ...profileOptions(profile, reasoning, apiKey, options.cacheRetention),
         onResponse: (response) => { lastResponse = response },
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },

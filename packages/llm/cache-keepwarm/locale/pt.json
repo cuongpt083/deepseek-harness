@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Aquecimento de cache",
+    "description": "Mantém os caches de prompt do provedor aquecidos entre turnos inativos de sessão de agente."
+  }
+}

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for context-keepwarm.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/context-keepwarm.md
+/context-keep-warm-and-wasted-context:
+  en: 828b1c94918dcb4b
+  zh: 4c06411b822870c7
+/context-keep-warm-and-wasted-context/keep-warm-events-and-projection:
+  en: c33859d106311a23
+  zh: 37f1546e85553948
+/context-keep-warm-and-wasted-context/wasted-context-events-and-projection:
+  en: 07e74d74419dee0f
+  zh: dad5fe1e44fa6b6b
+/context-keep-warm-and-wasted-context/llm-cache-retention-surface:
+  en: 0f9c21b583edbaf6
+  zh: 1a4456a4b0147ef0

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Kontextverschwendung",
+    "description": "Markiert bereits aufgenommene Tool-Aufruf/Ergebnis-Paare als verschwendet und entfernt sie bei kaltem Prompt-Cache."
+  }
+}

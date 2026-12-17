@@ -1,0 +1,10 @@
+- id: context-wasted
+  disabled: false
+  config:
+    enabled: true
+    maxIds: 500
+
+- id: tool-context-wasted
+  disabled: false
+  config:
+    toolName: mark_context_wasted

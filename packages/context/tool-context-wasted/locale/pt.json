@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Ferramenta de contexto desperdiçado",
+    "description": "Marca pares de chamada/resultado de ferramenta já absorvidos como contexto desperdiçado."
+  }
+}

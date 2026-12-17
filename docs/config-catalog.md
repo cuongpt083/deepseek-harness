@@ -699,6 +699,65 @@ export type Config = LocalConfig
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-bash-sandbox -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-cache-keepwarm -->
+<a id="deepseek-aidsh-cache-keepwarm"></a>
+
+## `@deepseek-ai/dsh-cache-keepwarm`
+
+- `inject`: `sessions` · `llm` · `tokenMeter` · `sessionProjections`
+- `source`: [`packages/llm/cache-keepwarm/src/config.ts`](../packages/llm/cache-keepwarm/src/config.ts)
+
+```ts config-catalog
+/** Public cache keep-warm plugin configuration. */
+export interface Config {
+  /** Whether the runner performs keep-warm requests (default false). */
+  enabled?: boolean
+  /** Retention strategy: periodic short pings or one long-TTL kickstart. */
+  strategy?: KeepWarmStrategy
+  /** Maximum idle window in minutes (1-120, default 30). */
+  window_minutes?: number
+  /** Maximum successful pings per session window (0-100, default 4). */
+  max_pings?: number
+  /** Seconds before expiry when a ping becomes due (0-3600, default 60). */
+  lead_seconds?: number
+  /** Runner tick interval in seconds (1-3600, default 15). */
+  tick_seconds?: number
+  /** Optional TTL override in seconds (30-86400) or null to use the family policy. */
+  ttl_override_seconds?: number | null
+  /** Explicit route id to cache family mapping. */
+  route_families?: Record<string, CacheFamily>
+  /** Per-family policy overrides keyed by family enum. */
+  family_policies?: Record<string, FamilyPolicyConfig>
+  /** Consecutive failed pings before the failure backoff window opens (1-10, default 2). */
+  failure_threshold?: number
+  /** Failure backoff window in seconds (1-3600, default 120). */
+  failure_window_seconds?: number
+  /** Whether the `/cache-keepwarm` human command is registered (default true). */
+  command_enabled?: boolean
+}
+
+/** Session retention strategy. */
+export type KeepWarmStrategy = 'ping' | 'ttl1h'
+
+/** Prompt-cache provider family used by policy lookup. */
+export type CacheFamily = 'anthropic' | 'openai' | 'gemini' | 'xai'
+
+/** One per-family policy override. Omitted fields inherit the built-in family row. */
+export interface FamilyPolicyConfig {
+  /** Base cache TTL in seconds (at least 30). */
+  ttl_seconds?: number
+  /** Long cache TTL in seconds when the route advertises long retention (at least 30). */
+  long_ttl_seconds?: number
+  /** Seconds before expiry when a ping becomes due. */
+  lead_seconds?: number
+  /** Maximum successful pings per warm window (0-100). */
+  ping_cap?: number
+  /** Whether the provider guarantees the documented TTL. */
+  guaranteed?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-cache-keepwarm -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-cli-account -->
 <a id="deepseek-aidsh-cli-account"></a>
 
@@ -1222,6 +1281,29 @@ export interface ToolResultPruneConfig {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-compaction-tool-result-pruner -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-context-wasted -->
+<a id="deepseek-aidsh-context-wasted"></a>
+
+## `@deepseek-ai/dsh-context-wasted`
+
+- `inject`: `sessions` · `sessionProjections`
+- `source`: [`packages/context/context-wasted/src/config.ts`](../packages/context/context-wasted/src/config.ts)
+
+```ts config-catalog
+/** Public wasted-context plugin configuration. */
+export interface Config {
+  /** Whether markings and cold-cache pair drops are active (default false). */
+  enabled?: boolean
+  /** Maximum remembered marked ids (1-500, default 500). */
+  maxIds?: number
+  /** Cold threshold in seconds when no keep-warm policy applies (30-86400, default 300). */
+  cold_after_seconds?: number
+  /** Whether cold-cache pair drop decisions are emitted (default true). */
+  drop_pair?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-context-wasted -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-cordis-host-runner -->
 <a id="deepseek-aidsh-cordis-host-runner"></a>
@@ -5847,6 +5929,23 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-bash-persistent -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-context-wasted -->
+<a id="deepseek-aidsh-tool-context-wasted"></a>
+
+## `@deepseek-ai/dsh-tool-context-wasted`
+
+- `inject`: `tools` · `contextWaste`
+- `source`: [`packages/context/tool-context-wasted/src/index.ts`](../packages/context/tool-context-wasted/src/index.ts)
+
+```ts config-catalog
+/** Tool configuration. */
+export interface Config {
+  /** Model-facing tool name (default `mark_context_wasted`). */
+  toolName?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-context-wasted -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-document -->
 <a id="deepseek-aidsh-tool-document"></a>

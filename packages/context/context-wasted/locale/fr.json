@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Contexte gaspillé",
+    "description": "Marque les paires appel/résultat d’outil déjà absorbées comme gaspillées et les retire lorsque le cache de prompt est froid."
+  }
+}

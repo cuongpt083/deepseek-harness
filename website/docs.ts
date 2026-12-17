@@ -387,6 +387,7 @@ const subsystemGroups = [
     ['skills.md', '技能', 'Skills'],
     ['advisor.md', '顾问', 'Advisor'],
     ['workflow.md', '工作流', 'Workflows'],
+    ['context-keepwarm.md', '上下文保温', 'Context keep-warm'],
     ['subagent.md', '子智能体', 'Subagents'],
   ]],
   ['策略与交互', 'Policy and interaction', [

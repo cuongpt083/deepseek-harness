@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Context wasted",
+    "description": "Marks absorbed tool call/result pairs as wasted and drops them when the prompt cache is cold."
+  }
+}

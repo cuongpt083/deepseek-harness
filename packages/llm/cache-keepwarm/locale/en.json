@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Cache keep-warm",
+    "description": "Keeps provider prompt caches warm across idle agent-session turns."
+  }
+}

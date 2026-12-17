@@ -44,12 +44,15 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'approval/policy',
   'assistant/attempt',
   'assistant/message',
+  'cache-warm/override',
   'command/done',
   'command/run',
   'compaction/end',
   'compaction/prune',
   'compaction/start',
   'compaction/summary',
+  'context/wasted',
+  'context/wasted-drop',
   'deliverables/presented',
   'developer/message',
   'feedback/message-delete',
@@ -118,5 +121,6 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
 /** Event types whose model-visible effects require an explicit pure interpreter. */
 export const MESSAGE_PROJECTION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'advisor/tool-note',
+  'context/wasted-drop',
   'image/offload',
 ])

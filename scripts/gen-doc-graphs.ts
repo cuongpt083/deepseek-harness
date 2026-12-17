@@ -1173,6 +1173,22 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns advisor policy, admission, ledger, evidence collection, consult calls, durable Session projection, and restart-aware state reads; sibling packages expose the model tool and bind agent/tool lifecycle hooks.',
   },
   {
+    key: 'cacheKeepWarm',
+    pkg: 'cache-keepwarm',
+    title: 'Cache keep-warm service',
+    mode: 'service',
+    consumers: ['context-wasted'],
+    note: 'Resolves provider-family cache policies, reconstructs keep-warm requests from Session logs, suppresses pings during real turns, and persists per-session overrides.',
+  },
+  {
+    key: 'contextWaste',
+    pkg: 'context-wasted',
+    title: 'Wasted-context service',
+    mode: 'service',
+    consumers: ['tool-context-wasted'],
+    note: 'Records wasted tool call/result marks, projects capped wasted ids, and appends cold-cache pair-drop decisions applied by a message projection.',
+  },
+  {
     key: 'workflowEngine',
     pkg: 'workflow',
     title: 'Workflow script engine',

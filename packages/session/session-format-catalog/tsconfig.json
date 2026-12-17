@@ -43,6 +43,9 @@
     },
     {
       "path": "../../advisor/advisor"
+    },
+    {
+      "path": "../../context/context-wasted"
     }
   ]
 }

@@ -48,12 +48,15 @@
 | `event:approval/policy` | event | `26718e15e7e395bce9642dba5bbe09b3b1a4ce2213d20d566cd9207d7fc5fb78` | [`{ type: "approval/policy" }`](#persistence-type-sha256-26718e15e7e395bce9642dba5bbe09b3b1a4ce2213d20d566cd9207d7fc5fb78) |
 | `event:assistant/attempt` | event | `15d5dfdd822aa35e115afd74a8982825a493880457774e6850bc1520b50875e4` | [`{ type: "assistant/attempt" }`](#persistence-type-sha256-15d5dfdd822aa35e115afd74a8982825a493880457774e6850bc1520b50875e4) |
 | `event:assistant/message` | event | `1033093edd0db80ff410e00830b523405e00bb0c7684948e531ff65095799625` | [`{ type: "assistant/message" }`](#persistence-type-sha256-1033093edd0db80ff410e00830b523405e00bb0c7684948e531ff65095799625) |
+| `event:cache-warm/override` | event | `7449700bd59d0121fe3b46a6269268c7e5dc0f9fbe561ddf4da0a173336455c6` | [`{ type: "cache-warm/override" }`](#persistence-type-sha256-7449700bd59d0121fe3b46a6269268c7e5dc0f9fbe561ddf4da0a173336455c6) |
 | `event:command/done` | event | `15196447222782e773eb943c92b18316ce96b9af0f0cfddb6e57ba8274ecc5ff` | [`{ type: "command/done" }`](#persistence-type-sha256-15196447222782e773eb943c92b18316ce96b9af0f0cfddb6e57ba8274ecc5ff) |
 | `event:command/run` | event | `37184378c6439257d105c4e2022d80fc9c3a3f7c7f6ac661b00bc9f18d871006` | [`{ type: "command/run" }`](#persistence-type-sha256-37184378c6439257d105c4e2022d80fc9c3a3f7c7f6ac661b00bc9f18d871006) |
 | `event:compaction/end` | event | `b0127044ab31a702bddfd785d345f5abd7a70876746e895ce443afa3e60ddf2d` | [`{ type: "compaction/end" }`](#persistence-type-sha256-b0127044ab31a702bddfd785d345f5abd7a70876746e895ce443afa3e60ddf2d) |
 | `event:compaction/prune` | event | `7f7fd5a6b0064f597534b29ff62ef26e786dffccf5e14f654a7d4fcea2c35f04` | [`{ type: "compaction/prune" }`](#persistence-type-sha256-7f7fd5a6b0064f597534b29ff62ef26e786dffccf5e14f654a7d4fcea2c35f04) |
 | `event:compaction/start` | event | `db874d463b0fdec77e9da1c4568f37cb70bd6596781eb93800db44fb8a116965` | [`{ type: "compaction/start" }`](#persistence-type-sha256-db874d463b0fdec77e9da1c4568f37cb70bd6596781eb93800db44fb8a116965) |
 | `event:compaction/summary` | event | `e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602` | [`{ type: "compaction/summary" }`](#persistence-type-sha256-e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602) |
+| `event:context/wasted` | event | `2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a` | [`{ type: "context/wasted" }`](#persistence-type-sha256-2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a) |
+| `event:context/wasted-drop` | event | `e63d708fabd07e60fae16b45773e809f3bc46473c5bef76bb8d7103b950e2d15` | [`{ type: "context/wasted-drop" }`](#persistence-type-sha256-e63d708fabd07e60fae16b45773e809f3bc46473c5bef76bb8d7103b950e2d15) |
 | `event:deliverables/presented` | event | `13d3d180f977bf78081d487ffa0ecb75857349bcab29a5a3fb48189fca2a6176` | [`{ type: "deliverables/presented" }`](#persistence-type-sha256-13d3d180f977bf78081d487ffa0ecb75857349bcab29a5a3fb48189fca2a6176) |
 | `event:developer/message` | event | `b6a9ed9c50a0b1006d0476b9b563ef78af1c2bbd3f8f06cf5e35712f54e73d7e` | [`{ type: "developer/message" }`](#persistence-type-sha256-b6a9ed9c50a0b1006d0476b9b563ef78af1c2bbd3f8f06cf5e35712f54e73d7e) |
 | `event:feedback/message-delete` | event | `3ee93b06f3a125850337602bcdf155d2538c43a5c944ec55b1b3c365152d6796` | [`{ type: "feedback/message-delete" }`](#persistence-type-sha256-3ee93b06f3a125850337602bcdf155d2538c43a5c944ec55b1b3c365152d6796) |
@@ -595,6 +598,22 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 
 来源：[`packages/core/session/src/types.ts`](../packages/core/session/src/types.ts)
 
+### `cache-warm/*`
+
+<a id="cache-warmoverride--log-only"></a>
+
+#### `cache-warm/override` — log-only
+
+```ts persistence-catalog
+/**
+ * Sets or clears durable per-session cache keep-warm overrides.
+ * @param data - optional enabled, strategy, and clamped window overrides, or a reset marker.
+ */
+'cache-warm/override': CacheKeepWarmOverrideData
+```
+
+来源：[`packages/llm/cache-keepwarm/src/types.ts`](../packages/llm/cache-keepwarm/src/types.ts)
+
 ### `command/*`
 
 <a id="commanddone--log-only"></a>
@@ -748,6 +767,37 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 类型：[ContentBlock](subsystems/core.zh.md) · [TokenUsage](subsystems/llm-streaming.zh.md)
 
 来源：[`packages/compaction/compaction/src/types.ts`](../packages/compaction/compaction/src/types.ts)
+
+### `context/*`
+
+<a id="contextwasted--log-only"></a>
+
+#### `context/wasted` — log-only
+
+```ts persistence-catalog
+/**
+ * Marks tool call/result ids as absorbed wasted context.
+ * @param data - sequence ids, optional reason, and recording timestamp.
+ */
+'context/wasted': ContextWastedData
+```
+
+来源：[`packages/context/context-wasted/src/types.ts`](../packages/context/context-wasted/src/types.ts)
+
+<a id="contextwasted-drop--log-only"></a>
+
+#### `context/wasted-drop` — log-only
+
+```ts persistence-catalog
+/**
+ * Drops marked call/result pairs from derived requests when the prompt cache is cold.
+ * @param data - decision id, dropped surface sequence ids, cold-cache reason, and marker.
+ * @messageProjection
+ */
+'context/wasted-drop': ContextWastedDropData
+```
+
+来源：[`packages/context/context-wasted/src/types.ts`](../packages/context/context-wasted/src/types.ts)
 
 ### `deliverables/*`
 
@@ -2251,6 +2301,22 @@ SHA-256: `76df4bd2c4effa6191c4261f188d075feba43e3f654407479bcf9f0b43b71055`
 
 `"bundle_not_loaded"`
 
+<a id="persistence-type-sha256-149b7c3ffa96e67ce244d36ce3aa103967b03adfbf8c701852984cf643ec7e96"></a>
+
+### `"cache-cold"`
+
+SHA-256: `149b7c3ffa96e67ce244d36ce3aa103967b03adfbf8c701852984cf643ec7e96`
+
+`"cache-cold"`
+
+<a id="persistence-type-sha256-678f1648d7f1d40132373d449641a303ed512a0e7a76810ca80446efe71ed054"></a>
+
+### `"cache-warm/override"`
+
+SHA-256: `678f1648d7f1d40132373d449641a303ed512a0e7a76810ca80446efe71ed054`
+
+`"cache-warm/override"`
+
 <a id="persistence-type-sha256-d4e4d575abeb4b72d616dc65c17ac0eaa943cc135609395044c38d5afcb10e31"></a>
 
 ### `"canceled"`
@@ -2418,6 +2484,22 @@ SHA-256: `d9196086e41e4dd5c2ce87f5c25529c8112a1731d258cf0728747d41a9ee3241`
 SHA-256: `1ebc6f9ff3aa9e3a38f8695f49bacdab1f8b7a3832741853ca46f40af56ccd01`
 
 `"completed"`
+
+<a id="persistence-type-sha256-8440ebeda93fd15dc3db4ee209c12160a35378f38f728f305584f016aa76c773"></a>
+
+### `"context/wasted"`
+
+SHA-256: `8440ebeda93fd15dc3db4ee209c12160a35378f38f728f305584f016aa76c773`
+
+`"context/wasted"`
+
+<a id="persistence-type-sha256-95926defcd662777523fceabafd03b1bc3e2ea42b02f3c71a2b4d2731a8246d0"></a>
+
+### `"context/wasted-drop"`
+
+SHA-256: `95926defcd662777523fceabafd03b1bc3e2ea42b02f3c71a2b4d2731a8246d0`
+
+`"context/wasted-drop"`
 
 <a id="persistence-type-sha256-e5d3828df1ec3e2a66879de0659e0f4866d9cfffc00825ee731a66f8a0c03d98"></a>
 
@@ -3385,6 +3467,14 @@ SHA-256: `ae63d9d1080ed8945031594d93f8d96651d7101b848719cc3e1475875cd3d649`
 
 `"permission/preset"`
 
+<a id="persistence-type-sha256-c64e5cd21853fffff2b50990cc632a5ed43ee9f7fb9e88d96e24f4cabaca8c22"></a>
+
+### `"ping"`
+
+SHA-256: `c64e5cd21853fffff2b50990cc632a5ed43ee9f7fb9e88d96e24f4cabaca8c22`
+
+`"ping"`
+
 <a id="persistence-type-sha256-0fe52387f65052702ed9d7cd59db826468936595d1b3eec207e7a823adc719db"></a>
 
 ### `"plan-mode"`
@@ -4233,6 +4323,14 @@ SHA-256: `a6b5009a5d6cb571d2deabd785bcdb999d70bfc55331805a67d3187eb4061def`
 
 `"transcript"`
 
+<a id="persistence-type-sha256-2c4a98f08ca11956dadcfb8b7a2e0251734f9dd08112ab3600437650a812cff5"></a>
+
+### `"ttl1h"`
+
+SHA-256: `2c4a98f08ca11956dadcfb8b7a2e0251734f9dd08112ab3600437650a812cff5`
+
+`"ttl1h"`
+
 <a id="persistence-type-sha256-4312134fc6f9cad507c31390bd3d147535492dd77621ec517c5e85f853d53a03"></a>
 
 ### `"turn/end"`
@@ -5075,6 +5173,25 @@ SHA-256: `84bbfdce7d2eab5b0c53e72ff7406db856c8bfd621b965b72fd86598ba493bf7`
 
 [`AssistantStreamRecord`](#persistence-type-sha256-33341aac09312300de5a178e6cc6f6544a4876f7f710cfea55eda473c8d329ef) 的数组。
 
+<a id="persistence-type-sha256-a4e10f1b6f86d2432e73168134a444a7100d471dfe68cd519af40900fe75dab0"></a>
+
+<a id="persistence-type-cachekeepwarmoverridedata"></a>
+
+<a id="persistence-type-packagesllmcache-keepwarmsrctypestscachekeepwarmoverridedata"></a>
+
+### `CacheKeepWarmOverrideData`
+
+SHA-256: `a4e10f1b6f86d2432e73168134a444a7100d471dfe68cd519af40900fe75dab0`
+
+来源：[`packages/llm/cache-keepwarm/src/types.ts`](../packages/llm/cache-keepwarm/src/types.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `enabled` | 可选 | `boolean` |
+| `reset` | 可选 | `true` |
+| `strategy` | 可选 | [`union (2 variants)`](#persistence-type-sha256-500d0e802f56fa8071a4aea02d900c3ae35cfec6fb898cf736732498898bb812) |
+| `window_minutes` | 可选 | `number` |
+
 <a id="persistence-type-sha256-ada310bf0bdb8fed51f3b56ea63f6ea6b18bbd587f04fccb63a14ab0b2a24e05"></a>
 
 <a id="persistence-type-commandsource"></a>
@@ -5185,6 +5302,43 @@ SHA-256: `86e1e384495ee09ac2d60c9db3610f1f1fddac2d248f6f1d6000e78054680219`
 SHA-256: `c748fb42c80a120038a8c587af80ec39924803c401364db11c8974d5bf6d0262`
 
 [`ContextSnapshotSection`](#persistence-type-sha256-86e1e384495ee09ac2d60c9db3610f1f1fddac2d248f6f1d6000e78054680219) 的数组。
+
+<a id="persistence-type-sha256-013e31e50a50fa361a1321f30581bcb7d2896ef7f51233c10be4cacac9dc0d92"></a>
+
+<a id="persistence-type-contextwasteddata"></a>
+
+<a id="persistence-type-packagescontextcontext-wastedsrctypestscontextwasteddata"></a>
+
+### `ContextWastedData`
+
+SHA-256: `013e31e50a50fa361a1321f30581bcb7d2896ef7f51233c10be4cacac9dc0d92`
+
+来源：[`packages/context/context-wasted/src/types.ts`](../packages/context/context-wasted/src/types.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `at` | 必需 | `string` |
+| `ids` | 必需 | [`number[]`](#persistence-type-sha256-5d03ba38734809bcbd2a55221bd938b3b3fc34b49bb686c6113e9e4931e3aa78) |
+| `reason` | 可选 | `string` |
+
+<a id="persistence-type-sha256-bb0c36350289f935626a19f60e0e3632e93bff17121eea0fdb72f261bce1fb1b"></a>
+
+<a id="persistence-type-contextwasteddropdata"></a>
+
+<a id="persistence-type-packagescontextcontext-wastedsrctypestscontextwasteddropdata"></a>
+
+### `ContextWastedDropData`
+
+SHA-256: `bb0c36350289f935626a19f60e0e3632e93bff17121eea0fdb72f261bce1fb1b`
+
+来源：[`packages/context/context-wasted/src/types.ts`](../packages/context/context-wasted/src/types.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `decisionId` | 必需 | `string` |
+| `droppedSeq` | 必需 | [`number[]`](#persistence-type-sha256-5d03ba38734809bcbd2a55221bd938b3b3fc34b49bb686c6113e9e4931e3aa78) |
+| `marker` | 必需 | `string` |
+| `reason` | 必需 | `"cache-cold"` |
 
 <a id="persistence-type-sha256-6487b10ba7542f3c447b1e41a1c6a590b7bfafe0b9b66b49f34028da85bb970f"></a>
 
@@ -8068,6 +8222,17 @@ SHA-256: `1ab2ef1296f157ba96998f179bb5daa9d21a82480da2901127aeab2730797c92`
 
 - `"error"`
 - `"success"`
+
+<a id="persistence-type-sha256-500d0e802f56fa8071a4aea02d900c3ae35cfec6fb898cf736732498898bb812"></a>
+
+### `union (2 variants)`
+
+SHA-256: `500d0e802f56fa8071a4aea02d900c3ae35cfec6fb898cf736732498898bb812`
+
+以下类型之一：
+
+- `"ping"`
+- `"ttl1h"`
 
 <a id="persistence-type-sha256-50cf02d875f8a1f1411f4a6fbcffab9120ccef5f74a47331fbf29480e5f68f48"></a>
 
@@ -11579,6 +11744,22 @@ SHA-256: `3bec87f9e6ab3da03346f49923d3c51621debc0159df68605e543c3b2a026f90`
 | `index` | 必需 | `number` |
 | `type` | 必需 | `"block-start"` |
 
+<a id="persistence-type-sha256-7449700bd59d0121fe3b46a6269268c7e5dc0f9fbe561ddf4da0a173336455c6"></a>
+
+<a id="persistence-type-eventcache-warmoverride"></a>
+
+### `{ type: "cache-warm/override" }`
+
+SHA-256: `7449700bd59d0121fe3b46a6269268c7e5dc0f9fbe561ddf4da0a173336455c6`
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `data` | 必需 | [`CacheKeepWarmOverrideData`](#persistence-type-sha256-a4e10f1b6f86d2432e73168134a444a7100d471dfe68cd519af40900fe75dab0) |
+| `ignorable` | 可选 | `true` |
+| `seq` | 必需 | `number` |
+| `time` | 必需 | `number` |
+| `type` | 必需 | `"cache-warm/override"` |
+
 <a id="persistence-type-sha256-487b65c37bfedb8b72088c4107a0a90a6249701f6b26745f6d98f9b8a22b07c7"></a>
 
 ### `{ type: "chunk" }`
@@ -11688,6 +11869,38 @@ SHA-256: `e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602`
 | `seq` | 必需 | `number` |
 | `time` | 必需 | `number` |
 | `type` | 必需 | `"compaction/summary"` |
+
+<a id="persistence-type-sha256-2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a"></a>
+
+<a id="persistence-type-eventcontextwasted"></a>
+
+### `{ type: "context/wasted" }`
+
+SHA-256: `2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a`
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `data` | 必需 | [`ContextWastedData`](#persistence-type-sha256-013e31e50a50fa361a1321f30581bcb7d2896ef7f51233c10be4cacac9dc0d92) |
+| `ignorable` | 可选 | `true` |
+| `seq` | 必需 | `number` |
+| `time` | 必需 | `number` |
+| `type` | 必需 | `"context/wasted"` |
+
+<a id="persistence-type-sha256-e63d708fabd07e60fae16b45773e809f3bc46473c5bef76bb8d7103b950e2d15"></a>
+
+<a id="persistence-type-eventcontextwasted-drop"></a>
+
+### `{ type: "context/wasted-drop" }`
+
+SHA-256: `e63d708fabd07e60fae16b45773e809f3bc46473c5bef76bb8d7103b950e2d15`
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `data` | 必需 | [`ContextWastedDropData`](#persistence-type-sha256-bb0c36350289f935626a19f60e0e3632e93bff17121eea0fdb72f261bce1fb1b) |
+| `ignorable` | 可选 | `true` |
+| `seq` | 必需 | `number` |
+| `time` | 必需 | `number` |
+| `type` | 必需 | `"context/wasted-drop"` |
 
 <a id="persistence-type-sha256-13d3d180f977bf78081d487ffa0ecb75857349bcab29a5a3fb48189fca2a6176"></a>
 

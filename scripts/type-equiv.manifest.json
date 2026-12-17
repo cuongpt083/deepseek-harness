@@ -3268,6 +3268,16 @@
       "doc": "docs/subsystems/otel.md",
       "symbol": "ExecutionEnvironmentSnapshot",
       "source": "packages/telemetry/otel/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/llm-streaming.md",
+      "symbol": "CacheRetention",
+      "source": "packages/llm/llm/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/llm-streaming.md",
+      "symbol": "LlmCacheCapabilities",
+      "source": "packages/llm/llm/src/types.ts"
     }
   ]
 }

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Contexto desperdiçado",
+    "description": "Marca pares de chamada/resultado de ferramenta já absorvidos como desperdiçados e os omite quando o cache de prompt está frio."
+  }
+}

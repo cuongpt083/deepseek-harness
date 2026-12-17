@@ -102,6 +102,8 @@ import GraphWorkflowService from '@deepseek-ai/dsh-graph-workflow'
 import * as ToolGraphWorkflow from '@deepseek-ai/dsh-tool-graph-workflow'
 import AdvisorService from '@deepseek-ai/dsh-advisor'
 import * as ToolAdvisor from '@deepseek-ai/dsh-tool-advisor'
+import ContextWastedService from '@deepseek-ai/dsh-context-wasted'
+import * as ToolContextWasted from '@deepseek-ai/dsh-tool-context-wasted'
 import * as ToolWorkspaceDependencies from '@deepseek-ai/dsh-tool-workspace-dependencies'
 import { githubSlug } from './verify-md-links.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -831,6 +833,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolAdvisor)
     },
     note: 'The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-context-wasted',
+    dir: 'tool-context-wasted',
+    source: 'packages/context/tool-context-wasted/src/index.ts',
+    requires: ['ctx.tools', 'ctx.contextWaste', 'a calling Agent'],
+    writes: ['tool/call', 'context/wasted', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(ContextWastedService, { enabled: true })
+      await ctx.plugin(ToolContextWasted)
+    },
+    note: 'The tool registers only while `contextWaste.enabled` is true; bundle rows are disabled by default and enabled by a profile patch.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-workspace-dependencies',

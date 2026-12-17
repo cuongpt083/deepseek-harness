@@ -10,8 +10,10 @@ import { Context } from '@deepseek-ai/cordis'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { deepFreeze } from '@deepseek-ai/dsh-util-values'
 import type {
+  CacheRetention,
   GenerateOptions,
   RequestMessage,
+  LlmCacheCapabilities,
   LlmConfigurableProvider,
   LlmDiscoveredModel,
   LlmFailure,
@@ -161,6 +163,8 @@ export interface PreparedLlmCall {
   readonly systemPromptUpdate?: SystemPromptUpdate
   /** Exact model tool update mode captured with the adapter dispatch generation. */
   readonly toolUpdate?: ToolUpdate
+  /** Exact model prompt-cache retention capability captured with the adapter dispatch generation. */
+  readonly cacheCapabilities?: LlmCacheCapabilities
   /** Config fields materialized by the captured adapter rather than proposed by the caller. */
   readonly adapterDefaults: LlmCallConfigAdapterDefaults
   /**
@@ -204,6 +208,22 @@ export abstract class LlmAdapter {
    */
   providerRetryPolicy(_provider: string): ResolvedRetryPolicy | undefined {
     return undefined
+  }
+
+  /**
+   * Resolve prompt-cache retention capability for one exact model route.
+   * The base implementation declares no long-retention support.
+   * @param _provider - registered provider route.
+   * @param _model - exact model id.
+   * @param _signal - optional cancellation for adapter-owned capability lookup.
+   * @returns supported retention values and long-retention availability.
+   */
+  cacheCapabilities(
+    _provider: string,
+    _model: string,
+    _signal?: AbortSignal,
+  ): Promise<LlmCacheCapabilities> | LlmCacheCapabilities {
+    return { retention: ['none', 'short'], longRetention: false }
   }
 
   /**
@@ -824,6 +844,7 @@ export class LlmRuntime extends TypertRemoteService {
         'INVALID_MODEL_MAX_TOKENS',
       )
     }
+    const cacheCapabilities = this.normalizeCacheCapabilities(registration, model, resolved.cacheCapabilities)
     const info: LlmResolvedModelInfo = {
       provider,
       id: model,
@@ -834,6 +855,7 @@ export class LlmRuntime extends TypertRemoteService {
       ...defaultMaxTokens === undefined ? {} : { defaultMaxTokens },
       ...resolved.systemPromptUpdate === undefined ? {} : { systemPromptUpdate: resolved.systemPromptUpdate },
       ...resolved.toolUpdate === undefined ? {} : { toolUpdate: resolved.toolUpdate },
+      ...cacheCapabilities === undefined ? {} : { cacheCapabilities },
     }
     const reasoning = resolved.reasoning
     if (reasoning === undefined) return info
@@ -877,6 +899,51 @@ export class LlmRuntime extends TypertRemoteService {
         efforts,
         ...reasoning.defaultEffort === undefined ? {} : { defaultEffort: reasoning.defaultEffort },
       },
+    }
+  }
+
+  /** Validate and detach adapter-declared prompt-cache retention capability. */
+  private normalizeCacheCapabilities(
+    registration: AdapterRegistration,
+    model: string,
+    capabilities: LlmCacheCapabilities | undefined,
+  ): LlmCacheCapabilities | undefined {
+    if (capabilities === undefined) return undefined
+    const provider = registration.provider.id
+    const allowed = new Set<CacheRetention>(['none', 'short', 'long'])
+    const retention = capabilities.retention
+    if (retention.length === 0
+      || retention.some(value => !allowed.has(value))
+      || new Set(retention).size !== retention.length
+      || typeof capabilities.longRetention !== 'boolean') {
+      throw new LlmError(
+        `adapter returned invalid cache capabilities for provider "${provider}" model "${model}"`,
+        'INVALID_MODEL_INFO',
+      )
+    }
+    if (capabilities.longRetention && !retention.includes('long')) {
+      throw new LlmError(
+        `adapter declared long cache retention without accepting it for provider "${provider}" model "${model}"`,
+        'INVALID_MODEL_INFO',
+      )
+    }
+    return { retention: [...retention], longRetention: capabilities.longRetention }
+  }
+
+  /** Resolve capability for validation when an adapter supplied none. */
+  private effectiveCacheCapabilities(modelInfo: LlmResolvedModelInfo): LlmCacheCapabilities {
+    return modelInfo.cacheCapabilities ?? { retention: ['none', 'short'], longRetention: false }
+  }
+
+  /** Reject one unsupported per-request retention before adapter dispatch. */
+  private validateCacheRetention(options: GenerateOptions, modelInfo: LlmResolvedModelInfo): void {
+    if (options.cacheRetention === undefined) return
+    const capabilities = this.effectiveCacheCapabilities(modelInfo)
+    if (!capabilities.retention.includes(options.cacheRetention)) {
+      throw new LlmError(
+        `provider "${options.provider}" model "${options.model}" does not support cacheRetention "${options.cacheRetention}"`,
+        'UNSUPPORTED_OPTION',
+      )
     }
   }
 
@@ -991,6 +1058,7 @@ export class LlmRuntime extends TypertRemoteService {
         : { inputModalities: Object.freeze([...modelInfo.inputModalities]) },
       ...modelInfo.systemPromptUpdate === undefined ? {} : { systemPromptUpdate: modelInfo.systemPromptUpdate },
       ...modelInfo.toolUpdate === undefined ? {} : { toolUpdate: modelInfo.toolUpdate },
+      ...modelInfo.cacheCapabilities === undefined ? {} : { cacheCapabilities: modelInfo.cacheCapabilities },
       stream: (options: GenerateOptions): AsyncIterable<StreamChunk> => {
         if (dispatched) {
           throw new LlmError('a prepared LLM call can only be dispatched once', 'INVALID_PREPARED_CALL')
@@ -1087,6 +1155,7 @@ export class LlmRuntime extends TypertRemoteService {
           'INVALID_PREPARED_CALL',
         )
       }
+      this.validateCacheRetention(options, modelInfo)
       const resolvedOptions = callConfigEquals(options, resolvedConfig)
         ? options
         : Object.isFrozen(options)

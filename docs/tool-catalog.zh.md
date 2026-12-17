@@ -58,6 +58,7 @@
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`、`ctx.graphWorkflows`、`a calling Agent` | `tool/call`、`tool/result` | - | bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。 |
 | `@deepseek-ai/dsh-tool-advisor` | `advisor` | `ctx.tools`、`ctx.advisor`、`a calling Agent` | `tool/call`、`advisor/consult-prompt and advisor/consult-result for calls that reach the model`、`tool/result` | - | 即使未配置 preset 工具也保持注册并返回 advisor_disabled，不调用模型。bundle 行默认禁用，通过 profile patch 一起启用。 |
+| `@deepseek-ai/dsh-tool-context-wasted` | `mark_context_wasted` | `ctx.tools`、`ctx.contextWaste`、`a calling Agent` | `tool/call`、`context/wasted`、`tool/result` | - | 仅当 `contextWaste.enabled` 为 true 时注册工具；bundle 行默认禁用，通过 profile patch 启用。 |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt`、`ctx.agents` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
 
@@ -3181,6 +3182,43 @@ bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工�
 来源：[`packages/advisor/tool-advisor/src/index.ts`](../packages/advisor/tool-advisor/src/index.ts)
 
 即使未配置 preset，工具也保持注册并返回 advisor_disabled，不调用模型。bundle 行默认禁用，通过 profile patch 一起启用。
+
+<a id="deepseek-aidsh-tool-context-wasted"></a>
+
+## `@deepseek-ai/dsh-tool-context-wasted`
+
+### `mark_context_wasted`
+
+将已吸收的工具调用/结果配对标记为浪费上下文。
+
+使用 recent 标记最近的工具结果，或提供来自会话日志的显式十进制序号 id。已标记配对仅在提示缓存变冷时从后续请求中省略，当前回合的配对始终保留。空选择或无匹配 id 返回 context_wasted_empty 错误。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "recent": {
+      "type": "integer",
+      "description": "Number of most recent tool results to mark (1 through 50)."
+    },
+    "ids": {
+      "type": "array",
+      "description": "Explicit decimal sequence ids naming tool calls or results to mark.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reason": {
+      "type": "string",
+      "description": "Optional short reason recorded with the mark event."
+    }
+  }
+}
+```
+
+来源：[`packages/context/tool-context-wasted/src/index.ts`](../packages/context/tool-context-wasted/src/index.ts)
+
+仅当 `contextWaste.enabled` 为 true 时注册工具；bundle 行默认禁用，通过 profile patch 启用。
 
 <a id="deepseek-aidsh-tool-workspace-dependencies"></a>
 

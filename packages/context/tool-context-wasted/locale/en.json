@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Context wasted tool",
+    "description": "Marks absorbed tool call/result pairs as wasted context."
+  }
+}

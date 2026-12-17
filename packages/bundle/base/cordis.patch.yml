@@ -462,6 +462,27 @@
       disabled: true
       config: {}
 
+    - id: cache-keepwarm
+      name: '@deepseek-ai/dsh-cache-keepwarm'
+      disabled: true
+      config:
+        enabled: false
+        strategy: ping
+        window_minutes: 30
+
+    - id: context-wasted
+      name: '@deepseek-ai/dsh-context-wasted'
+      disabled: true
+      config:
+        enabled: false
+        maxIds: 500
+
+    - id: tool-context-wasted
+      name: '@deepseek-ai/dsh-tool-context-wasted'
+      disabled: true
+      config:
+        toolName: mark_context_wasted
+
     - id: workflow-ptc
       name: '@deepseek-ai/dsh-workflow-ptc'
       config:

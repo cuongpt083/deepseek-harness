@@ -713,6 +713,48 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'cacheKeepWarm',
+    summary: 'Service owning cache keep-warm policy resolution, capture reconstruction, runner lifecycle, and durable per-session overrides.',
+    description: 'Service owning cache keep-warm policy resolution, capture reconstruction, runner lifecycle, and durable per-session overrides.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedCacheKeepWarmConfig',
+        description: 'Fully resolved configuration for this service instance.',
+        parameters: [],
+      },
+      {
+        signature: 'stateOf(session: Session): CacheKeepWarmOverrideState & { revision: number }',
+        description: 'Read projected per-session override state without appending events.',
+        parameters: [{ name: 'session', description: 'Session whose override events are folded.' }],
+        returns: 'current override values and revision metadata.',
+      },
+      {
+        signature: 'statusFor(session: Session): CacheKeepWarmStatus',
+        description: 'Read runtime keep-warm status for one live Session.',
+        parameters: [{ name: 'session', description: 'Session to inspect.' }],
+        returns: 'runtime counters and flags.',
+      },
+      {
+        signature: 'async policyFor(session: Session): Promise<(EffectiveCachePolicy & { provider: string; model: string }) | undefined>',
+        description: 'Resolve effective cache policy for one Session including route capability and override.',
+        parameters: [{ name: 'session', description: 'Session whose route and override state are read.' }],
+        returns: 'resolved policy, or undefined when no family policy applies.',
+      },
+      {
+        signature: 'async coldWindowSeconds(session: Session): Promise<number | undefined>',
+        description: 'Return the effective cold-cache window for context-wasted rules when a keep-warm policy applies; undefined lets the caller use its own threshold.',
+        parameters: [{ name: 'session', description: 'Session whose route policy is resolved.' }],
+        returns: 'cold window in seconds, or undefined when keep-warm does not apply.',
+      },
+      {
+        signature: 'async tick(): Promise<void>',
+        description: 'Run one scheduler tick once over all live Sessions.',
+        parameters: [],
+        returns: 'completion after every due Session ping settles.',
+      },
+    ],
+  },
+  {
     key: 'claudeCodeMods',
     summary: 'The bridge service: loaded mods, their hooks, and the harness listeners that raise their events.',
     description: 'The bridge service: loaded mods, their hooks, and the harness listeners that raise their events. Mods join through ClaudeCodeMods.add, which defineMod calls when a mod plugin mounts. The Remote methods let a Client draw each session\'s band above the prompt and press its buttons.',
@@ -1088,6 +1130,36 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'picks', description: 'the items, each with the digest its preview gave it.' }],
         returns: 'one outcome per pick, in the order of the picks.',
         throws: ['RemoteError `connectors/refused` when the profile cannot keep custom servers, or the server rows cannot be read.'],
+      },
+    ],
+  },
+  {
+    key: 'contextWaste',
+    summary: 'Service owning wasted-context marking, the host projection, the message projection, and cold-cache pair-drop decisions.',
+    description: 'Service owning wasted-context marking, the host projection, the message projection, and cold-cache pair-drop decisions.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedContextWastedConfig',
+        description: 'Fully resolved configuration for this service instance.',
+        parameters: [],
+      },
+      {
+        signature: 'stateOf(session: Session): WastedContextState',
+        description: 'Read projected wasted-context state without appending events.',
+        parameters: [{ name: 'session', description: 'Session whose log is folded.' }],
+        returns: 'current marked ids and dropped surface ids.',
+      },
+      {
+        signature: 'async mark( session: Session, request: ContextWastedMarkRequest, ): Promise<ContextWastedMarkResult>',
+        description: 'Record one durable `context/wasted` mark event.',
+        parameters: [{ name: 'session', description: 'calling Session.' }, { name: 'request', description: 'recent count or explicit ids, plus optional reason.' }],
+        returns: 'the marked ids and trimmed reason, or throws `context_wasted_empty`.',
+      },
+      {
+        signature: 'async dropForSession(session: Session): Promise<ContextWastedDropData | undefined>',
+        description: 'Evaluate and log one cold-cache pair-drop decision for a Session when due.',
+        parameters: [{ name: 'session', description: 'Session whose marked pairs and current turn are inspected.' }],
+        returns: 'the appended drop payload, or undefined when no decision was made.',
       },
     ],
   },
@@ -8323,6 +8395,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CachedSnapshotOptions {\n    readonly acceptLowerFormatVersion?: boolean;\n}',
   },
   {
+    name: 'CacheFamily',
+    declaration: 'export type CacheFamily = \'anthropic\' | \'openai\' | \'gemini\' | \'xai\';',
+  },
+  {
+    name: 'CacheKeepWarmOverrideState',
+    declaration: 'export interface CacheKeepWarmOverrideState {\n    enabled?: boolean;\n    strategy?: \'ping\' | \'ttl1h\';\n    window_minutes?: number;\n    updatedAt: number;\n}',
+  },
+  {
+    name: 'CacheKeepWarmStatus',
+    declaration: 'export interface CacheKeepWarmStatus {\n    lastTouch?: number;\n    pings: number;\n    warmHits: number;\n    failures: number;\n    lastFailureAt?: number;\n    ttl1hArmed: boolean;\n    pinging: boolean;\n    tokens: KeepWarmTokenTotals;\n}',
+  },
+  {
+    name: 'CacheRetention',
+    declaration: 'export type CacheRetention = \'none\' | \'short\' | \'long\';',
+  },
+  {
     name: 'ChangeRequestActivity',
     declaration: 'export interface ChangeRequestActivity {\n    readonly items: readonly ChangeRequestActivityItem[];\n    readonly truncated: boolean;\n    readonly viewerCanComment: boolean;\n}',
   },
@@ -8737,6 +8825,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ContextPressureProjection',
     declaration: 'export interface ContextPressureProjection {\n    pressureTokens?: number;\n    projectedTokens?: number;\n    contextWindow?: number;\n}',
+  },
+  {
+    name: 'ContextWastedDropData',
+    declaration: 'export interface ContextWastedDropData {\n    decisionId: string;\n    droppedSeq: SessionSeq[];\n    reason: \'cache-cold\';\n    marker: string;\n}',
+  },
+  {
+    name: 'ContextWastedMarkRequest',
+    declaration: 'export interface ContextWastedMarkRequest {\n    recent?: number;\n    ids?: readonly string[];\n    reason?: string;\n}',
+  },
+  {
+    name: 'ContextWastedMarkResult',
+    declaration: 'export interface ContextWastedMarkResult {\n    readonly ids: readonly SessionSeq[];\n    readonly reason?: string;\n}',
   },
   {
     name: 'CordisDynamicPackageId',
@@ -9259,6 +9359,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'EffectiveCachePolicy',
+    declaration: 'export interface EffectiveCachePolicy {\n    readonly family: CacheFamily;\n    readonly enabled: boolean;\n    readonly strategy: KeepWarmStrategy;\n    readonly windowMinutes: number;\n    readonly ttlSeconds: number;\n    readonly longTtlSeconds?: number;\n    readonly leadSeconds: number;\n    readonly pingCap: number;\n    readonly guaranteed: boolean;\n    readonly longSupported: boolean;\n}',
+  },
+  {
     name: 'EffectivePolicy',
     declaration: 'export interface EffectivePolicy {\n    readonly review_policy: ResolvedAdvisorConfig[\'review_policy\'];\n    readonly max_uses: number;\n    readonly max_per_turn: number;\n    readonly first_consult_gap: number;\n    readonly reconsult_gap: number;\n    readonly checkpoint_files: number;\n    readonly refill_steps: number;\n    readonly turn_refill_steps: number;\n    readonly review_nudge: boolean;\n    readonly discussion_gate: ResolvedAdvisorConfig[\'discussion_gate\'];\n    readonly discussion_min_chars: number;\n    readonly stuck_detection: boolean;\n    readonly mid_run_checkpoints: boolean;\n    readonly goal_complete_gate: boolean;\n}',
   },
@@ -9453,6 +9557,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ExecutionEnvironmentSnapshot',
     declaration: 'export interface ExecutionEnvironmentSnapshot {\n    readonly shellImpl?: ShellImplementation;\n    readonly shellVersion?: string;\n    readonly sandboxMode?: SandboxMode;\n    readonly sandboxRunner?: SandboxRunner;\n    readonly sandboxEnforcement?: SandboxEnforcement;\n}',
+  },
+  {
+    name: 'FamilyPolicyConfig',
+    declaration: 'export interface FamilyPolicyConfig {\n    ttl_seconds?: number;\n    long_ttl_seconds?: number;\n    lead_seconds?: number;\n    ping_cap?: number;\n    guaranteed?: boolean;\n}',
   },
   {
     name: 'FeedbackCategory',
@@ -9984,7 +10092,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'GenerateOptions',
-    declaration: 'export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: RequestMessage[];\n    system?: string;\n    tools?: ToolSchema[];\n    toolHistory?: ToolHistory;\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: Purpose;\n}',
+    declaration: 'export interface GenerateOptions<Purpose extends string = LlmRequestPurpose> {\n    provider: string;\n    model: string;\n    reasoningEffort?: ReasoningEffortId;\n    messages: RequestMessage[];\n    system?: string;\n    tools?: ToolSchema[];\n    toolHistory?: ToolHistory;\n    temperature?: number;\n    maxTokens?: number;\n    stop?: string[];\n    signal?: AbortSignal;\n    sessionId?: Branded<\'SessionId\'>;\n    purpose?: Purpose;\n    cacheRetention?: CacheRetention;\n}',
   },
   {
     name: 'GenericCallView',
@@ -10807,6 +10915,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type JsonValue = null | boolean | number | string | JsonValue[] | {\n    [key: string]: JsonValue;\n};',
   },
   {
+    name: 'KeepWarmStrategy',
+    declaration: 'export type KeepWarmStrategy = \'ping\' | \'ttl1h\';',
+  },
+  {
+    name: 'KeepWarmTokenTotals',
+    declaration: 'export interface KeepWarmTokenTotals {\n    inputTokens: number;\n    outputTokens: number;\n    cacheReadTokens: number;\n    cacheWriteTokens: number;\n}',
+  },
+  {
     name: 'KnownSubagentCatalogFields',
     declaration: 'export type KnownSubagentCatalogFields = {\n    readonly mode: \'one-shot\';\n    readonly label?: string;\n} | {\n    readonly mode: \'external\';\n    readonly label?: string;\n    readonly name?: string;\n} | {\n    readonly mode: \'continuable\';\n    readonly label: string;\n    readonly name?: string;\n};',
   },
@@ -10836,11 +10952,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LlmAdapter',
-    declaration: 'export abstract class LlmAdapter {\n    providerInfo(provider: string): LlmProviderInfo;\n    providerRetryPolicy(_provider: string): ResolvedRetryPolicy | undefined;\n    imageRequestPricing(_provider: string, _model: string): LlmImageRequestPricing | undefined;\n    imageRequestTarget(_provider: string, _model: string, image: ImageAttachmentRef): ImageRequestTarget;\n    listModels(_provider: string): Promise<readonly LlmModelInfo[]>;\n    resolveModel(provider: string, model: string, _signal?: AbortSignal): Promise<LlmResolvedModelInfo>;\n    async prepareCall(provider: string, model: string, signal?: AbortSignal): Promise<PreparedAdapterCall>;\n    abstract stream(options: GenerateOptions): AsyncIterable<StreamChunk>;\n}',
+    declaration: 'export abstract class LlmAdapter {\n    providerInfo(provider: string): LlmProviderInfo;\n    providerRetryPolicy(_provider: string): ResolvedRetryPolicy | undefined;\n    cacheCapabilities(_provider: string, _model: string, _signal?: AbortSignal): Promise<LlmCacheCapabilities> | LlmCacheCapabilities;\n    imageRequestPricing(_provider: string, _model: string): LlmImageRequestPricing | undefined;\n    imageRequestTarget(_provider: string, _model: string, image: ImageAttachmentRef): ImageRequestTarget;\n    listModels(_provider: string): Promise<readonly LlmModelInfo[]>;\n    resolveModel(provider: string, model: string, _signal?: AbortSignal): Promise<LlmResolvedModelInfo>;\n    async prepareCall(provider: string, model: string, signal?: AbortSignal): Promise<PreparedAdapterCall>;\n    abstract stream(options: GenerateOptions): AsyncIterable<StreamChunk>;\n}',
   },
   {
     name: 'LlmAttemptId',
     declaration: 'export type LlmAttemptId = Branded<\'LlmAttemptId\'>;',
+  },
+  {
+    name: 'LlmCacheCapabilities',
+    declaration: 'export interface LlmCacheCapabilities {\n    readonly retention: readonly CacheRetention[];\n    readonly longRetention: boolean;\n}',
   },
   {
     name: 'LlmCallConfig',
@@ -10920,7 +11040,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LlmResolvedModelInfo',
-    declaration: 'export interface LlmResolvedModelInfo extends LlmModelInfo {\n    context?: LlmModelContext;\n    defaultMaxTokens?: number;\n    reasoning?: LlmModelReasoningInfo;\n    systemPromptUpdate?: SystemPromptUpdate;\n    toolUpdate?: ToolUpdate;\n}',
+    declaration: 'export interface LlmResolvedModelInfo extends LlmModelInfo {\n    context?: LlmModelContext;\n    defaultMaxTokens?: number;\n    reasoning?: LlmModelReasoningInfo;\n    systemPromptUpdate?: SystemPromptUpdate;\n    toolUpdate?: ToolUpdate;\n    cacheCapabilities?: LlmCacheCapabilities;\n}',
   },
   {
     name: 'LlmRuntime',
@@ -11736,7 +11856,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'PreparedLlmCall',
-    declaration: 'export interface PreparedLlmCall {\n    readonly config: LlmCallConfig;\n    readonly retryPolicy: ResolvedRetryPolicy;\n    readonly context?: LlmModelContext;\n    readonly inputModalities?: readonly ModelModality[];\n    readonly systemPromptUpdate?: SystemPromptUpdate;\n    readonly toolUpdate?: ToolUpdate;\n    readonly adapterDefaults: LlmCallConfigAdapterDefaults;\n    stream(options: GenerateOptions): AsyncIterable<StreamChunk>;\n}',
+    declaration: 'export interface PreparedLlmCall {\n    readonly config: LlmCallConfig;\n    readonly retryPolicy: ResolvedRetryPolicy;\n    readonly context?: LlmModelContext;\n    readonly inputModalities?: readonly ModelModality[];\n    readonly systemPromptUpdate?: SystemPromptUpdate;\n    readonly toolUpdate?: ToolUpdate;\n    readonly cacheCapabilities?: LlmCacheCapabilities;\n    readonly adapterDefaults: LlmCallConfigAdapterDefaults;\n    stream(options: GenerateOptions): AsyncIterable<StreamChunk>;\n}',
   },
   {
     name: 'PreparedReferencedMessage',
@@ -12175,8 +12295,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResolvedAlwaysRetryPolicy extends ResolvedRetryBackoff {\n    readonly mode: \'always\';\n}',
   },
   {
+    name: 'ResolvedCacheKeepWarmConfig',
+    declaration: 'export interface ResolvedCacheKeepWarmConfig {\n    readonly enabled: boolean;\n    readonly strategy: KeepWarmStrategy;\n    readonly window_minutes: number;\n    readonly max_pings: number;\n    readonly lead_seconds: number;\n    readonly tick_seconds: number;\n    readonly ttl_override_seconds: number | null;\n    readonly route_families: Readonly<Record<string, CacheFamily>>;\n    readonly family_policies: Readonly<Partial<Record<CacheFamily, Readonly<FamilyPolicyConfig>>>>;\n    readonly failure_threshold: number;\n    readonly failure_window_seconds: number;\n    readonly command_enabled: boolean;\n}',
+  },
+  {
     name: 'ResolvedConfig',
     declaration: 'export interface ResolvedConfig {\n    readonly thresholdChars: number;\n    readonly headChars: number;\n    readonly tailChars: number;\n}',
+  },
+  {
+    name: 'ResolvedContextWastedConfig',
+    declaration: 'export interface ResolvedContextWastedConfig {\n    readonly enabled: boolean;\n    readonly maxIds: number;\n    readonly cold_after_seconds: number;\n    readonly drop_pair: boolean;\n}',
   },
   {
     name: 'ResolvedCredential',
@@ -14517,6 +14645,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'VoiceSelection',
     declaration: 'export interface VoiceSelection {\n    readonly voice: string;\n}',
+  },
+  {
+    name: 'WastedContextState',
+    declaration: 'export interface WastedContextState {\n    readonly ids: readonly SessionSeq[];\n    readonly dropped: readonly SessionSeq[];\n}',
   },
   {
     name: 'WebAdmission',

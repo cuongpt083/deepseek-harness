@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Outil de contexte gaspillé",
+    "description": "Marque les paires appel/résultat d’outil déjà absorbées comme contexte gaspillé."
+  }
+}

@@ -29,7 +29,7 @@ Messages 和 Files 直接使用提供方给出的请求头，不自行选择鉴�
 
 本包导出传输库；provider 插件向 harness LLM 服务注册路由。它在每次操作开始时从 Config 引用捕获连接选项。
 
-适配器接受 LLM 服务的[仅供请求使用的 user 输入](../llm/README.zh.md#use-this-package)，并可将其与持久历史混用；省略请求输入的身份与来源不会改变提供方内容。
+适配器接受 LLM 服务的[仅供请求使用的 user 输入](../llm/README.zh.md#use-this-package)，并可将其与持久历史混用；省略请求输入的身份与来源不会改变提供方内容。 其已解析模型声明仅接受 `none` 与 `short` 的 `cacheCapabilities`；显式 `cacheRetention: 'long'` 以 `UNSUPPORTED_OPTION` 失败。
 
 ### 何时选择
 

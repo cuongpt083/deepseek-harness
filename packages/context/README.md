@@ -34,6 +34,8 @@ The context group provides plugins that add model-visible context to each reques
 | [`tmux-context/`](tmux-context/README.md) | The agent's tmux session, window, and pane location | — |
 | [`harness-dev-context/`](harness-dev-context/README.md) | The harness checkout and Web GUI URL as runtime context, keeping the system prompt stable across processes | — |
 | [`working-directory-context/`](working-directory-context/README.md) | Validate the Session's directory and provide it as runtime context by default | — |
+| [`context-wasted/`](context-wasted/README.md) | Marks absorbed tool call/result pairs as wasted and drops them when the prompt cache is cold | `ctx.contextWaste` |
+| [`tool-context-wasted/`](tool-context-wasted/README.md) | Gives the model the `mark_context_wasted` tool when wasted-context marking is enabled | registers on `ctx.tools` |
 
 -----
 

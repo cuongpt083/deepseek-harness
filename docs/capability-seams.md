@@ -380,6 +380,11 @@ flowchart LR
   svc_advisor["ctx.advisor<br/>Advisor service"]
   pkg_tool_advisor["tool-advisor"]
   pkg_advisor_driver["advisor-driver"]
+  pkg_cache_keepwarm["cache-keepwarm"]
+  svc_cacheKeepWarm["ctx.cacheKeepWarm<br/>Cache keep-warm service"]
+  pkg_context_wasted["context-wasted"]
+  svc_contextWaste["ctx.contextWaste<br/>Wasted-context service"]
+  pkg_tool_context_wasted["tool-context-wasted"]
   pkg_workflow["workflow"]
   svc_workflowEngine["ctx.workflowEngine<br/>Workflow script engine"]
   pkg_tool_workflow["tool-workflow"]
@@ -424,6 +429,7 @@ flowchart LR
   pkg_bash_local --> svc_shell
   pkg_bash_sandbox --> svc_shell
   pkg_browser_use --> svc_browserUse
+  pkg_cache_keepwarm --> svc_cacheKeepWarm
   pkg_cli_account --> svc_cliAccounts
   pkg_client_config --> svc_config
   pkg_client_connection --> svc_connection
@@ -447,6 +453,7 @@ flowchart LR
   pkg_compaction_tool_result_pruner --> svc_toolResultPruner
   pkg_computer_use --> svc_computerUse
   pkg_config_editor --> svc_configEditor
+  pkg_context_wasted --> svc_contextWaste
   pkg_cordis_host_runner --> svc_cordisInspect
   pkg_cordis_host_runner --> svc_dynamicCordisRunner
   pkg_credentials --> svc_credentials
@@ -629,6 +636,7 @@ flowchart LR
   svc_browserUse --> pkg_experimental_browser_use_chrome_devtools_mcp
   svc_browserUse --> pkg_experimental_browser_use_playwright_mcp
   svc_browserUse --> pkg_experimental_browser_use_stagehand_native
+  svc_cacheKeepWarm --> pkg_context_wasted
   svc_clientModules --> pkg_client_hmr
   svc_compaction --> pkg_compaction_basic
   svc_computerUse --> pkg_experimental_computer_use_cua_driver_mcp
@@ -638,6 +646,7 @@ flowchart LR
   svc_connection --> pkg_api_gateway
   svc_connection --> pkg_host_frontend_static
   svc_connection_authentication --> pkg_client_connection
+  svc_contextWaste --> pkg_tool_context_wasted
   svc_cordisInspect --> pkg_tool_cordis
   svc_credentials --> pkg_api_settings_controller
   svc_credentials --> pkg_deepseek_auth
@@ -956,6 +965,8 @@ flowchart LR
 | `ctx.config` | `service` | [`client-config`](../packages/client/config) | [`client-modules`](../packages/client/modules) | - | - | Types-only declaration; the client-modules plugin face provides the read-only lookup of each package's current synced Config. |
 | `ctx.clientModules` | `core` | [`client-modules`](../packages/client/modules) | - | [`client-hmr`](../packages/client/hmr) | - | Composes the __DSH_BOOT__ entry graph from an incremental dsh.client scan, serves plugin bundles, and notifies rebuilt/graph-changed subscribers. |
 | `ctx.advisor` | `service` | [`advisor`](../packages/advisor/advisor) | - | [`tool-advisor`](../packages/advisor/tool-advisor), [`advisor-driver`](../packages/advisor/advisor-driver) | - | Owns advisor policy, admission, ledger, evidence collection, consult calls, durable Session projection, and restart-aware state reads; sibling packages expose the model tool and bind agent/tool lifecycle hooks. |
+| `ctx.cacheKeepWarm` | `service` | [`cache-keepwarm`](../packages/llm/cache-keepwarm) | - | [`context-wasted`](../packages/context/context-wasted) | - | Resolves provider-family cache policies, reconstructs keep-warm requests from Session logs, suppresses pings during real turns, and persists per-session overrides. |
+| `ctx.contextWaste` | `service` | [`context-wasted`](../packages/context/context-wasted) | - | [`tool-context-wasted`](../packages/context/tool-context-wasted) | - | Records wasted tool call/result marks, projects capped wasted ids, and appends cold-cache pair-drop decisions applied by a message projection. |
 | `ctx.workflowEngine` | `seam` | [`workflow`](../packages/workflow/workflow) | [`workflow-ptc`](../packages/workflow/workflow-ptc) | [`tool-workflow`](../packages/workflow/tool-workflow), [`tool-ralph`](../packages/experimental/tool-ralph) | - | One engine per context, as in bash, with no named-provider registry; the general workflow and fixed Ralph consumers start runs whose agent() calls fan out through ctx.subagents. |
 | `ctx.graphWorkflows` | `service` | [`graph-workflow`](../packages/workflow/graph-workflow) | - | [`tool-graph-workflow`](../packages/workflow/tool-graph-workflow) | - | Runs data-driven graph bundles with a pure state machine, durable Session projection, workspace/skill registry, and agent-lifecycle driver; sibling of ctx.workflowEngine and reused workflow/* observer events. |
 | `ctx.webhookRuntime` | `core` | [`webhook`](../packages/experimental/webhook) | - | [`webhook-github`](../packages/experimental/webhook-github) | - | Provider adapters dispatch authenticated deliveries; trusted plugins register independent process-local rules, and the runtime turns non-null results into ordinary Workspace-backed Sessions without delivery or completion state. |

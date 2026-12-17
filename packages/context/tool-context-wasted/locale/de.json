@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Kontextverschwendung-Tool",
+    "description": "Markiert bereits aufgenommene Tool-Aufruf/Ergebnis-Paare als verschwendeten Kontext."
+  }
+}

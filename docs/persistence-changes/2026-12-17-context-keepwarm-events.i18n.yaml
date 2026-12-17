@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-17-context-keepwarm-events.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-17-context-keepwarm-events.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-17-context-keepwarm-events:
+  en: 214bc737dea359f8
+  zh: ad68bbd5ffdeb357
+/2026-12-17-context-keepwarm-events/summary:
+  en: d342ce3e2d039c46
+  zh: 8878338320a33e5c
+/2026-12-17-context-keepwarm-events/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-17-context-keepwarm-events/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-17-context-keepwarm-events/compatibility:
+  en: f3ee54629d74aa20
+  zh: 1a6a5d5948fee379
+/2026-12-17-context-keepwarm-events/verification:
+  en: b2a31112b6434739
+  zh: 43254b83a1ce81f0
+/2026-12-17-context-keepwarm-events/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

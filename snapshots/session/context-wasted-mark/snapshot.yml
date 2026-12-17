@@ -1,0 +1,11 @@
+version: 1
+scenario: context-wasted-mark
+profile: headless
+composition: default
+recording: authored
+header:
+  class: context-wasted
+  pin: true
+replay:
+  override: true
+platform: posix
