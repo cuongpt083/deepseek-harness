@@ -1,0 +1,12 @@
+version: 1
+scenario: advisor-nudge
+profile: headless
+composition: default
+recording: authored
+header:
+  class: advisor
+  pin: true
+  systemPromptSource: text-turn
+replay:
+  override: true
+platform: posix

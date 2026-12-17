@@ -1,0 +1,21 @@
+# Enable the advisor tool with a strong preset; the short fresh transcript triggers thin-context refusal.
+- id: advisor
+  disabled: false
+  config:
+    preset: strong
+    models:
+      strong:
+        provider: deepseek-official
+        model: deepseek-v4-pro
+    evidence_pack: false
+    discussion_gate: off
+    review_nudge: false
+
+- id: tool-advisor
+  disabled: false
+  config:
+    toolName: advisor
+
+- id: advisor-driver
+  disabled: false
+  config: {}

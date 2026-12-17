@@ -804,6 +804,23 @@ export function failureSignature(toolName: string, result: FailureObservation): 
     .join('\n')
   const isExec = ['bash', 'pwsh', 'exec', 'exec_session'].includes(toolName)
   if (isExec) {
+    // The shipped shell tools append `[exit code: N]` or `[killed by signal: X]`
+    // and keep isError false for nonzero exits; the legacy `Exit code:` line
+    // stays supported for custom executors and recorded fixtures.
+    const signalMatch = /(?:^|\n)\[killed by signal: ([^\]\n]+)\]\s*$/u.exec(text)
+    if (signalMatch !== null) {
+      const body = text.slice(0, signalMatch.index)
+      const normalized = normalizeFailureText(firstLine(body))
+      return `exec:signal:${signalMatch[1]}:${normalized.slice(0, 160)}`
+    }
+    const shellExitMatch = /(?:^|\n)\[exit code: (-?\d+|null)\]\s*$/u.exec(text)
+    if (shellExitMatch !== null) {
+      const exitCode = shellExitMatch[1]
+      if (exitCode === '0') return null
+      const body = text.slice(0, shellExitMatch.index).replace(/(?:^|\n)Exit code:.*(?:\n|$)/gu, '\n')
+      const normalized = normalizeFailureText(firstLine(body))
+      return `exec:exit:${exitCode}:${normalized.slice(0, 160)}`
+    }
     const exitMatch = /(?:^|\n)Exit code:\s*(-?\d+)\s*(?:\n|$)/u.exec(text)
     if (exitMatch !== null) {
       const exitCode = Number(exitMatch[1])

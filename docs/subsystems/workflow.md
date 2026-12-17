@@ -138,6 +138,25 @@ The [graph workflow package](../../packages/workflow/graph-workflow/README.md) i
 
 Run transitions are ordinary log-only Session events at the same Session format version: `graph-workflow/run-start`, `step-start`, `step-done`, `step-failed`, `step-rejected`, `run-resumed`, `run-paused`, `graph-change-accepted`, `human-answer`, `human-opened`, `premature-human-output`, and `run-ended`. The host-only `graphWorkflow` projection folds them at any log cut, so no `run.json` or `trace.jsonl` files exist. The driver advances on `agent/turn-stopping`, reads the last JSON block, checks the `graph_hash` pin, and injects steps as `user/message` events whose `graph-workflow` source carries the run, step, attempt, and event kind; retried engine errors are injected verbatim. Human answers arriving before a human step opens are queued and consumed once. The service also emits the existing `workflow/start`, `workflow/log`, and `workflow/end` observer events with contained listener failures counted in `listenerErrors`.
 
+## Error text
+
+Graph workflow failures carry a machine-routable code and prefix the model-visible message with that code. The templates are:
+
+| Code | Message template |
+| --- | --- |
+| `bad_step` | `bad_step: step "<slug>" does not exist` |
+| `not_active` | `not_active: step "<slug>" is not active` |
+| `join_waiting` | `join_waiting: step "<slug>" is waiting for branches: <branches>` |
+| `schema_mismatch` | `schema_mismatch: step "<slug>" output is missing` or `schema_mismatch: step "<slug>" output is invalid: <problems>` |
+| `missing_route` | `missing_route: step "<slug>" output has no route; choose one of: <targets>` |
+| `routing_violation` | `routing_violation: step "<slug>" route "<route>" is not one of: <targets>` |
+| `missing_reason` | `missing_reason: decision step "<slug>" requires a reason` |
+| `graph_changed` | `graph_changed: workflow graph changed since run start (expected <hash>, current <hash or invalid>)` |
+| `invalid_user_quote` | `invalid_user_quote: user answer does not contain the required quote "<quote>"` |
+| `step_rejected` | `step_rejected: <cause>` |
+
+A step whose retry ceiling is exhausted closes as failed with the exact reason `engine rejected output`. Registry refusals use `bad_ref`, `not_found`, and `bundle_invalid` with the same code-prefix format.
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>

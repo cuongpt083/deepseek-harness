@@ -15,6 +15,7 @@ import { deriveEventMessage } from '@deepseek-ai/dsh-session'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { MockAdapter } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import ContextWastedService from '../src/index.ts'
+import { assertKnownConfigKeys, resolveContextWastedConfig } from '../src/config.ts'
 import type { Config, ContextWastedDropData } from '../src/index.ts'
 import * as ToolContextWasted from '../../tool-context-wasted/src/index.ts'
 import { wastedDropProjection } from '../src/wasted-drop.ts'
@@ -87,6 +88,13 @@ function textOf(result: { content: { type: string; text?: string }[] }): string 
 }
 
 describe('mark_context_wasted tool and projection (AC-94)', () => {
+  it('rejects invalid config ranges and unknown keys (AC-03)', () => {
+    expect(() => resolveContextWastedConfig({ maxIds: 0 })).toThrow(/maxIds/)
+    expect(() => resolveContextWastedConfig({ maxIds: 501 })).toThrow(/maxIds/)
+    expect(() => resolveContextWastedConfig({ cold_after_seconds: 29 })).toThrow(/cold_after_seconds/)
+    expect(() => { assertKnownConfigKeys({ unknown: true } as never) }).toThrow(/unknown/)
+  })
+
   it('hides the tool when contextWaste is disabled', async () => {
     const { ctx } = await setup({ enabled: false })
     expect(ctx.contextWaste.enabled).toBe(false)

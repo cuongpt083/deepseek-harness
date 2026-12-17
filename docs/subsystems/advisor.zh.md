@@ -8,6 +8,26 @@
 
 仅宿主的 `advisor` 投影在任何日志切点折叠这些事件，读取时应用重启规则且不追加事件：由其他进程启动 id 批准的评审读取为未批准，并带精确原因 `restart: a new review is required`，同时保留覆盖范围；其他启动 id 的用户授权被丢弃。驱动从 `tool/call` 事件观察工作步骤与已写文件，在 `tools/pre-execute` 阻止 `before_write` 检查点与提交关卡动作，在 `tools/post-execute` 记录 `after_exec` 与运行中注记，按与参数无关的签名检测重复失败，并在 `agent/turn-stopping` 通过 `advisor/gate` 加 `agent.steer()` 阻止回合完成。证据命令通过 `ctx.subprocess` 在 session 沙箱策略下运行，并用 `evidence_unavailable` 标记失败或超时。
 
+## 错误文本
+
+顾问工具返回的每次拒绝都格式化为 `<code>: <message>`，存在附加详情时在其后追加一个空格与详情。固定消息如下：
+
+| 代码 | 消息 |
+| --- | --- |
+| `advisor_error` | `The advisor call failed; continue on your own and retry at most once. If the consulting model is unavailable, tell the user to change the advisor preset.` |
+| `advisor_disabled` | `The advisor is disabled (no preset configured); continue on your own.` |
+| `advisor_unavailable` | `The consulting model is temporarily locked after repeated failures; continue on your own.` |
+| `insufficient_context` | `Orient first: read the main files, fetch sources, reproduce the failure, then call the advisor again.` |
+| `not_needed` | `This question on the same evidence was already answered; use that advice or gather new evidence.` |
+| `in_flight` | `An identical advisor consult is already running; wait for its result.` |
+| `budget_exhausted` | `The advisor total budget is exhausted; tell the user to raise the ceiling or set it to 0.` |
+| `turn_limit` | `The per-request consult limit is reached; stop consulting, apply the advice already given, and state remaining open items. The limit resets on the next user message.` |
+| `max_uses_exceeded` | `The advisor total max_uses ceiling is reached; continue without further consults.` |
+| `advisor_review_required` | `An advisor review is required before marking the goal complete.` |
+| `evidence_unavailable` | `Required evidence could not be collected; continue with available evidence and report the unavailable item.` |
+
+未知代码回退为 `<code>: The advisor call was refused; continue on your own.`。评审批准会以这些原样原因拒绝：`no explicit proceed verdict`、`open findings`、`manifest unknown`、`project or HEAD changed during the review`、`files changed during the review`、`changed files not fully reviewed`。来自其他进程启动的评审读取为未批准，原因为 `restart: a new review is required`。
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>

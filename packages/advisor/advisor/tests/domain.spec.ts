@@ -12,6 +12,7 @@ import {
   parseCheckpoint,
   READ_ONLY_TOOLS,
   recordStuckCounter,
+  refusalPayload,
   renderNudgeText,
   resolvePolicy,
   REVIEW_REJECTION_REASONS,
@@ -274,10 +275,40 @@ describe('AC-19 checkpoints and AC-20 stuck signatures', () => {
       content: [{ type: 'text', text: 'Exit code: 0' }],
     })
     expect(success).toBeNull()
+    const shellFirst = failureSignature('bash', {
+      isError: false,
+      content: [{ type: 'text', text: 'src/main.ts:12: error: expected value\n[exit code: 1]' }],
+    })
+    const shellSecond = failureSignature('bash', {
+      isError: false,
+      content: [{ type: 'text', text: 'src/other.ts:99: error: expected value\n[exit code: 1]' }],
+    })
+    expect(shellFirst).toBe(shellSecond)
+    expect(shellFirst).toMatch(/^exec:exit:1:/u)
+    expect(failureSignature('bash', {
+      isError: false,
+      content: [{ type: 'text', text: '(no output)\n[exit code: 0]' }],
+    })).toBeNull()
+    expect(failureSignature('bash', {
+      isError: false,
+      content: [{ type: 'text', text: 'interrupted\n[killed by signal: SIGTERM]' }],
+    })).toMatch(/^exec:signal:SIGTERM:/u)
     const counters = new Map<string, number>()
     const signature = first as string
     expect(recordStuckCounter(counters, signature)).toEqual({ count: 1, report: false })
     expect(recordStuckCounter(counters, signature)).toEqual({ count: 2, report: true })
     expect(recordStuckCounter(counters, signature)).toEqual({ count: 3, report: false })
+  })
+})
+
+
+describe('AC-02 refusal payload contract', () => {
+  it('keeps every model-facing refusal payload verbatim and code-prefixed', () => {
+    expect(refusalPayload('advisor_disabled')).toBe('advisor_disabled: The advisor is disabled (no preset configured); continue on your own.')
+    expect(refusalPayload('insufficient_context')).toBe('insufficient_context: Orient first: read the main files, fetch sources, reproduce the failure, then call the advisor again.')
+    expect(refusalPayload('advisor_review_required')).toBe('advisor_review_required: An advisor review is required before marking the goal complete.')
+    expect(refusalPayload('turn_limit')).toContain('turn_limit: The per-request consult limit is reached;')
+    expect(refusalPayload('max_uses_exceeded', 'Used 2 of 2.')).toBe('max_uses_exceeded: The advisor total max_uses ceiling is reached; continue without further consults. Used 2 of 2.')
+    expect(refusalPayload('unknown_code')).toBe('unknown_code: The advisor call was refused; continue on your own.')
   })
 })

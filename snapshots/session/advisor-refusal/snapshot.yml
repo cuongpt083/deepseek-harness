@@ -1,0 +1,10 @@
+version: 1
+scenario: advisor-refusal
+profile: headless
+composition: default
+recording: authored
+header:
+  class: advisor
+replay:
+  override: true
+platform: posix

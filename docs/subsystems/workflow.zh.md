@@ -138,6 +138,25 @@ interface WorkflowRun {
 
 运行转换是在同一 Session 格式版本下的普通仅日志 Session 事件：`graph-workflow/run-start`、`step-start`、`step-done`、`step-failed`、`step-rejected`、`run-resumed`、`run-paused`、`graph-change-accepted`、`human-answer`、`human-opened`、`premature-human-output` 与 `run-ended`。仅宿主 `graphWorkflow` 投影在任意日志切点折叠它们，因此不再存在 `run.json` 或 `trace.jsonl` 文件。驱动在 `agent/turn-stopping` 推进，读取最后一个 JSON 块，检查 `graph_hash` 固定值，并把步骤作为 `user/message` 事件注入，其 `graph-workflow` 来源携带 run、step、attempt 与事件种类；重试引擎错误原样注入。在 human 步骤打开前到达的用户回答会排队并只消费一次。服务还发出既有的 `workflow/start`、`workflow/log` 与 `workflow/end` 观察事件，监听器失败被包容并计入 `listenerErrors`。
 
+## 错误文本
+
+图工作流失败携带可供机器路由的错误码，并在模型可见消息前加上该错误码。模板如下：
+
+| 代码 | 消息模板 |
+| --- | --- |
+| `bad_step` | `bad_step: step "<slug>" does not exist` |
+| `not_active` | `not_active: step "<slug>" is not active` |
+| `join_waiting` | `join_waiting: step "<slug>" is waiting for branches: <branches>` |
+| `schema_mismatch` | `schema_mismatch: step "<slug>" output is missing` 或 `schema_mismatch: step "<slug>" output is invalid: <problems>` |
+| `missing_route` | `missing_route: step "<slug>" output has no route; choose one of: <targets>` |
+| `routing_violation` | `routing_violation: step "<slug>" route "<route>" is not one of: <targets>` |
+| `missing_reason` | `missing_reason: decision step "<slug>" requires a reason` |
+| `graph_changed` | `graph_changed: workflow graph changed since run start (expected <hash>, current <hash or invalid>)` |
+| `invalid_user_quote` | `invalid_user_quote: user answer does not contain the required quote "<quote>"` |
+| `step_rejected` | `step_rejected: <cause>` |
+
+重试次数耗尽的步骤以精确原因 `engine rejected output` 关闭为失败。注册表拒绝使用 `bad_ref`、`not_found` 与 `bundle_invalid`，并采用同样的错误码前缀格式。
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>

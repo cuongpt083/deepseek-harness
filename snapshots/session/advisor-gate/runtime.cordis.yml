@@ -1,0 +1,22 @@
+# Enable the advisor commitment gate over a real publication command.
+- id: advisor
+  disabled: false
+  config:
+    preset: strong
+    models:
+      strong:
+        provider: deepseek-official
+        model: deepseek-v4-pro
+    evidence_pack: false
+    consult_insufficient_context_min_chars: 0
+    discussion_gate: off
+    review_nudge: false
+
+- id: tool-advisor
+  disabled: false
+  config:
+    toolName: advisor
+
+- id: advisor-driver
+  disabled: false
+  config: {}

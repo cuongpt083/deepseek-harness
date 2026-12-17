@@ -8,6 +8,26 @@ Advisor state is ordinary log-only Session data at the same Session format versi
 
 The host-only `advisor` projection folds these events at every log cut, and reads apply restart rules without appending: a review approved by another process boot id reports unapproved with the exact reason `restart: a new review is required` while keeping coverage, and user approvals from another boot id are discarded. The driver observes working steps and written files from `tool/call` events, blocks `before_write` checkpoints and commitment-gate actions at `tools/pre-execute`, records `after_exec` and mid-run notes from `tools/post-execute`, detects repeated failures by argument-independent signatures, and blocks turn completion through `advisor/gate` plus `agent.steer()` at `agent/turn-stopping`. Evidence commands run through `ctx.subprocess` under the session sandbox policy and mark failures or timeouts with `evidence_unavailable`.
 
+## Error text
+
+Every refusal from the advisor tool is formatted as `<code>: <message>`, followed by one space and an optional detail suffix when present. The fixed messages are:
+
+| Code | Message |
+| --- | --- |
+| `advisor_error` | `The advisor call failed; continue on your own and retry at most once. If the consulting model is unavailable, tell the user to change the advisor preset.` |
+| `advisor_disabled` | `The advisor is disabled (no preset configured); continue on your own.` |
+| `advisor_unavailable` | `The consulting model is temporarily locked after repeated failures; continue on your own.` |
+| `insufficient_context` | `Orient first: read the main files, fetch sources, reproduce the failure, then call the advisor again.` |
+| `not_needed` | `This question on the same evidence was already answered; use that advice or gather new evidence.` |
+| `in_flight` | `An identical advisor consult is already running; wait for its result.` |
+| `budget_exhausted` | `The advisor total budget is exhausted; tell the user to raise the ceiling or set it to 0.` |
+| `turn_limit` | `The per-request consult limit is reached; stop consulting, apply the advice already given, and state remaining open items. The limit resets on the next user message.` |
+| `max_uses_exceeded` | `The advisor total max_uses ceiling is reached; continue without further consults.` |
+| `advisor_review_required` | `An advisor review is required before marking the goal complete.` |
+| `evidence_unavailable` | `Required evidence could not be collected; continue with available evidence and report the unavailable item.` |
+
+An unknown code falls back to `<code>: The advisor call was refused; continue on your own.`. Review approval rejects with these verbatim reasons: `no explicit proceed verdict`, `open findings`, `manifest unknown`, `project or HEAD changed during the review`, `files changed during the review`, `changed files not fully reviewed`. A review from another process boot reads as unapproved with `restart: a new review is required`.
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>

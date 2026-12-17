@@ -10,9 +10,9 @@ Cập nhật theo commit gần nhất trên nhánh `dsh-cuongpt`; trạng thái 
 |---|---|---|---|
 | P0 — Thiết kế và Agent Note | Hoàn thành | P0 | Đã chốt `14-thiet-ke-p0.md`, bốn Agent Note proposed, D16–D19 và cập nhật `02`, `09`, `10`, `12`, `13`. |
 | P1 — Workflow đồ thị | Hoàn thành | P1 | Đã có engine/format/registry/projection/driver/tool `workflow_run`, bundle rows mặc định tắt, catalog, persistence record, snapshot `graph-workflow-step` (M6/M7) và test AC-40..AC-53 trừ AC-50. |
-| P2 — Advisor | Đã triển khai phần mã, tài liệu và kiểm thử; còn thiếu snapshot phiên M1–M4 | P2 | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Chưa bổ sung các snapshot phiên M1–M4 của P2.6. |
+| P2 — Advisor | Hoàn thành | P2 | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Snapshot phiên M1–M4 nằm trong `snapshots/session/advisor-{nudge,gate,tool-note,refusal}`. |
 | P2.5 — Context/keep-warm v1 | Hoàn thành | P2.5 | Đã có `packages/llm/cache-keepwarm`, `packages/context/{context-wasted,tool-context-wasted}`, LLM cache-retention seam, bundle rows mặc định tắt, catalog, persistence record, snapshot `context-wasted-mark` và test AC-90..AC-95. |
-| P4 — Gia cố và bàn giao | Chưa bắt đầu | — | Chờ P2.5; P4 sẽ rà lại toàn bộ ma trận AC và snapshot phiên. |
+| P4 — Gia cố và bàn giao | Hoàn thành | M4 | Đã rà ma trận AC, bổ sung snapshot M1–M4, sửa nhận diện lỗi shell `[exit code: N]` cho AC-15/20, ghi tài liệu error text, thêm test config AC-03, cập nhật catalog/tài liệu và chạy đủ cổng kiểm. |
 | v1.1 — Optimizer đầy đủ | Chưa bắt đầu | — | Sau P2.5/P4. |
 
 Ghi chú kiểm chứng P2: `vitest` cho `packages/advisor`, `packages/workflow/tool-graph-workflow`, `packages/session/session-format-catalog` (79 test), `typecheck`, `lint`, `duplication`, `hygiene` (34/34), `doc-sync` (43/44 sau đó sửa nốt JSDoc và kiểm riêng xanh), `build:artifacts` và `build:check` đều xanh.
@@ -65,7 +65,7 @@ Tiêu chí xong P0: không còn câu hỏi thiết kế chặn P1–P2.5; các s
 
 Tiêu chí xong P1: AC-40..AC-53 trừ AC-50 (distill) và trừ các AC gắn phòng/LLM proxy (không có) đều có test xanh; snapshot phiên cập nhật; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `build` xanh.
 
-## 5. P2 — Advisor (6–7 tuần) — ĐÃ TRIỂN KHAI PHẦN MÃ/TÀI LIỆU/KIỂM THỬ (CÒN SNAPSHOT M1–M4)
+## 5. P2 — Advisor (6–7 tuần) — HOÀN THÀNH
 
 - P2.1 Miền thuần: phân giải chính sách hiệu lực (toàn cục → profile model → checkpoint), đếm bước làm việc (nhóm công cụ đọc và nhóm không-bằng-chứng), quyết định nhắc (`coding_result`, `first`, `reconsult`, thảo luận), admit `legacy`/`evidence` (D18), sổ ghi (parse, merge, đóng mục bằng bằng chứng, `done_when`), phân loại hành động 5 lớp và lệnh bọc, đánh giá review 5 điều kiện, cổng hoàn tất mục tiêu; test AC-10, AC-11, AC-12, AC-14, AC-24, AC-28, AC-29 và một phần AC-13.
 - P2.2 Trạng thái và bền: session event/projection cho trạng thái advisor (preset/mode/epoch, số lượt, sổ, ghi chú, stuck id, lịch sử hỏi–đáp, review, cổng, phê duyệt người dùng, scope đã kết luận, mốc lượt); reset theo transcript khi số tin giảm (AC-23); đọc không tác dụng phụ (AC-21); đồng thời (AC-06, AC-27); quy tắc restart D16 (phê duyệt mất sau restart, coverage giữ, review đọc ra chưa duyệt); AC-32 hai lần admit và in-flight scope.
@@ -85,13 +85,21 @@ Tiêu chí xong P2: AC-10..AC-32 xanh trừ AC-31 (N/A vì phòng ngoài v1) và
 
 Tiêu chí xong P2.5: AC-90..AC-95 xanh; không tăng chi phí/tác động ngoài phạm vi; tài liệu và Agent Note cập nhật; qua cổng kiểm.
 
-## 7. P4 — Gia cố và bàn giao (1–2 tuần)
+## 7. P4 — Gia cố và bàn giao (1–2 tuần) — HOÀN THÀNH
 
 - Rà soát toàn bộ ma trận AC (gồm AC-01..AC-06 chung) và cập nhật `12`/`13` khi có thay đổi.
 - Cập nhật expected output TS và Python SDK nếu đã đụng `SessionEventMap`; chạy snapshot phiên đầy đủ; cập nhật `docs/persistence-changes` nếu có thay đổi loại bền.
 - Sinh lại catalog (`tool-catalog`, `config-catalog`, `persistence-catalog`, subsystem pages) và chạy `doc-sync`, `test:docs`, `typecheck`, `lint`, `duplication`, `hygiene`, `build` (gồm `build:check` sau `build:artifacts`).
 - Rà README, Model Experience, Known Limitations của mọi package mới; kiểm tra không có hằng số điều chỉnh được; kiểm tra không thêm `as unknown`; kiểm tra `verify-export-jsdoc`.
 - Chuẩn bị mô tả PR theo `dsh-pr-description`; không có API phá vỡ công khai nên không cần upgrade guide, trừ khi P0.2 phát sinh thay đổi bề mặt công khai.
+
+Kết quả P4:
+
+- Bổ sung bốn snapshot phiên còn thiếu của P2.6: `advisor-nudge` (M1, `advisor/nudge` + `user/message` source `advisor`), `advisor-gate` (M2, cổng cam kết chặn `git push` qua `ctx.approval`), `advisor-tool-note` (M3, `advisor/stuck` + `advisor/tool-note` nối vào kết quả `bash` thất bại), `advisor-refusal` (M4, payload từ chối `insufficient_context`). Snapshot M6/M7 giữ nguyên ở `graph-workflow-step`; M5 đã có test tái dựng byte trong `packages/advisor/advisor/tests/service.spec.ts`.
+- Sửa AC-20/AC-15/AC-25 theo công cụ shell thật: `failureSignature` và `recentVerificationCommands` nhận marker `[exit code: N]` / `[killed by signal: SIG]` của `dsh-tool-bash`/`dsh-tool-pwsh` (trước đây chỉ nhận dạng `Exit code:` của executor tuỳ biến), thêm test cho marker thật; bỏ cast `as unknown[]` duy nhất trong `context-wasted`.
+- Ghi tài liệu error text nguyên văn cho các mã T2 của advisor và workflow tại `docs/subsystems/advisor.md` và `docs/subsystems/workflow.md` (kèm bản tiếng Trung và pairing record); thêm test AC-03 cho config `context-wasted` và `graph-workflow`; sửa test `maxResultChars` của `tool-graph-workflow` để kiểm cắt thật.
+- Không thay đổi `SessionEventMap`/schema bền trong P4 nên không cần bản ghi `docs/persistence-changes` mới; ba bản ghi `2026-12-17-*` từ P1/P2/P2.5 vẫn là đủ. Expected output TS/Python SDK không đổi vì không thêm event mới.
+- Các cổng kiểm P4 đã chạy: unit test các package advisor/workflow/context/cache-keepwarm, snapshot phiên đầy đủ, `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `test:docs`, `verify-export-jsdoc`, `verify-no-unknown-casts`, `build:artifacts` rồi `build:check`.
 
 Tiêu chí xong P4: toàn bộ AC thuộc v1 xanh, cổng kiểm bắt buộc xanh, tài liệu đồng bộ, sẵn sàng phát hành v1.
 

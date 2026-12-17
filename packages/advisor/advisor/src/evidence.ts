@@ -476,13 +476,19 @@ export function recentVerificationCommands(events: readonly SessionEvent[], tail
       if (command === undefined) continue
       commands.delete(callId)
       const text = eventText(event)
-      const exitMatch = /Exit code:\s*(-?\d+)\s*$/gmu
+      const shellExit = /(?:^|\n)\[exit code: (-?\d+|null)\]\s*$/u.exec(text)
+      const shellSignal = /(?:^|\n)\[killed by signal: [^\]\n]+\]\s*$/u.test(text)
       let exitCode: number | null = null
-      let match: RegExpExecArray | null
-      while (true) {
-        match = exitMatch.exec(text)
-        if (match === null) break
-        exitCode = Number(match[1])
+      if (shellExit !== null) {
+        exitCode = shellExit[1] === 'null' ? null : Number(shellExit[1])
+      } else if (!shellSignal) {
+        const exitMatch = /Exit code:\s*(-?\d+)\s*$/gmu
+        let match: RegExpExecArray | null
+        while (true) {
+          match = exitMatch.exec(text)
+          if (match === null) break
+          exitCode = Number(match[1])
+        }
       }
       const lines = text.split(/\r?\n/u)
       const tail = tailLines === 0 ? '' : lines.slice(-tailLines).join('\n')

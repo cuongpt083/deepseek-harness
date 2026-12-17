@@ -21,7 +21,7 @@ import * as toolGraphWorkflow from '../src/index.ts'
 
 const signal = new AbortController().signal
 
-async function setup(enabled: boolean): Promise<{
+async function setup(enabled: boolean, config: { maxResultChars?: number } = {}): Promise<{
   ctx: Context
   agent: Agent
   injected: UserMessage[]
@@ -54,7 +54,7 @@ async function setup(enabled: boolean): Promise<{
     defaultStepTimeoutSeconds: 0,
     skillBundleSubdir: 'workflows',
   })
-  await ctx.plugin(toolGraphWorkflow, { toolName: 'workflow_run', maxResultChars: 50_000 })
+  await ctx.plugin(toolGraphWorkflow, { toolName: 'workflow_run', maxResultChars: config.maxResultChars ?? 50_000 })
   const session = await createUnpublishedSession(ctx, {
     id: brandString<SessionId>('tool-agent'),
     meta: { cwd: root },
@@ -138,11 +138,12 @@ describe('dsh-tool-graph-workflow', () => {
   })
 
   it('truncates rendered results to maxResultChars', async () => {
-    const test = await setup(true)
-    // Re-mount with a tiny ceiling by checking the default renderer path instead:
-    // the status result is JSON and the configured ceiling is enforced for every call.
+    const test = await setup(true, { maxResultChars: 48 })
     const result = await run(test.ctx, test.agent, { action: 'status' })
     expect(result.isError).toBe(false)
-    expect(result.content.map(block => block.type === 'text' ? block.text : '').join('')).toContain('workflow_run status completed.')
+    const text = result.content.map(block => block.type === 'text' ? block.text : '').join('')
+    expect(text.startsWith('workflow_run status completed.\n')).toBe(true)
+    expect(text).toContain('… [truncated:')
+    expect(text.split('\n… [truncated:')[0]?.length).toBe(48)
   })
 })

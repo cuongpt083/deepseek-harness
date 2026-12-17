@@ -17,6 +17,10 @@ function isIndex(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && !Object.is(value, -0)
 }
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value)
+}
+
 /**
  * Pure message projection dropping marked tool-call blocks from assistant
  * messages and emptying their paired tool-result messages.
@@ -25,18 +29,21 @@ export const wastedDropProjection: SessionMessageProjection<'context/wasted-drop
   type: 'context/wasted-drop',
   project(event, context) {
     const data: unknown = event.data
-    if (!isRecord(data)
-      || typeof data['decisionId'] !== 'string' || data['decisionId'].length === 0
+    if (!isRecord(data)) {
+      throw /* plain-error: malformed durable message projection decision. */ new Error('context/wasted-drop: data must carry decisionId, droppedSeq, reason cache-cold, and marker')
+    }
+    const droppedSeq = data['droppedSeq']
+    if (typeof data['decisionId'] !== 'string' || data['decisionId'].length === 0
       || data['reason'] !== 'cache-cold'
       || typeof data['marker'] !== 'string' || data['marker'].length === 0
-      || !Array.isArray(data['droppedSeq']) || data['droppedSeq'].length === 0) {
+      || !isUnknownArray(droppedSeq) || droppedSeq.length === 0) {
       throw /* plain-error: malformed durable message projection decision. */ new Error('context/wasted-drop: data must carry decisionId, droppedSeq, reason cache-cold, and marker')
     }
     const currentNodes = new Set(context.nodes)
     const resultTargets: SessionSeq[] = []
     const assistantTargets: SessionSeq[] = []
     let previousSeq = -1
-    for (const raw of data['droppedSeq'] as unknown[]) {
+    for (const raw of droppedSeq) {
       if (!isIndex(raw)) {
         throw /* plain-error: durable message projection index invariant. */ new Error('context/wasted-drop: droppedSeq must contain non-negative safe integers')
       }

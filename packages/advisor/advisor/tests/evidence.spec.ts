@@ -215,10 +215,24 @@ describe('manifest and evidence collection (AC-15, AC-25, AC-30)', () => {
         content: [{ type: 'text', text: 'line1\nline2\nExit code: 1' }],
       }),
     }, { surfaceOp: 'append' })
+    const shellCall = brandString<ToolCallId>('c2')
+    session.append('tool/call', { turn: 1, step: 2, callId: shellCall, name: 'bash', arguments: '{"command":"pnpm run typecheck"}' })
+    session.append('tool/result', {
+      turn: 1,
+      step: 2,
+      message: createMessage({
+        role: 'tool',
+        source: { kind: 'tool', callId: shellCall },
+        toolCallId: shellCall,
+        content: [{ type: 'text', text: 'type error\n[exit code: 2]' }],
+      }),
+    }, { surfaceOp: 'append' })
     const records = recentVerificationCommands(session.snapshotEvents(), 2)
-    expect(records).toHaveLength(1)
+    expect(records).toHaveLength(2)
     expect(records[0]?.command).toBe('pnpm test')
     expect(records[0]?.exitCode).toBe(1)
     expect(records[0]?.tail).toContain('line2')
+    expect(records[1]).toMatchObject({ command: 'pnpm run typecheck', exitCode: 2 })
+    expect(records[1]?.tail).toContain('[exit code: 2]')
   })
 })

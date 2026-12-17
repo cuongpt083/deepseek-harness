@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
 import {
   computeGraphHash,
   definitionOf,
@@ -13,6 +14,7 @@ import {
   resolveGraphWorkflow,
   mintGraphRunId,
 } from '../src/registry.ts'
+import GraphWorkflowService from '../src/index.ts'
 
 const WORKFLOW = `---
 start: "[[start]]"
@@ -307,5 +309,16 @@ describe('graph workflow registry', () => {
   it('mints distinct run ids concurrently', () => {
     const ids = new Set(Array.from({ length: 50 }, () => mintGraphRunId()))
     expect(ids.size).toBe(50)
+  })
+})
+
+
+describe('graph workflow config (AC-03)', () => {
+  it('fails load on invalid ranges and unsafe roots', () => {
+    expect(() => new GraphWorkflowService(new Context(), { maxTurns: 0 })).toThrow(/maxTurns/)
+    expect(() => new GraphWorkflowService(new Context(), { maxRejections: 21 })).toThrow(/maxRejections/)
+    expect(() => new GraphWorkflowService(new Context(), { workflowsRoot: '../outside' })).toThrow(/workflowsRoot/)
+    expect(() => new GraphWorkflowService(new Context(), { skillBundleSubdir: 'a/b' })).toThrow(/skillBundleSubdir/)
+    expect(() => new GraphWorkflowService(new Context(), { defaultStepTimeoutSeconds: -1 })).toThrow(/defaultStepTimeoutSeconds/)
   })
 })

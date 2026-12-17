@@ -6,6 +6,7 @@ recording: authored
 header:
   class: graph-workflow
   pin: true
+  systemPromptSource: text-turn
 replay:
   override: true
 platform: posix
