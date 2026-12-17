@@ -21,6 +21,22 @@
  */
 export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'action-cards/decision',
+  'advisor/checkpoint',
+  'advisor/consult-declined',
+  'advisor/consult-prompt',
+  'advisor/consult-result',
+  'advisor/gate',
+  'advisor/ledger',
+  'advisor/mode',
+  'advisor/nudge',
+  'advisor/reset',
+  'advisor/review',
+  'advisor/scope-concluded',
+  'advisor/session',
+  'advisor/stuck',
+  'advisor/tool-note',
+  'advisor/user-approval',
+  'advisor/user-approval-consumed',
   'agent-preset/selected',
   'agent/inbox/spliced',
   'approval/asked',
@@ -101,5 +117,6 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
 
 /** Event types whose model-visible effects require an explicit pure interpreter. */
 export const MESSAGE_PROJECTION_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'advisor/tool-note',
   'image/offload',
 ])

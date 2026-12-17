@@ -378,6 +378,10 @@ flowchart LR
   pkg_client_config["client-config"]
   svc_config["ctx.config<br/>Browser synced configuration lookup"]
   svc_clientModules["ctx.clientModules<br/>Client plugin graph host"]
+  pkg_advisor["advisor"]
+  svc_advisor["ctx.advisor<br/>Advisor service"]
+  pkg_tool_advisor["tool-advisor"]
+  pkg_advisor_driver["advisor-driver"]
   pkg_workflow["workflow"]
   svc_workflowEngine["ctx.workflowEngine<br/>Workflow script engine"]
   pkg_tool_workflow["tool-workflow"]
@@ -395,6 +399,7 @@ flowchart LR
   pkg_experimental_liveshare["experimental-liveshare"]
   svc_liveshareShares["ctx.liveshareShares<br/>Owner share management Remote"]
   pkg_action_cards --> svc_actionCards
+  pkg_advisor --> svc_advisor
   pkg_agent --> svc_agents
   pkg_agent_default_model --> svc_agentDefaultModel
   pkg_agent_loop --> svc_agentLoop
@@ -604,6 +609,8 @@ flowchart LR
   pkg_workspace_changes --> svc_workspaceChanges
   svc_actionCards --> pkg_client_ui_action_cards
   svc_actionCards --> pkg_creation_recommendations
+  svc_advisor --> pkg_advisor_driver
+  svc_advisor --> pkg_tool_advisor
   svc_agentDefaultModel --> pkg_api_session_controller
   svc_agentDefaultModel --> pkg_headless
   svc_agentLoop --> pkg_base
@@ -950,6 +957,7 @@ flowchart LR
 | `ctx.webApp` | `core` | [`web-app`](../packages/bundle/web-app) | - | [`harness-dev-context`](../packages/context/harness-dev-context) | - | web-runtime 行为其 Web GUI 公告一个 URL：配置了 publicUrl 时用它，否则用监听器 origin；DSH_WEB_URL、启动 URL 与 harness-dev-context 读取同一个值。 |
 | `ctx.config` | `service` | [`client-config`](../packages/client/config) | [`client-modules`](../packages/client/modules) | - | - | 只有类型的声明；client-modules 插件面提供对各包当前同步 Config 的只读查询。 |
 | `ctx.clientModules` | `core` | [`client-modules`](../packages/client/modules) | - | [`client-hmr`](../packages/client/hmr) | - | 通过增量 `dsh.client` 扫描组合 __DSH_BOOT__ 入口图，提供插件组合包，并通知重建／图变更订阅方。 |
+| `ctx.advisor` | `service` | [`advisor`](../packages/advisor/advisor) | - | [`tool-advisor`](../packages/advisor/tool-advisor), [`advisor-driver`](../packages/advisor/advisor-driver) | - | 负责顾问策略、准入、账本、证据收集、咨询调用、持久 Session 投影与感知重启的状态读取；兄弟包暴露模型工具并绑定 agent／工具生命周期钩子。 |
 | `ctx.workflowEngine` | `seam` | [`workflow`](../packages/workflow/workflow) | [`workflow-ptc`](../packages/workflow/workflow-ptc) | [`tool-workflow`](../packages/workflow/tool-workflow), [`tool-ralph`](../packages/experimental/tool-ralph) | - | 每个上下文使用一个引擎，与 bash 相同，且没有具名提供方注册表；通用工作流与固定 Ralph 消费方启动运行，其中的 agent() 调用通过 ctx.subagents 扇出。 |
 | `ctx.graphWorkflows` | `service` | [`graph-workflow`](../packages/workflow/graph-workflow) | - | [`tool-graph-workflow`](../packages/workflow/tool-graph-workflow) | - | 使用纯状态机、持久 Session 投影、工作区／技能注册表和 agent 生命周期驱动运行数据驱动的图 bundle；它是 ctx.workflowEngine 的同级服务，并复用 workflow/* 观察事件。 |
 | `ctx.webhookRuntime` | `core` | [`webhook`](../packages/experimental/webhook) | - | [`webhook-github`](../packages/experimental/webhook-github) | - | 提供方适配器分派已认证交付；可信插件注册独立的进程本地规则，runtime 把非 null 结果转换为普通的 Workspace-backed Session，不保留交付或完成状态。 |

@@ -1,0 +1,76 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/advisor/advisor/README.md
+/:
+  en: 206ca6da1556b504
+  zh: 59e293b7de0ffd12
+/deepseek-ai-dsh-advisor:
+  en: d7e6b5c40dc18dc9
+  zh: 4bb8a6ce44ac086e
+/deepseek-ai-dsh-advisor/summary:
+  en: c81b639aa94c061e
+  zh: 8dcafb987f701cd4
+/deepseek-ai-dsh-advisor/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 9f0336825ccdaacd
+/deepseek-ai-dsh-advisor/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/deepseek-ai-dsh-advisor/use-this-package/configuring-a-preset-and-policy:
+  en: 4b1e4848cc46a5ab
+  zh: d49ad6fac300e044
+/deepseek-ai-dsh-advisor/use-this-package/service-operations:
+  en: 7e63ebdd55fe7c3c
+  zh: 5ad6891ecce1469e
+/deepseek-ai-dsh-advisor/use-this-package/events-and-projections:
+  en: f8593ea4d0f0ea15
+  zh: 800d4f91989a9b5a
+/deepseek-ai-dsh-advisor/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-advisor/understand-the-implementation/design-concept:
+  en: 5c3adf9a9ab1bdb0
+  zh: 88345390db4f60db
+/deepseek-ai-dsh-advisor/understand-the-implementation/restart-and-durability:
+  en: ef84ecd2ce19fce9
+  zh: 38a19a1c54153be5
+/deepseek-ai-dsh-advisor/understand-the-implementation/source-map:
+  en: 71e229ded50098b0
+  zh: ff26353049660613
+/deepseek-ai-dsh-advisor/further-exploration:
+  en: 13cfd902dec5e186
+  zh: 4aad2210ef252769
+/deepseek-ai-dsh-advisor/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-advisor/model-experience/reviewer-consult-request:
+  en: 71e0ac589d820a24
+  zh: 4b7872f2fae5fb03
+/deepseek-ai-dsh-advisor/model-experience/reviewer-consult-request/what-the-model-sees:
+  en: 376b88de1ae63b11
+  zh: a1635fe856f1c58c
+/deepseek-ai-dsh-advisor/model-experience/reviewer-consult-request/token-effect:
+  en: d9e626a83235a3b2
+  zh: 1bdd6000ab617e38
+/deepseek-ai-dsh-advisor/model-experience/reviewer-consult-request/kv-cache-effect:
+  en: 2d2e2db20648bb1a
+  zh: 84cf4c4cb0493c08
+/deepseek-ai-dsh-advisor/model-experience/advisor-nudges-gates-and-tool-notes:
+  en: 921998772287bd4e
+  zh: 59825347f4772248
+/deepseek-ai-dsh-advisor/model-experience/advisor-nudges-gates-and-tool-notes/what-the-model-sees:
+  en: 965d0f12221048a4
+  zh: b0d0a64552811b0f
+/deepseek-ai-dsh-advisor/model-experience/advisor-nudges-gates-and-tool-notes/token-effect:
+  en: d66bd17ec79b1c34
+  zh: caa372940ec36952
+/deepseek-ai-dsh-advisor/model-experience/advisor-nudges-gates-and-tool-notes/kv-cache-effect:
+  en: 1a83325cbad02981
+  zh: 46d407dd90778d6c
+/deepseek-ai-dsh-advisor/known-limitations-and-deferred-work:
+  en: c9376b95df5fb32e
+  zh: a0f49fb4c0c0043d
+/deepseek-ai-dsh-advisor/known-limitations-and-deferred-work/dev-note:
+  en: 7a09e66da3abea8b
+  zh: 486b41c43c77e46e

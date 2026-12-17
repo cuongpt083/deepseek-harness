@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Advisor",
+    "description": "Agent-lifecycle pacing, gates, checkpoints, stuck detection, and tool-result notes for advisors."
+  }
+}

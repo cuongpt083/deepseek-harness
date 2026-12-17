@@ -445,6 +445,23 @@
         toolName: workflow_run
         maxResultChars: 50000
 
+    - id: advisor
+      name: '@deepseek-ai/dsh-advisor'
+      disabled: true
+      config:
+        preset: ''
+
+    - id: tool-advisor
+      name: '@deepseek-ai/dsh-tool-advisor'
+      disabled: true
+      config:
+        toolName: advisor
+
+    - id: advisor-driver
+      name: '@deepseek-ai/dsh-advisor-driver'
+      disabled: true
+      config: {}
+
     - id: workflow-ptc
       name: '@deepseek-ai/dsh-workflow-ptc'
       config:

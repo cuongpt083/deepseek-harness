@@ -18,6 +18,14 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 |---|---|---|
 | `@deepseek-ai/dsh-acp` | yes | Automation-only Agent Client Protocol server for driving DeepSeek Harness agents over JSON-RPC stdio |
 
+## advisor
+
+| Package | Config | Description |
+|---|---|---|
+| `@deepseek-ai/dsh-advisor` | yes | Advisor service: pacing policy, admission, ledger, evidence pack, consult, durable Session projection, and gates |
+| `@deepseek-ai/dsh-advisor-driver` | yes | Agent-lifecycle driver for advisors: step counting, pacing nudges, gates, checkpoints, stuck detection, and tool-result notes |
+| `@deepseek-ai/dsh-tool-advisor` | yes | Model-facing advisor tool for requesting one advisory consult |
+
 ## api
 
 | Package | Config | Description |

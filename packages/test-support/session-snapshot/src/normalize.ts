@@ -426,6 +426,16 @@ export function normalizeSessionLog(
       if ('startedAt' in data) data.startedAt = 0
       if ('durationMs' in data) data.durationMs = 0
     }
+    if (typeof record.type === 'string' && record.type.startsWith('advisor/') && record.data !== null && typeof record.data === 'object') {
+      const scrubUpdatedAt = (value: unknown): void => {
+        if (Array.isArray(value)) { for (const item of value) scrubUpdatedAt(item); return }
+        if (value === null || typeof value !== 'object') return
+        const map = value as Record<string, unknown>
+        if (typeof map['updatedAt'] === 'string') map['updatedAt'] = '1970-01-01T00:00:00.000Z'
+        for (const item of Object.values(map)) scrubUpdatedAt(item)
+      }
+      scrubUpdatedAt(record.data)
+    }
     if (record.type === 'goal/change' && record.data !== null && typeof record.data === 'object') {
       const data = record.data as Record<string, unknown>
       if ('createdAt' in data) data.createdAt = 0

@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/advisor/tool-advisor/README.md
+/:
+  en: 92db49e50a9a6d93
+  zh: e80a4dbc03254e44
+/deepseek-ai-dsh-tool-advisor:
+  en: 84a16da4a74fc3d1
+  zh: 9fc6df23976020e2
+/deepseek-ai-dsh-tool-advisor/summary:
+  en: 5af324d9e768930e
+  zh: 9c2954cb08c3d421
+/deepseek-ai-dsh-tool-advisor/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 9f0336825ccdaacd
+/deepseek-ai-dsh-tool-advisor/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/deepseek-ai-dsh-tool-advisor/use-this-package/calling-the-tool:
+  en: e48d5fcfa9669260
+  zh: 16ec80efca3a6278
+/deepseek-ai-dsh-tool-advisor/use-this-package/config:
+  en: 7e52d535d8b53a33
+  zh: f4af16cf24f84678
+/deepseek-ai-dsh-tool-advisor/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-tool-advisor/understand-the-implementation/design-concept:
+  en: 5339db5d7fafb9af
+  zh: 8a011154d105907a
+/deepseek-ai-dsh-tool-advisor/understand-the-implementation/source-map:
+  en: 1fe4dfab70206941
+  zh: 38b0333a50c27c20
+/deepseek-ai-dsh-tool-advisor/further-exploration:
+  en: e8142aeeca449f92
+  zh: dbf97e6c47fb9ddf
+/deepseek-ai-dsh-tool-advisor/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-advisor/model-experience/advisor-tool:
+  en: 5165980349d6dc76
+  zh: 3eed707f91e723dd
+/deepseek-ai-dsh-tool-advisor/model-experience/advisor-tool/what-the-model-sees:
+  en: 73592509e6ea8bc1
+  zh: 17ee02ccd6418d6e
+/deepseek-ai-dsh-tool-advisor/model-experience/advisor-tool/token-effect:
+  en: ad7145fab8616bf6
+  zh: 363761b1b87712d4
+/deepseek-ai-dsh-tool-advisor/model-experience/advisor-tool/kv-cache-effect:
+  en: eb121765fe0b5b35
+  zh: 063b51df6123c4a8
+/deepseek-ai-dsh-tool-advisor/known-limitations-and-deferred-work:
+  en: ee0ab814dc86abcc
+  zh: 62059db9d271a65f
+/deepseek-ai-dsh-tool-advisor/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

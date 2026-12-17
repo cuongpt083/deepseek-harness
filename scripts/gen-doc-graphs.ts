@@ -65,6 +65,7 @@ type EventReceiverKind = 'context' | 'agent-dispatch' | 'events-service'
 const GROUP_ORDER = [
   'util',
   'attachment',
+  'advisor',
   'document',
   'llm',
   'core',
@@ -1162,6 +1163,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     mode: 'core',
     consumers: ['client-hmr'],
     note: 'Composes the __DSH_BOOT__ entry graph from an incremental dsh.client scan, serves plugin bundles, and notifies rebuilt/graph-changed subscribers.',
+  },
+  {
+    key: 'advisor',
+    pkg: 'advisor',
+    title: 'Advisor service',
+    mode: 'service',
+    consumers: ['tool-advisor', 'advisor-driver'],
+    note: 'Owns advisor policy, admission, ledger, evidence collection, consult calls, durable Session projection, and restart-aware state reads; sibling packages expose the model tool and bind agent/tool lifecycle hooks.',
   },
   {
     key: 'workflowEngine',

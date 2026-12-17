@@ -53,6 +53,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | Enabled through the Change requests & worktrees bundle on Web and Desktop; other profiles can select the standalone bundle. `enter_worktree` moves the Session into the worktree a name selects in the pool of the checkout it works in, creating a new branch and checkout from a pinned local commit under existing write permissions when none has that name. `exit_worktree` returns the Session to the checkout it came from; the branch and checkout remain. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`, `ctx.graphWorkflows`, `a calling Agent` | `tool/call`, `tool/result` | - | The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true. |
+| `@deepseek-ai/dsh-tool-advisor` | `advisor` | `ctx.tools`, `ctx.advisor`, `a calling Agent` | `tool/call`, `advisor/consult-prompt and advisor/consult-result for calls that reach the model`, `tool/result` | - | The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch. |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt`, `ctx.agents` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 
@@ -3138,6 +3139,41 @@ Steps are injected as user messages. Report each step's result as a final JSON o
 Source: [`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
 
 The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true.
+
+<a id="deepseek-aidsh-tool-advisor"></a>
+
+## `@deepseek-ai/dsh-tool-advisor`
+
+### `advisor`
+
+Ask a stronger consulting model for one advisory review of this session.
+
+Use this when pacing or a gate asks for a consult, or when you need a second opinion on the plan, evidence, or next step. Provide an optional focus question (up to 500 characters) and up to 5 files you want reviewed verbatim. The advisor sees the transcript and harness-collected workspace evidence, then returns advice text followed by a structured ledger.
+
+Refusals return a code and guidance: advisor_disabled (no preset configured), advisor_error (call failed; continue on your own), advisor_unavailable (model temporarily locked), insufficient_context (orient first, then call again), in_flight (identical consult already running), not_needed (already answered on the same evidence), budget_exhausted or max_uses_exceeded (budget ceiling reached), or turn_limit (per-request limit reached until the next user message).
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "focus": {
+      "type": "string",
+      "description": "Optional concise question or focus for the advisor, truncated to 500 characters."
+    },
+    "files": {
+      "type": "array",
+      "description": "Optional file paths to include verbatim, at most 5 non-empty paths.",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+```
+
+Source: [`packages/advisor/tool-advisor/src/index.ts`](../packages/advisor/tool-advisor/src/index.ts)
+
+The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch.
 
 <a id="deepseek-aidsh-tool-workspace-dependencies"></a>
 

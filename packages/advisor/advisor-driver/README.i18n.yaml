@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/advisor/advisor-driver/README.md
+/:
+  en: 1b208b2d31c57771
+  zh: 497d6e2e6bdd4293
+/deepseek-ai-dsh-advisor-driver:
+  en: 675afdf01eb3912d
+  zh: c2e2fc1620455907
+/deepseek-ai-dsh-advisor-driver/summary:
+  en: cf7e21cd22f3b797
+  zh: 988609d31c9c3b4b
+/deepseek-ai-dsh-advisor-driver/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 9f0336825ccdaacd
+/deepseek-ai-dsh-advisor-driver/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/deepseek-ai-dsh-advisor-driver/use-this-package/lifecycle-integration:
+  en: 7f8723ff14831457
+  zh: ab94df07afb77c1a
+/deepseek-ai-dsh-advisor-driver/use-this-package/config:
+  en: 0cc1aa93d34069cc
+  zh: c56c9b4b39ec8b93
+/deepseek-ai-dsh-advisor-driver/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-advisor-driver/understand-the-implementation/design-concept:
+  en: 36da4e06a029f2eb
+  zh: 78994d96a8b0e4db
+/deepseek-ai-dsh-advisor-driver/understand-the-implementation/source-map:
+  en: 626ba72153798b3d
+  zh: e0cf7639b84c8f7e
+/deepseek-ai-dsh-advisor-driver/further-exploration:
+  en: 646ae7d83d33979f
+  zh: 9e47ae57a0411459
+/deepseek-ai-dsh-advisor-driver/model-experience:
+  en: 2a371888f1cf40aa
+  zh: 8a8d74cbde5fa8e3
+/deepseek-ai-dsh-advisor-driver/model-experience/kv-cache-effect:
+  en: b7602ed2b5d78651
+  zh: 711f8527db6c305b
+/deepseek-ai-dsh-advisor-driver/known-limitations-and-deferred-work:
+  en: 4ab488add81d1881
+  zh: e53d4bf2aaaaab04
+/deepseek-ai-dsh-advisor-driver/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: e88aeb617ffb74ea

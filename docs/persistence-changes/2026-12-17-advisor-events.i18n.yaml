@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-17-advisor-events.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-17-advisor-events.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-17-advisor-events:
+  en: 22cee80da179add9
+  zh: 710176577dc00660
+/2026-12-17-advisor-events/summary:
+  en: 994a47447c4a4369
+  zh: 4ce2c58d6a729554
+/2026-12-17-advisor-events/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-17-advisor-events/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-17-advisor-events/compatibility:
+  en: 5350212b8c161dff
+  zh: 29c0a42aafe4c4e2
+/2026-12-17-advisor-events/verification:
+  en: c8c396c3e3f92400
+  zh: 3fdd3a5eee096752
+/2026-12-17-advisor-events/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

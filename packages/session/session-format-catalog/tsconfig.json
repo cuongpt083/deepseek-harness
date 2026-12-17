@@ -40,6 +40,9 @@
     },
     {
       "path": "../../compaction/compaction-image-offload"
+    },
+    {
+      "path": "../../advisor/advisor"
     }
   ]
 }

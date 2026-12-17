@@ -55,6 +55,158 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-action-cards -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-advisor -->
+<a id="deepseek-aidsh-advisor"></a>
+
+## `@deepseek-ai/dsh-advisor`
+
+- `inject`: `sessions` · `sessionProjections` · `llm`
+- `source`: [`packages/advisor/advisor/src/config.ts`](../packages/advisor/advisor/src/config.ts)
+
+```ts config-catalog
+/** Public advisor plugin configuration. */
+export interface Config {
+  /** Preset name selecting an entry in `models`; empty disables the advisor. */
+  preset?: string
+  /** Named consulting model routes. */
+  models?: Record<string, AdvisorModelConfig>
+  /** Admission and review policy. */
+  review_policy?: AdvisorReviewPolicy
+  /** Total consult ceiling; 0 removes the ceiling and turn limit. */
+  max_uses?: number
+  /** Maximum consults per turn under legacy when `max_uses > 0`. */
+  max_per_turn?: number
+  /** Working steps before the first consult nudge. */
+  first_consult_gap?: number
+  /** Working steps between reconsults. */
+  reconsult_gap?: number
+  /** Whether the structured ledger and gates are enabled. */
+  ledger?: boolean
+  /** Distinct written files that trigger a mid-run checkpoint note. */
+  checkpoint_files?: number
+  /** Whether irreversible actions pass through the commitment gate. */
+  commit_gate?: boolean
+  /** Steps that add one total consult when the ceiling is active. */
+  refill_steps?: number
+  /** Steps since the last consult that add one per-turn consult. */
+  turn_refill_steps?: number
+  /** Per-model policy overrides keyed by glob over the executor model. */
+  executor_profiles?: Record<string, AdvisorPolicyOverrides>
+  /** Maximum output tokens for one consult. */
+  max_tokens?: number
+  /** Hard consult timeout in seconds. */
+  timeout_seconds?: number
+  /** Whether unreviewed-change reminders are enabled. */
+  review_nudge?: boolean
+  /** Discussion-before-answer gate mode. */
+  discussion_gate?: 'off' | 'brainstorm' | 'always'
+  /** Minimum draft characters before the discussion gate may fire. */
+  discussion_min_chars?: number
+  /** Whether repeated failures are detected. */
+  stuck_detection?: boolean
+  /** Whether the harness collects an evidence pack. */
+  evidence_pack?: boolean
+  /** Whether output-template fields are requested from the reviewer. */
+  output_template?: boolean
+  /** Whether an unmet done_when item also holds the completion gate. */
+  done_gate_done_when?: boolean
+  /** Whether mid-run checkpoint notes are enabled. */
+  mid_run_checkpoints?: boolean
+  /** Whether completing a goal requires an advisory review. */
+  goal_complete_gate?: boolean
+  /** Consecutive model failures before the circuit breaker locks the model. */
+  consult_failure_threshold?: number
+  /** Circuit-breaker lock duration in seconds. */
+  consult_model_lock_seconds?: number
+  /** Maximum transcript characters sent to the reviewer. */
+  consult_transcript_max_chars?: number
+  /** Tool result length above which transcript elision occurs. */
+  consult_tool_result_max_chars?: number
+  /** Retained head characters of an elided tool result. */
+  consult_tool_result_head_chars?: number
+  /** Retained tail characters of an elided tool result. */
+  consult_tool_result_tail_chars?: number
+  /** Maximum tool argument characters in the transcript. */
+  consult_tool_args_max_chars?: number
+  /** Minimum run characters below which context is considered thin. */
+  consult_insufficient_context_min_chars?: number
+  /** Minimum evidence-bearing tool results below which context is considered thin. */
+  consult_insufficient_context_min_results?: number
+  /** Total evidence pack character ceiling. */
+  evidence_total_max_chars?: number
+  /** Git status character ceiling. */
+  evidence_git_status_max_chars?: number
+  /** Per-file diff character ceiling. */
+  evidence_diff_file_max_chars?: number
+  /** Maximum diff files considered. */
+  evidence_diff_file_count?: number
+  /** Maximum executor-requested files. */
+  evidence_user_file_count?: number
+  /** Per-requested-file character ceiling. */
+  evidence_user_file_max_chars?: number
+  /** Total requested file character ceiling. */
+  evidence_user_files_total_max_chars?: number
+  /** Per-command evidence timeout in seconds. */
+  evidence_command_timeout_seconds?: number
+  /** Maximum recent verification commands included. */
+  evidence_verify_command_count?: number
+  /** Trailing lines retained per verification command. */
+  evidence_verify_tail_lines?: number
+  /** Manifest path ceiling before it becomes unknown. */
+  evidence_manifest_max_paths?: number
+}
+
+/** One configured consulting model route. */
+export interface AdvisorModelConfig {
+  /** Registered provider route. */
+  provider: string
+  /** Provider-owned model id. */
+  model: string
+  /** Optional reasoning effort override for the reviewer call. */
+  reasoningEffort?: string
+}
+
+/** Policy controlling which admission rules and ledger closure apply. */
+export type AdvisorReviewPolicy = 'legacy' | 'evidence'
+
+/** Per-model policy overrides accepted in `executor_profiles`. */
+export interface AdvisorPolicyOverrides {
+  /** Working steps before the first consult nudge. */
+  first_consult_gap?: number
+  /** Working steps between later consult nudges. */
+  reconsult_gap?: number
+  /** Maximum consults per human turn when `max_uses > 0`. */
+  max_per_turn?: number
+  /** Whether unreviewed-change reminders are enabled. */
+  review_nudge?: boolean
+  /** Discussion-before-answer gate mode. */
+  discussion_gate?: 'off' | 'brainstorm' | 'always'
+  /** Minimum draft characters before the discussion gate may fire. */
+  discussion_min_chars?: number
+  /** Whether repeated failures are detected. */
+  stuck_detection?: boolean
+  /** Whether mid-run checkpoints are enabled. */
+  mid_run_checkpoints?: boolean
+  /** Whether goal completion requires an advisory review. */
+  goal_complete_gate?: boolean
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-advisor -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-advisor-driver -->
+<a id="deepseek-aidsh-advisor-driver"></a>
+
+## `@deepseek-ai/dsh-advisor-driver`
+
+- `inject`: `advisor` · `tools`
+- `source`: [`packages/advisor/advisor-driver/src/index.ts`](../packages/advisor/advisor-driver/src/index.ts)
+
+```ts config-catalog
+/** Empty driver configuration; unknown keys fail at load. */
+export interface Config {}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-advisor-driver -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-agent-default-model -->
 <a id="deepseek-aidsh-agent-default-model"></a>
 
@@ -5592,6 +5744,23 @@ export interface Config {
 export type TokenMeterConfig = Record<string, never>
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-token-meter -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-advisor -->
+<a id="deepseek-aidsh-tool-advisor"></a>
+
+## `@deepseek-ai/dsh-tool-advisor`
+
+- `inject`: `tools` · `advisor`
+- `source`: [`packages/advisor/tool-advisor/src/index.ts`](../packages/advisor/tool-advisor/src/index.ts)
+
+```ts config-catalog
+/** Tool configuration. */
+export interface Config {
+  /** Model-facing tool name (default `advisor`). */
+  toolName?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-advisor -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-agent-team -->
 <a id="deepseek-aidsh-tool-agent-team"></a>

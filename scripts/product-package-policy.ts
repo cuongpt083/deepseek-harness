@@ -46,6 +46,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/connector/feishu': { category: 'optional', reason: 'Separately installed app plugin: the Feishu CLI, its skills, and the account operations of a user-authorized Feishu account.' },
   'packages/connector/tencent-meeting': { category: 'optional', reason: 'Separately installed app plugin that requires tmeet and a user-authorized Tencent Meeting account.' },
   'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
+  'packages/advisor/tool-advisor': { category: 'optional', reason: 'Model-facing advisor tool registered with the advisor service.' },
+  'packages/advisor/advisor-driver': { category: 'optional', reason: 'Agent-lifecycle driver bound to the advisor service.' },
   'packages/workflow/graph-workflow': { category: 'optional', reason: 'Graph workflow service mounted through disabled base bundle rows and enabled explicitly by a profile patch.' },
   'packages/workflow/tool-graph-workflow': { category: 'optional', reason: 'Model-facing workflow_run tool registered only when graph workflows are enabled in a profile.' },
   'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },

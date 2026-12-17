@@ -110,23 +110,25 @@ function statusView(state: JsonValue): JsonValue {
         }
       }
     }
-    view['run'] = {
-      ...typeof run['runId'] === 'string' ? { runId: run['runId'] } : {},
-      ...typeof run['status'] === 'string' ? { status: run['status'] } : {},
-      ...typeof run['graphHash'] === 'string' ? { graphHash: run['graphHash'] } : {},
-      ...run['paused'] === null ? { paused: null } : typeof run['paused'] === 'string' ? { paused: run['paused'] } : {},
-      ...typeof run['pending'] === 'boolean' ? { pending: run['pending'] } : {},
-      ...run['awaiting'] === null ? { awaiting: null } : typeof run['awaiting'] === 'string' ? { awaiting: run['awaiting'] } : {},
-      ...typeof run['retries'] === 'number' ? { retries: run['retries'] } : {},
-      ...typeof run['turns'] === 'number' ? { turns: run['turns'] } : {},
-      ...Array.isArray(run['failedSteps']) ? { failedSteps: run['failedSteps'] as JsonValue } : {},
-      ...typeof run['prematureCount'] === 'number' ? { prematureCount: run['prematureCount'] } : {},
-      ...typeof run['endReason'] === 'string' ? { endReason: run['endReason'] } : {},
-      ...typeof run['lastRoute'] === 'string' ? { lastRoute: run['lastRoute'] } : {},
-      ...typeof run['lastDecisionReason'] === 'string' ? { lastDecisionReason: run['lastDecisionReason'] } : {},
-      ...run['humanStep'] === null ? { humanStep: null } : typeof run['humanStep'] === 'string' ? { humanStep: run['humanStep'] } : {},
-      steps,
-    }
+    const runView: { [key: string]: JsonValue } = { steps }
+    if (typeof run['runId'] === 'string') runView['runId'] = run['runId']
+    if (typeof run['status'] === 'string') runView['status'] = run['status']
+    if (typeof run['graphHash'] === 'string') runView['graphHash'] = run['graphHash']
+    if (run['paused'] === null) runView['paused'] = null
+    else if (typeof run['paused'] === 'string') runView['paused'] = run['paused']
+    if (typeof run['pending'] === 'boolean') runView['pending'] = run['pending']
+    if (run['awaiting'] === null) runView['awaiting'] = null
+    else if (typeof run['awaiting'] === 'string') runView['awaiting'] = run['awaiting']
+    if (typeof run['retries'] === 'number') runView['retries'] = run['retries']
+    if (typeof run['turns'] === 'number') runView['turns'] = run['turns']
+    if (Array.isArray(run['failedSteps'])) runView['failedSteps'] = run['failedSteps']
+    if (typeof run['prematureCount'] === 'number') runView['prematureCount'] = run['prematureCount']
+    if (typeof run['endReason'] === 'string') runView['endReason'] = run['endReason']
+    if (typeof run['lastRoute'] === 'string') runView['lastRoute'] = run['lastRoute']
+    if (typeof run['lastDecisionReason'] === 'string') runView['lastDecisionReason'] = run['lastDecisionReason']
+    if (run['humanStep'] === null) runView['humanStep'] = null
+    else if (typeof run['humanStep'] === 'string') runView['humanStep'] = run['humanStep']
+    view['run'] = runView
   }
   return view
 }

@@ -1,0 +1,164 @@
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import AdvisorService from '../src/index.ts'
+import type { Config } from '../src/config.ts'
+import { resolveAdvisorConfig } from '../src/config.ts'
+import { buildReviewerSystemPrompt } from '../src/consult.ts'
+import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+
+function response(text: string, json?: unknown): ReturnType<typeof textResponse> {
+  return textResponse(json === undefined ? text : `${text}\n\`\`\`json\n${JSON.stringify(json)}\n\`\`\``)
+}
+
+async function setup(
+  script: ConstructorParameters<typeof MockAdapter>[0],
+  config: Config = {},
+): Promise<{
+  ctx: Context
+  adapter: MockAdapter
+  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+}> {
+  const ctx = new Context()
+  onTestFinished(async () => { await ctx.fiber.dispose() })
+  await mountAgentLoopTestDependencies(ctx)
+  const adapter = new MockAdapter(script)
+  ctx.llm.registerAdapter(['mock'], adapter)
+  await ctx.plugin(AgentLoop, {})
+  await ctx.plugin(AdvisorService, {
+    preset: 'strong',
+    models: { strong: { provider: 'mock', model: 'strong-model' } },
+    ...config,
+  })
+  const agent = await ctx.agentLoop.create(
+    brandString<SessionId>(`advisor-${Math.random().toString(36).slice(2)}`),
+    { provider: 'mock', model: 'executor-model' },
+  )
+  return { ctx, adapter, agent }
+}
+
+describe('advisor service consult', () => {
+  it('returns advisor_disabled when no preset is configured without calling the model', async () => {
+    const { ctx, adapter, agent } = await setup([], { preset: '' })
+    const outcome = await ctx.advisor.consult(agent)
+    expect(outcome.ok).toBe(false)
+    expect(outcome.code).toBe('advisor_disabled')
+    expect(outcome.text).toContain('advisor_disabled')
+    expect(adapter.requests).toHaveLength(0)
+  })
+
+  it('records thin-context refusal once, then consults and reconstructs prompt bytes (AC-16, AC-01 M5)', async () => {
+    const { ctx, adapter, agent } = await setup([
+      response('Fix the parser.', { verdict: 'proceed', must_fix: ['add test'], verify: [], do_not: [], pitfalls: [] }),
+    ])
+    // Fresh session has only a human message, below the thin threshold.
+    const first = await ctx.advisor.consult(agent, { focus: 'review' })
+    expect(first.ok).toBe(false)
+    expect(first.code).toBe('insufficient_context')
+    expect(first.text).toContain('insufficient_context')
+    expect(ctx.advisor.stateOf(agent.session).declinedEarly).toBe(true)
+    expect(adapter.requests).toHaveLength(0)
+    const declined = agent.session.snapshotEvents().findLast(event => event.type === 'advisor/consult-declined')
+    expect(declined?.type === 'advisor/consult-declined' ? declined.data.code : '').toBe('insufficient_context')
+
+    const second = await ctx.advisor.consult(agent, { focus: 'review' })
+    expect(second.ok).toBe(true)
+    expect(second.text).toContain('ADVISOR (strong-model)')
+    expect(second.text).toContain('Fix the parser.')
+    expect(second.text).toContain('1 used (unlimited)')
+    expect(adapter.requests).toHaveLength(1)
+    const request = adapter.requests[0]
+    expect(request?.provider).toBe('mock')
+    expect(request?.model).toBe('strong-model')
+    expect(request?.purpose).toBe('advisor')
+    expect(String(request?.sessionId)).toBe(`advisor:${agent.session.id}`)
+    expect(request?.system).toBe(buildReviewerSystemPrompt('coding', resolveAdvisorConfig({
+      preset: 'strong',
+      models: { strong: { provider: 'mock', model: 'strong-model' } },
+    })))
+    const promptEvent = agent.session.snapshotEvents().findLast(event => event.type === 'advisor/consult-prompt')
+    expect(promptEvent?.type).toBe('advisor/consult-prompt')
+    if (promptEvent?.type === 'advisor/consult-prompt') {
+      expect(promptEvent.data.prompt).toBe(request?.messages[0]?.content?.[0]?.type === 'text' ? request.messages[0].content[0].text : '')
+      expect(promptEvent.data.focus).toBe('review')
+    }
+    const resultEvent = agent.session.snapshotEvents().findLast(event => event.type === 'advisor/consult-result')
+    expect(resultEvent?.type === 'advisor/consult-result' ? resultEvent.data.ok : false).toBe(true)
+    const ledgerEvent = agent.session.snapshotEvents().findLast(event => event.type === 'advisor/ledger')
+    expect(ledgerEvent?.type === 'advisor/ledger' ? ledgerEvent.data.ledger.must_fix : []).toEqual(['add test'])
+    expect(ctx.advisor.stateOf(agent.session).used).toBe(1)
+    expect(ctx.advisor.stateOf(agent.session).history).toHaveLength(1)
+
+    // Legacy policy without an explicit verdict must not be treated as approval.
+    const parsed = ctx.advisor.evaluateReview({
+      verdict: null,
+      openFindingCount: 0,
+      manifestBefore: { root: '/r', head: 'h', paths: {} },
+      manifestAfter: { root: '/r', head: 'h', paths: {} },
+    })
+    expect(parsed.approved).toBe(false)
+    expect(parsed.reasons).toEqual(['no explicit proceed verdict'])
+  })
+
+  it('locks the model after repeated failures and reports advisor_unavailable without another call (AC-17)', async () => {
+    const { ctx, adapter, agent } = await setup([
+      response(''),
+      response(''),
+      response('should not be consumed'),
+    ])
+    const first = await ctx.advisor.consult(agent, { userRequested: true })
+    expect(first.ok).toBe(false)
+    expect(first.code).toBe('advisor_error')
+    const second = await ctx.advisor.consult(agent, { userRequested: true })
+    expect(second.ok).toBe(false)
+    expect(second.code).toBe('advisor_error')
+    const third = await ctx.advisor.consult(agent, { userRequested: true })
+    expect(third.ok).toBe(false)
+    expect(third.code).toBe('advisor_unavailable')
+    expect(adapter.requests).toHaveLength(2)
+  })
+
+  it('runs one of two concurrent evidence consults on the same scope and releases it after (AC-32)', async () => {
+    const { ctx, adapter, agent } = await setup([
+      response('One advice.', { verdict: 'proceed', must_fix: [], verify: [] }),
+      response('Second advice.', { verdict: 'proceed', must_fix: [], verify: [] }),
+    ], {
+      preset: 'strong',
+      models: { strong: { provider: 'mock', model: 'strong-model' } },
+      review_policy: 'evidence',
+      evidence_pack: false,
+    })
+    const [left, right] = await Promise.all([
+      ctx.advisor.consult(agent, { focus: 'same focus', userRequested: true }),
+      ctx.advisor.consult(agent, { focus: 'same focus', userRequested: true }),
+    ])
+    const codes = [left.code, right.code]
+    expect(codes.filter(code => code === 'in_flight')).toHaveLength(1)
+    expect([left.ok, right.ok].filter(Boolean)).toHaveLength(1)
+    expect(adapter.requests).toHaveLength(1)
+    const next = await ctx.advisor.consult(agent, { focus: 'different focus', userRequested: true })
+    expect(next.ok).toBe(true)
+    expect(adapter.requests).toHaveLength(2)
+    expect(agent.session.snapshotEvents().some(event => event.type === 'advisor/review')).toBe(true)
+  })
+
+  it('enforces legacy max_uses and turn_limit through state reads', async () => {
+    const { ctx, agent } = await setup([
+      response('One.', { verdict: 'proceed', must_fix: [], verify: [] }),
+      response('Two.', { verdict: 'proceed', must_fix: [], verify: [] }),
+    ], {
+      preset: 'strong',
+      models: { strong: { provider: 'mock', model: 'strong-model' } },
+      max_uses: 1,
+      max_per_turn: 1,
+    })
+    const first = await ctx.advisor.consult(agent, { userRequested: true })
+    expect(first.ok).toBe(true)
+    const second = await ctx.advisor.consult(agent, { userRequested: true })
+    expect(second.ok).toBe(false)
+    expect(second.code).toBe('max_uses_exceeded')
+  })
+})

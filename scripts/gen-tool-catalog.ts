@@ -100,6 +100,8 @@ import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
 import GraphWorkflowService from '@deepseek-ai/dsh-graph-workflow'
 import * as ToolGraphWorkflow from '@deepseek-ai/dsh-tool-graph-workflow'
+import AdvisorService from '@deepseek-ai/dsh-advisor'
+import * as ToolAdvisor from '@deepseek-ai/dsh-tool-advisor'
 import * as ToolWorkspaceDependencies from '@deepseek-ai/dsh-tool-workspace-dependencies'
 import { githubSlug } from './verify-md-links.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -815,6 +817,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolGraphWorkflow)
     },
     note: 'The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-advisor',
+    dir: 'tool-advisor',
+    source: 'packages/advisor/tool-advisor/src/index.ts',
+    requires: ['ctx.tools', 'ctx.advisor', 'a calling Agent'],
+    writes: ['tool/call', 'advisor/consult-prompt and advisor/consult-result for calls that reach the model', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(LlmRuntime)
+      await ctx.plugin(AdvisorService, { preset: '' })
+      await ctx.plugin(ToolAdvisor)
+    },
+    note: 'The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-workspace-dependencies',

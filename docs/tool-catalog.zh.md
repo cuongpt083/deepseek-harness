@@ -57,6 +57,7 @@
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | 在 Web 和 Desktop 上通过变更请求与工作树组合包启用；其他 profile 可以选择独立组合包。`enter_worktree` 把 Session 移入名称在它所在检出的池中选中的工作树，没有同名工作树时在现有写权限下从固定的本地提交创建新分支与检出目录。`exit_worktree` 把 Session 送回它来自的检出目录；分支与检出目录保留。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`、`ctx.graphWorkflows`、`a calling Agent` | `tool/call`、`tool/result` | - | bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。 |
+| `@deepseek-ai/dsh-tool-advisor` | `advisor` | `ctx.tools`、`ctx.advisor`、`a calling Agent` | `tool/call`、`advisor/consult-prompt and advisor/consult-result for calls that reach the model`、`tool/result` | - | 即使未配置 preset 工具也保持注册并返回 advisor_disabled，不调用模型。bundle 行默认禁用，通过 profile patch 一起启用。 |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt`、`ctx.agents` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
 
@@ -3145,6 +3146,41 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 来源：[`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
 
 bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。
+
+<a id="deepseek-aidsh-tool-advisor"></a>
+
+## `@deepseek-ai/dsh-tool-advisor`
+
+### `advisor`
+
+向更强的咨询模型请求一次针对本会话的顾问评审。
+
+当节奏或关卡要求咨询，或你需要对计划、证据或下一步获得第二意见时使用。提供可选的焦点问题（最多 500 字符）与最多 5 个要逐字查看的文件路径。顾问查看 transcript 与 harness 收集的工作区证据，然后返回建议文本与结构化账本。
+
+拒绝会返回代码与指引：advisor_disabled（未配置 preset）、advisor_error（调用失败，自行继续）、advisor_unavailable（模型暂时锁定）、insufficient_context（先定向调查后再调用）、in_flight（相同咨询正在运行）、not_needed（相同证据已回答）、budget_exhausted 或 max_uses_exceeded（达到预算上限）、或 turn_limit（达到每请求上限直到下一条用户消息）。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "focus": {
+      "type": "string",
+      "description": "Optional concise question or focus for the advisor, truncated to 500 characters."
+    },
+    "files": {
+      "type": "array",
+      "description": "Optional file paths to include verbatim, at most 5 non-empty paths.",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+```
+
+来源：[`packages/advisor/tool-advisor/src/index.ts`](../packages/advisor/tool-advisor/src/index.ts)
+
+即使未配置 preset，工具也保持注册并返回 advisor_disabled，不调用模型。bundle 行默认禁用，通过 profile patch 一起启用。
 
 <a id="deepseek-aidsh-tool-workspace-dependencies"></a>
 

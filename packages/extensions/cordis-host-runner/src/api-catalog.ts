@@ -120,6 +120,137 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'advisor',
+    summary: 'Advisor service owning config, state reads, pure delegates, and consult flow.',
+    description: 'Advisor service owning config, state reads, pure delegates, and consult flow.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedAdvisorConfig',
+        description: 'Fully resolved configuration for this service instance.',
+        parameters: [],
+      },
+      {
+        signature: 'readonly bootId: string',
+        description: 'Process-local boot id invalidating approvals across restarts.',
+        parameters: [],
+      },
+      {
+        signature: 'effectivePreset(session: Session): string',
+        description: 'Effective preset for one session, honoring session override events.',
+        parameters: [{ name: 'session', description: 'Session whose projection state is read.' }],
+        returns: 'configured or session-overridden preset name.',
+      },
+      {
+        signature: 'enabledFor(session: Session): boolean',
+        description: 'Whether the advisor is enabled for one session.',
+        parameters: [{ name: 'session', description: 'Session whose effective preset is checked.' }],
+        returns: 'true when a non-empty, non-off preset is effective.',
+      },
+      {
+        signature: 'stateOf(target: Session | Agent): AdvisorProjectionState',
+        description: 'Read advisor state without side effects, applying restart rules to the review and filtering user approvals from other process boot ids.',
+        parameters: [{ name: 'target', description: 'Session or Agent whose log is folded.' }],
+        returns: 'boot-normalized projection state.',
+      },
+      {
+        signature: 'ledgerOf(target: Session | Agent): AdvisorLedger',
+        description: 'Read the durable ledger for one Session or Agent.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }],
+        returns: 'current ledger snapshot.',
+      },
+      {
+        signature: 'activeUserApprovals(target: Session | Agent): AdvisorUserApproval[]',
+        description: 'Read active same-boot user approvals that are not consumed.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }],
+        returns: 'active grants.',
+      },
+      {
+        signature: 'setSession(target: Session | Agent, preset: string, mode: AdvisorMode, reasoningEffort?: string): AdvisorProjectionState',
+        description: 'Write a session preset/mode override event and increment the epoch.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }, { name: 'preset', description: 'new preset name, or empty to inherit config.' }, { name: 'mode', description: 'new advisor mode.' }, { name: 'reasoningEffort', description: 'optional reasoning effort override.' }],
+        returns: 'updated projection state.',
+      },
+      {
+        signature: 'setMode(target: Session | Agent, mode: AdvisorMode): AdvisorProjectionState',
+        description: 'Switch advisor mode and increment the epoch.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }, { name: 'mode', description: 'new mode.' }],
+        returns: 'updated projection state.',
+      },
+      {
+        signature: 'synchronizeTranscript(session: Session): boolean',
+        description: 'Detect a shrunken transcript and append the durable reset event once.',
+        parameters: [{ name: 'session', description: 'observed session.' }],
+        returns: 'true when a reset event was appended.',
+      },
+      {
+        signature: 'policyFor(session: Session, checkpoint?: AdvisorCheckpointSpec | null): EffectivePolicy',
+        description: 'Resolve effective policy for one Agent/session.',
+        parameters: [{ name: 'session', description: 'Session whose agent model selects profile overrides.' }, { name: 'checkpoint', description: 'optional parsed advisory checkpoint.' }],
+        returns: 'effective pacing and gate policy.',
+      },
+      {
+        signature: 'admit(target: Session | Agent, extra: Omit<AdmissionInput, \'policy\' | \'state\'> = {}): AdmissionDecision',
+        description: 'Pure admission delegate using current durable state.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }, { name: 'extra', description: 'optional scope, in-flight, and exemption facts.' }],
+        returns: 'admission decision.',
+      },
+      {
+        signature: 'classifyAction(toolName: string, args: unknown): AdvisorActionClass',
+        description: 'Classify one tool call into an action risk class.',
+        parameters: [{ name: 'toolName', description: 'called tool name.' }, { name: 'args', description: 'parsed arguments.' }],
+        returns: 'action class.',
+      },
+      {
+        signature: 'evaluateReview(input: ReviewEvaluationInput): ReviewEvaluation',
+        description: 'Evaluate the five review approval conditions.',
+        parameters: [{ name: 'input', description: 'verdict, findings, manifests, and uncovered files.' }],
+        returns: 'approval result and verbatim reasons.',
+      },
+      {
+        signature: 'async buildEvidence(agent: Agent, options: { files?: readonly string[]; mode?: AdvisorMode } = {}): Promise<EvidencePack>',
+        description: 'Collect the evidence pack for one Agent.',
+        parameters: [{ name: 'agent', description: 'live Agent supplying the workspace and session.' }, { name: 'options', description: 'optional requested files and mode.' }],
+        returns: 'collected evidence pack.',
+      },
+      {
+        signature: 'async manifestOf(agent: Agent): Promise<{ manifest: AdvisorManifest; unavailable?: string }>',
+        description: 'Collect the working-tree manifest for one Agent.',
+        parameters: [{ name: 'agent', description: 'live Agent.' }],
+        returns: 'manifest and optional unavailable reason.',
+      },
+      {
+        signature: 'async commitCandidateOf(agent: Agent): Promise<Record<string, string> | \'unknown\' | null>',
+        description: 'Collect the staged commit candidate for one Agent.',
+        parameters: [{ name: 'agent', description: 'live Agent.' }],
+        returns: 'candidate map, unknown, or null.',
+      },
+      {
+        signature: 'approveUserAction( target: Session | Agent, input: { manifest: AdvisorManifest; actionClass: string; targetKey: string }, ): string',
+        description: 'Record a durable allowed-once user approval bound to a known manifest.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }, { name: 'input', description: 'manifest, action class, and target key.' }],
+        returns: 'the durable approval id.',
+      },
+      {
+        signature: 'consumeUserApproval(target: Session | Agent, approvalId: string, callKey: string): boolean',
+        description: 'Consume one active user approval grant exactly once.',
+        parameters: [{ name: 'target', description: 'Session or Agent.' }, { name: 'approvalId', description: 'grant identifier.' }, { name: 'callKey', description: 'consuming call key.' }],
+        returns: 'true when the grant was active and consumed now.',
+      },
+      {
+        signature: 'reviewCovers( state: AdvisorProjectionState, manifest: AdvisorManifest, candidate: Record<string, string> | \'unknown\' | null, actionClass: AdvisorActionClass, ): boolean',
+        description: 'Check whether a review approval covers the exact changed files and action.',
+        parameters: [{ name: 'state', description: 'normalized advisor state.' }, { name: 'manifest', description: 'current manifest.' }, { name: 'candidate', description: 'commit candidate map when checking local commits.' }, { name: 'actionClass', description: 'action class being gated.' }],
+        returns: 'true when an approved review covers the action.',
+      },
+      {
+        signature: 'async consult(agent: Agent, request: AdvisorConsultRequest = {}): Promise<AdvisorConsultOutcome>',
+        description: 'Run one complete advisor consult: admission, evidence, prompt logging, model call with circuit breaker, ledger/review post-processing, and result.',
+        parameters: [{ name: 'agent', description: 'calling live Agent.' }, { name: 'request', description: 'optional focus, files, signal, and explicit-request flag.' }],
+        returns: 'discriminated outcome with exact model-facing text.',
+      },
+    ],
+  },
+  {
     key: 'agentDefaultModel',
     summary: 'Owns the default model selection independently of any Host or transport.',
     description: 'Owns the default model selection independently of any Host or transport. Each operation reads the owning Config references.',
@@ -7708,8 +7839,112 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AddShareSessionsRequest {\n    readonly shareId: string;\n    readonly sessionIds: readonly string[];\n}',
   },
   {
+    name: 'AdmissionDecision',
+    declaration: 'export type AdmissionDecision = {\n    allowed: true;\n} | {\n    allowed: false;\n    code: \'max_uses_exceeded\' | \'not_needed\' | \'in_flight\' | \'budget_exhausted\' | \'turn_limit\';\n};',
+  },
+  {
+    name: 'AdmissionInput',
+    declaration: 'export interface AdmissionInput {\n    readonly policy: EffectivePolicy;\n    readonly state: AdmissionState;\n    readonly scopeDigest?: string;\n    readonly inFlight?: boolean;\n    readonly inFlightCount?: number;\n    readonly exempt?: boolean;\n}',
+  },
+  {
+    name: 'AdmissionState',
+    declaration: 'export interface AdmissionState {\n    readonly used: number;\n    readonly turnUsed: number;\n    readonly workSteps: number;\n    readonly cumulativeSteps: number;\n    readonly consultedInRun: boolean;\n    readonly pendingGate: \'done\' | \'commit\' | \'goal\' | null;\n    readonly concluded: readonly string[];\n}',
+  },
+  {
     name: 'AdmittedPromptContentPart',
     declaration: 'export type AdmittedPromptContentPart = {\n    readonly type: \'text\';\n    readonly text: string;\n} | {\n    readonly type: \'image\';\n    readonly attachment: ImageAttachmentRef;\n} | {\n    readonly type: \'file\';\n    readonly attachment: FileAttachmentRef;\n};',
+  },
+  {
+    name: 'AdvisorActionClass',
+    declaration: 'export type AdvisorActionClass = \'destructive\' | \'publication\' | \'unsupported_commit_form\' | \'local_commit\' | \'other\';',
+  },
+  {
+    name: 'AdvisorCheckpointSpec',
+    declaration: 'export type AdvisorCheckpointSpec = {\n    kind: \'before_write\';\n    arg: string;\n} | {\n    kind: \'after_exec\';\n    arg: string;\n} | {\n    kind: \'after_steps\';\n    arg: number;\n};',
+  },
+  {
+    name: 'AdvisorClosure',
+    declaration: 'export interface AdvisorClosure {\n    id: string;\n    evidence: string;\n}',
+  },
+  {
+    name: 'AdvisorConsultOutcome',
+    declaration: 'export interface AdvisorConsultOutcome {\n    ok: boolean;\n    code?: string;\n    text: string;\n    adviceText?: string;\n    model?: string;\n    used?: number;\n    limit?: number;\n}',
+  },
+  {
+    name: 'AdvisorConsultRequest',
+    declaration: 'export interface AdvisorConsultRequest {\n    focus?: string;\n    files?: readonly string[];\n    signal?: AbortSignal;\n    userRequested?: boolean;\n}',
+  },
+  {
+    name: 'AdvisorCoverage',
+    declaration: 'export interface AdvisorCoverage {\n    root: string;\n    files: Record<string, string>;\n}',
+  },
+  {
+    name: 'AdvisorDoneWhen',
+    declaration: 'export interface AdvisorDoneWhen {\n    text: string;\n    check: string;\n    status: \'open\' | \'met\' | \'unknown\';\n}',
+  },
+  {
+    name: 'AdvisorGateData',
+    declaration: 'export interface AdvisorGateData {\n    kind: \'done\' | \'commit\' | \'goal\';\n    decision: \'block\';\n    message: string;\n    findings?: string[];\n    reason?: string;\n}',
+  },
+  {
+    name: 'AdvisorHistoryEntry',
+    declaration: 'export interface AdvisorHistoryEntry {\n    focus: string;\n    response: string;\n    model: string;\n    time: string;\n}',
+  },
+  {
+    name: 'AdvisorLastConsult',
+    declaration: 'export interface AdvisorLastConsult {\n    model: string;\n    focus: string;\n    time: string;\n    result: string;\n}',
+  },
+  {
+    name: 'AdvisorLedger',
+    declaration: 'export interface AdvisorLedger {\n    verdict?: AdvisorVerdict;\n    must_fix: string[];\n    verify: string[];\n    do_not: string[];\n    pitfalls: string[];\n    goal?: string;\n    done_when?: AdvisorDoneWhen[];\n    steps?: string[];\n    unverified?: string[];\n    closed: AdvisorClosure[];\n    updatedAt?: string;\n    next_checkpoint?: string;\n}',
+  },
+  {
+    name: 'AdvisorManifest',
+    declaration: 'export type AdvisorManifest = {\n    root: string;\n    head: string | null;\n    paths: Record<string, string> | \'unknown\';\n} | \'unknown\';',
+  },
+  {
+    name: 'AdvisorMode',
+    declaration: 'export type AdvisorMode = \'coding\' | \'brainstorm\';',
+  },
+  {
+    name: 'AdvisorModelConfig',
+    declaration: 'export interface AdvisorModelConfig {\n    provider: string;\n    model: string;\n    reasoningEffort?: string;\n}',
+  },
+  {
+    name: 'AdvisorNudgeData',
+    declaration: 'export interface AdvisorNudgeData {\n    kind: \'coding_result\' | \'first\' | \'reconsult\' | \'discussion\' | \'unreviewed_change\';\n    text: string;\n    marker: string;\n}',
+  },
+  {
+    name: 'AdvisorPendingPrompt',
+    declaration: 'export interface AdvisorPendingPrompt {\n    consultId: string;\n    scopeDigest: string;\n    focus?: string;\n    files: string[];\n    provider: string;\n    model: string;\n    prompt: string;\n    evidenceText?: string;\n    transcriptCount: number;\n}',
+  },
+  {
+    name: 'AdvisorPolicyOverrides',
+    declaration: 'export interface AdvisorPolicyOverrides {\n    first_consult_gap?: number;\n    reconsult_gap?: number;\n    max_per_turn?: number;\n    review_nudge?: boolean;\n    discussion_gate?: \'off\' | \'brainstorm\' | \'always\';\n    discussion_min_chars?: number;\n    stuck_detection?: boolean;\n    mid_run_checkpoints?: boolean;\n    goal_complete_gate?: boolean;\n}',
+  },
+  {
+    name: 'AdvisorProjectionState',
+    declaration: 'export interface AdvisorProjectionState {\n    preset: string;\n    mode: AdvisorMode;\n    reasoningEffort?: string;\n    epoch: number;\n    used: number;\n    turnUsed: number;\n    declinedEarly: boolean;\n    userRequested: boolean;\n    workSteps: number;\n    cumulativeSteps: number;\n    consultedInRun: boolean;\n    writtenFiles: string[];\n    ledger: AdvisorLedger;\n    checkpointFired: Record<string, boolean>;\n    notes: AdvisorToolNote[];\n    stuckIds: number[];\n    history: AdvisorHistoryEntry[];\n    lastConsult: AdvisorLastConsult | null;\n    review: AdvisorReviewRecord | null;\n    gate: AdvisorGateData | null;\n    pendingGate: \'done\' | \'commit\' | \'goal\' | null;\n    approvals: AdvisorUserApproval[];\n    concluded: string[];\n    lastNudge: AdvisorNudgeData | null;\n    pendingPrompts: Record<string, AdvisorPendingPrompt>;\n}',
+  },
+  {
+    name: 'AdvisorReviewPolicy',
+    declaration: 'export type AdvisorReviewPolicy = \'legacy\' | \'evidence\';',
+  },
+  {
+    name: 'AdvisorReviewRecord',
+    declaration: 'export interface AdvisorReviewRecord {\n    reviewId: string;\n    scopeDigest: string;\n    verdict: AdvisorVerdict | null;\n    approved: boolean;\n    reasons: string[];\n    manifestBefore: AdvisorManifest;\n    manifestAfter: AdvisorManifest;\n    bootId: string;\n    policy: AdvisorReviewPolicy;\n    epoch: number;\n    goalDigest?: string;\n    coverage: AdvisorCoverage;\n    openFindings: string[];\n}',
+  },
+  {
+    name: 'AdvisorToolNote',
+    declaration: 'export interface AdvisorToolNote {\n    noteId: string;\n    targetSeq: SessionSeq;\n    kind: \'stuck\' | \'checkpoint\' | \'mid-run\';\n    text: string;\n}',
+  },
+  {
+    name: 'AdvisorUserApproval',
+    declaration: 'export interface AdvisorUserApproval {\n    approvalId: string;\n    manifest: AdvisorManifest;\n    actionClass: string;\n    targetKey: string;\n    bootId: string;\n    grant: \'allowed-once\';\n    consumedBy?: string;\n}',
+  },
+  {
+    name: 'AdvisorVerdict',
+    declaration: 'export type AdvisorVerdict = \'proceed\' | \'revise\' | \'stop\';',
   },
   {
     name: 'AfterScheduleRecord',
@@ -9024,6 +9259,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'EffectivePolicy',
+    declaration: 'export interface EffectivePolicy {\n    readonly review_policy: ResolvedAdvisorConfig[\'review_policy\'];\n    readonly max_uses: number;\n    readonly max_per_turn: number;\n    readonly first_consult_gap: number;\n    readonly reconsult_gap: number;\n    readonly checkpoint_files: number;\n    readonly refill_steps: number;\n    readonly turn_refill_steps: number;\n    readonly review_nudge: boolean;\n    readonly discussion_gate: ResolvedAdvisorConfig[\'discussion_gate\'];\n    readonly discussion_min_chars: number;\n    readonly stuck_detection: boolean;\n    readonly mid_run_checkpoints: boolean;\n    readonly goal_complete_gate: boolean;\n}',
+  },
+  {
     name: 'EncodedFileAttachment',
     declaration: 'export interface EncodedFileAttachment {\n    data: string;\n    name?: string;\n}',
   },
@@ -9058,6 +9297,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EveryScheduleRecord',
     declaration: 'export interface EveryScheduleRecord {\n    readonly id: ScheduleId;\n    readonly kind: \'every\';\n    readonly title: string;\n    readonly prompt: string;\n    readonly everySeconds: number;\n    readonly scheduledAt: string;\n}',
+  },
+  {
+    name: 'EvidencePack',
+    declaration: 'export interface EvidencePack {\n    text: string;\n    coveredFiles: string[];\n    truncatedFiles: string[];\n    unavailable: string[];\n    failingCommands: string[];\n}',
   },
   {
     name: 'ExecHostCapabilities',
@@ -11924,6 +12167,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface RequestUserInput {\n    readonly role: \'user\';\n    readonly content: UserMessage[\'content\'];\n    readonly id?: never;\n    readonly source?: never;\n}',
   },
   {
+    name: 'ResolvedAdvisorConfig',
+    declaration: 'export interface ResolvedAdvisorConfig {\n    readonly preset: string;\n    readonly models: Readonly<Record<string, Readonly<AdvisorModelConfig>>>;\n    readonly review_policy: AdvisorReviewPolicy;\n    readonly max_uses: number;\n    readonly max_per_turn: number;\n    readonly first_consult_gap: number;\n    readonly reconsult_gap: number;\n    readonly ledger: boolean;\n    readonly checkpoint_files: number;\n    readonly commit_gate: boolean;\n    readonly refill_steps: number;\n    readonly turn_refill_steps: number;\n    readonly executor_profiles: Readonly<Record<string, Readonly<AdvisorPolicyOverrides>>>;\n    readonly max_tokens: number;\n    readonly timeout_seconds: number;\n    readonly review_nudge: boolean;\n    readonly discussion_gate: \'off\' | \'brainstorm\' | \'always\';\n    readonly discussion_min_chars: number;\n    readonly stuck_detection: boolean;\n    readonly evidence_pack: boolean;\n    readonly output_template: boolean;\n    readonly done_gate_done_when: boolean;\n    readonly mid_run_checkpoints: boolean;\n    readonly goal_complete_gate: boolean;\n    readonly consult_failure_threshold: number;\n    readonly consult_model_lock_seconds: number;\n    readonly consult_transcript_max_chars: number;\n    readonly consult_tool_result_max_chars: number;\n    readonly consult_tool_result_head_chars: number;\n    readonly consult_tool_result_tail_chars: number;\n    readonly consult_tool_args_max_chars: number;\n    readonly consult_insufficient_context_min_chars: number;\n    readonly consu /* …truncated — full shape in source */',
+  },
+  {
     name: 'ResolvedAlwaysRetryPolicy',
     declaration: 'export interface ResolvedAlwaysRetryPolicy extends ResolvedRetryBackoff {\n    readonly mode: \'always\';\n}',
   },
@@ -11978,6 +12225,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ReviewDecision',
     declaration: 'export type ReviewDecision = \'approved\' | \'changes-requested\' | \'review-required\' | \'none\';',
+  },
+  {
+    name: 'ReviewEvaluation',
+    declaration: 'export interface ReviewEvaluation {\n    readonly approved: boolean;\n    readonly reasons: string[];\n}',
+  },
+  {
+    name: 'ReviewEvaluationInput',
+    declaration: 'export interface ReviewEvaluationInput {\n    readonly verdict: AdvisorVerdict | null;\n    readonly openFindingCount: number;\n    readonly manifestBefore: AdvisorManifest;\n    readonly manifestAfter: AdvisorManifest;\n    readonly uncoveredFiles?: readonly string[];\n}',
   },
   {
     name: 'ReviewVerdict',
