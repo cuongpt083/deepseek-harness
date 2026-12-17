@@ -1,0 +1,15 @@
+# Enable the graph workflow service and its model-facing tool for this scenario.
+- id: graph-workflow
+  disabled: false
+  config:
+    enabled: true
+    workflowsRoot: workflows
+    maxTurns: 20
+    maxRejections: 3
+    strict: false
+
+- id: tool-graph-workflow
+  disabled: false
+  config:
+    toolName: workflow_run
+    maxResultChars: 50000

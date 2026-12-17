@@ -1,0 +1,11 @@
+version: 1
+scenario: graph-workflow-step
+profile: headless
+composition: default
+recording: authored
+header:
+  class: graph-workflow
+  pin: true
+replay:
+  override: true
+platform: posix

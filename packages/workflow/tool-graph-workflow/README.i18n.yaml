@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/workflow/tool-graph-workflow/README.md
+/:
+  en: dde3ef3211edc1e6
+  zh: 50e5e8872b2d32b1
+/deepseek-ai-dsh-tool-graph-workflow:
+  en: e924ab1a12994165
+  zh: 61820ff16fcc1f2c
+/deepseek-ai-dsh-tool-graph-workflow/summary:
+  en: cfa5757d94ae3e75
+  zh: ab56ab238a262a3d
+/deepseek-ai-dsh-tool-graph-workflow/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 9f0336825ccdaacd
+/deepseek-ai-dsh-tool-graph-workflow/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/deepseek-ai-dsh-tool-graph-workflow/use-this-package/calling-the-tool:
+  en: 7d9ec6ca9e67bb87
+  zh: 1c5788125194d5ed
+/deepseek-ai-dsh-tool-graph-workflow/use-this-package/config:
+  en: a06dc310c1f8061c
+  zh: eb0ca427b2245a75
+/deepseek-ai-dsh-tool-graph-workflow/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-tool-graph-workflow/understand-the-implementation/design-concept:
+  en: 0befc073b8c1407f
+  zh: 4d28a210501fe9bb
+/deepseek-ai-dsh-tool-graph-workflow/understand-the-implementation/source-map:
+  en: 6cea51a1894bc9fb
+  zh: b3a3fba2fae82f29
+/deepseek-ai-dsh-tool-graph-workflow/further-exploration:
+  en: 0e8cf5fa7c97bb30
+  zh: fc9e918c8dcff6e2
+/deepseek-ai-dsh-tool-graph-workflow/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-run-tool:
+  en: 5fba4361f6be5fa5
+  zh: 7260b3d3815afa9f
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-run-tool/what-the-model-sees:
+  en: 242aeb5910016bf4
+  zh: 7bc17d8b6bd200b2
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-run-tool/token-effect:
+  en: 52845405cbfd6275
+  zh: e27a3aae9a3f9513
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-run-tool/kv-cache-effect:
+  en: 904a9e6bdf249835
+  zh: f0e7dff93c99e93c
+/deepseek-ai-dsh-tool-graph-workflow/known-limitations-and-deferred-work:
+  en: 47e11a546063c97d
+  zh: 285980265aa38bbc
+/deepseek-ai-dsh-tool-graph-workflow/known-limitations-and-deferred-work/dev-note:
+  en: fdda19eb97e41031
+  zh: bc444985fcbec38d

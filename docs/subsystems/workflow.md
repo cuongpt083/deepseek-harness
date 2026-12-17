@@ -132,6 +132,12 @@ The record protocol allows one start per run, positive unique member sequences, 
 
 `dsh-client-ui-workflow-run` folds the four events through the Conversation Node engine into one `workflow-run` Chat node anchored at the run-start sequence, after the original workflow tool node. Phase groups come only from actual member starts and preserve exact strings, including the distinction between an omitted phase and `''`. Closed Locations turn missing terminal facts into interrupted presentation. The [UI package README](../../packages/client/ui-workflow-run/README.md) owns disclosure, status, and same-parent local navigation behavior.
 
+## Graph workflows
+
+The [graph workflow package](../../packages/workflow/graph-workflow/README.md) is a sibling capability at `ctx.graphWorkflows`, separate from `ctx.workflowEngine`: it runs data-driven markdown bundles instead of model-written JavaScript. [dsh-tool-graph-workflow](../../packages/workflow/tool-graph-workflow/README.md) exposes the `workflow_run` tool only while `ctx.graphWorkflows.enabled` is true. Bundles live under `workflows/<slug>` in the Session workspace or in a skill's `workflows/<slug>` directory and declare a `start` step plus per-step frontmatter, `## Next` edges, and an `## Output` JSON Schema subset.
+
+Run transitions are ordinary log-only Session events at the same Session format version: `graph-workflow/run-start`, `step-start`, `step-done`, `step-failed`, `step-rejected`, `run-resumed`, `run-paused`, `graph-change-accepted`, `human-answer`, `human-opened`, `premature-human-output`, and `run-ended`. The host-only `graphWorkflow` projection folds them at any log cut, so no `run.json` or `trace.jsonl` files exist. The driver advances on `agent/turn-stopping`, reads the last JSON block, checks the `graph_hash` pin, and injects steps as `user/message` events whose `graph-workflow` source carries the run, step, attempt, and event kind; retried engine errors are injected verbatim. Human answers arriving before a human step opens are queued and consumed once. The service also emits the existing `workflow/start`, `workflow/log`, and `workflow/end` observer events with contained listener failures counted in `listenerErrors`.
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -139,6 +145,94 @@ The record protocol allows one start per run, positive unique member sequences, 
 ## Cordis API
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxgraphworkflows--graphworkflowservice"></a>
+
+### `ctx.graphWorkflows` — `GraphWorkflowService`
+
+Service owning graph workflow execution, scheduling, and durable projection.
+
+```ts cordis-catalog
+/**
+ * Read projected graph workflow state for a live Session or Agent without side effects.
+ * @param target - Agent or Session whose log is folded.
+ * @returns the current host projection state.
+ */
+status(target: Agent | Session): GraphWorkflowProjectionState
+
+/**
+ * Start a graph workflow run for one Agent.
+ * @param agent - owning live Agent.
+ * @param request - bundle ref and optional JSON input.
+ * @returns updated projected state.
+ */
+async start(agent: Agent, request: GraphWorkflowStartRequest): Promise<GraphWorkflowProjectionState>
+
+/**
+ * Resume the bound run, resetting wait and retry counters.
+ * @param agent - owning live Agent.
+ * @param request - optional expected ref and step hint.
+ * @returns updated projected state.
+ */
+async resume(agent: Agent, request: GraphWorkflowResumeRequest = {}): Promise<GraphWorkflowProjectionState>
+
+/**
+ * Cancel the bound run and close its binding.
+ * @param agent - owning live Agent.
+ * @param reason - optional cancellation reason.
+ * @returns updated projected state.
+ */
+async cancel(agent: Agent, reason?: string): Promise<GraphWorkflowProjectionState>
+
+/**
+ * Accept a changed graph, re-pin its hash, and continue.
+ * @param agent - owning live Agent.
+ * @param request - optional replacement bundle ref.
+ * @returns updated projected state.
+ */
+async acceptGraphChange( agent: Agent, request: GraphWorkflowAcceptChangeRequest = {}, ): Promise<GraphWorkflowProjectionState>
+
+/**
+ * Record a user's answer to the open human step and re-inject it when ready.
+ * @param agent - owning live Agent.
+ * @param answer - verbatim user answer.
+ * @returns updated projected state.
+ */
+async humanAnswer(agent: Agent, answer: string): Promise<GraphWorkflowProjectionState>
+
+/**
+ * List workspace and skill bundles, including broken entries with errors.
+ * @param agent - Agent supplying the workspace and skill scope.
+ * @returns ordered listings.
+ */
+async list(agent: Agent): Promise<GraphWorkflowListing[]>
+
+/**
+ * Resolve one bundle ref for a live Agent.
+ * @param agent - Agent supplying the workspace and skill scope.
+ * @param ref - workflow ref.
+ * @returns resolved bundle directory and validated bundle.
+ */
+async resolve(agent: Agent, ref: string): Promise<{ ref: string; dir: string; slug: string; bundle: GraphWorkflowBundle }>
+
+/**
+ * Parse and validate a ref without filesystem access.
+ * @param ref - workflow ref.
+ * @returns parsed ref.
+ */
+parseRef(ref: string): GraphBundleRef
+
+/**
+ * Format a parsed ref back to its canonical string.
+ * @param ref - parsed ref.
+ * @returns canonical string.
+ */
+formatRef(ref: GraphBundleRef): string
+```
+
+Types: [Agent](core.md) · [Session](session.md)
+
+Source: [`packages/workflow/graph-workflow/src/index.ts`](../../packages/workflow/graph-workflow/src/index.ts)
 
 <a id="ctxworkflowengine--workflowengine-abstract-seam"></a>
 

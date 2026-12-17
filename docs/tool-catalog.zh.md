@@ -56,6 +56,7 @@
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | 在 Web 和 Desktop 上通过变更请求与工作树组合包启用；其他 profile 可以选择独立组合包。`enter_worktree` 把 Session 移入名称在它所在检出的池中选中的工作树，没有同名工作树时在现有写权限下从固定的本地提交创建新分支与检出目录。`exit_worktree` 把 Session 送回它来自的检出目录；分支与检出目录保留。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
+| `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`、`ctx.graphWorkflows`、`a calling Agent` | `tool/call`、`tool/result` | - | bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。 |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`、`web_search` | `ctx.tools`、`ctx.web`、`ctx.systemPrompt`、`ctx.agents` | `tool/call`、`tool/result` | - | web_search 和 web_fetch 将提供方选择置于 ctx.web 之后，使模型可见 schema 在更换后端时保持稳定。 |
 
@@ -3091,6 +3092,59 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 ```
 
 来源：[`packages/workflow/tool-workflow/src/index.ts`](../packages/workflow/tool-workflow/src/index.ts)
+
+<a id="deepseek-aidsh-tool-graph-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-graph-workflow`
+
+### `workflow_run`
+
+控制绑定到本 Session 的图工作流。
+
+- start：启动工作流 bundle。ref 为必填；可选 input 原样传给每个步骤。
+- status：报告绑定运行的投影，不改变它。
+- resume：重置绑定运行的等待、重试和轮次计数；ref 必须匹配活动 bundle。
+- cancel：使用提供的理由结束绑定运行（默认 "cancelled by user"）。
+- accept_graph_change：在 graph_changed 拒绝后重新固定磁盘上的 bundle 并继续。
+- human_answer：为 human 步骤排队用户回答（由 input 或 reason 携带）；步骤打开前到达的回答会保留恰好一个步骤。
+
+步骤以用户消息注入。按步骤提示中显示的 schema 用一个最终 JSON 对象报告每个步骤的结果。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "Action to perform; defaults to start.",
+      "default": "start",
+      "enum": [
+        "start",
+        "resume",
+        "cancel",
+        "status",
+        "accept_graph_change",
+        "human_answer"
+      ]
+    },
+    "ref": {
+      "type": "string",
+      "description": "Workflow bundle ref, required for start and resume; format <slug> or skill:<skill>/<slug>."
+    },
+    "input": {
+      "description": "Workflow input for start, or the answer text for human_answer."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Cancellation reason for cancel, or answer text for human_answer when input is omitted."
+    }
+  }
+}
+```
+
+来源：[`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
+
+bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。
 
 <a id="deepseek-aidsh-tool-workspace-dependencies"></a>
 

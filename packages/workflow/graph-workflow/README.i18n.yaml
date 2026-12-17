@@ -1,0 +1,64 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/workflow/graph-workflow/README.md
+/:
+  en: 554002d11209ead3
+  zh: 9a206b96e50634a8
+/deepseek-ai-dsh-graph-workflow:
+  en: 971883c9145621be
+  zh: 5f67b1d03603f35a
+/deepseek-ai-dsh-graph-workflow/summary:
+  en: 2d0741a45481be4f
+  zh: e80733455c924b5a
+/deepseek-ai-dsh-graph-workflow/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 9f0336825ccdaacd
+/deepseek-ai-dsh-graph-workflow/use-this-package:
+  en: bbff250eba0f1b89
+  zh: 0a618f05cc88ee2b
+/deepseek-ai-dsh-graph-workflow/use-this-package/bundles-and-validation:
+  en: fbff1502ce38ec9c
+  zh: 3d91a35e76ebbcfd
+/deepseek-ai-dsh-graph-workflow/use-this-package/operations-and-durable-state:
+  en: 20161c806c3a85e8
+  zh: dcea04ab4c438612
+/deepseek-ai-dsh-graph-workflow/use-this-package/config:
+  en: fbe714815e3cd82c
+  zh: e00de5caa49ef599
+/deepseek-ai-dsh-graph-workflow/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: 7ae097f3abcc5d9c
+/deepseek-ai-dsh-graph-workflow/understand-the-implementation/design-concept:
+  en: dc6cfe230aa207ba
+  zh: f507145ccbeb6e37
+/deepseek-ai-dsh-graph-workflow/understand-the-implementation/lifecycle-and-containment:
+  en: e26938b2c83b717d
+  zh: ee11d9c2e67bd423
+/deepseek-ai-dsh-graph-workflow/understand-the-implementation/source-map:
+  en: de61c3a38a6c41ea
+  zh: 9298bf793311dc88
+/deepseek-ai-dsh-graph-workflow/further-exploration:
+  en: 9d423d1d8b0a282a
+  zh: e78f1f2c94977db1
+/deepseek-ai-dsh-graph-workflow/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-graph-workflow/model-experience/injected-step-messages:
+  en: a27700e22bd65de5
+  zh: 0925b2d0d37873d6
+/deepseek-ai-dsh-graph-workflow/model-experience/injected-step-messages/what-the-model-sees:
+  en: 50873efaae82a0c5
+  zh: 6c2a7fe2efd3f9c2
+/deepseek-ai-dsh-graph-workflow/model-experience/injected-step-messages/token-effect:
+  en: 49dec931beb5abc7
+  zh: 55097acdef78e7ad
+/deepseek-ai-dsh-graph-workflow/model-experience/injected-step-messages/kv-cache-effect:
+  en: 9ea0e78783c38315
+  zh: 9cc98526cf63bd24
+/deepseek-ai-dsh-graph-workflow/known-limitations-and-deferred-work:
+  en: 195e7aa97e967ed9
+  zh: 0fc4f4533af9b34b
+/deepseek-ai-dsh-graph-workflow/known-limitations-and-deferred-work/dev-note:
+  en: fce25493baa1af32
+  zh: a2e6bdf0f18a54e5

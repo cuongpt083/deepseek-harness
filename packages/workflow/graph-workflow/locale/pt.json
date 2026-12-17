@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Fluxos de trabalho em grafo",
+    "description": "Executa fluxos de trabalho em grafo com estado durável das etapas e portões humanos."
+  }
+}

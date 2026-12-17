@@ -2392,6 +2392,39 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-goal -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-graph-workflow -->
+<a id="deepseek-aidsh-graph-workflow"></a>
+
+## `@deepseek-ai/dsh-graph-workflow`
+
+- `inject`: `sessionProjections`
+- `source`: [`packages/workflow/graph-workflow/src/index.ts`](../packages/workflow/graph-workflow/src/index.ts)
+
+```ts config-catalog
+/** Configuration for the graph workflow service; every field is validated at load. */
+export interface Config {
+  /** Whether the driver and tool are active (default false). */
+  enabled?: boolean
+  /** Relative bundle root under the Session workspace (default `workflows`). */
+  workflowsRoot?: string
+  /** Maximum injected step turns per run (1-10000, default 200). */
+  maxTurns?: number
+  /** Maximum rejected model outputs before a step fails (0-20, default 3). */
+  maxRejections?: number
+  /** Strict validation for generated bundles (default false). */
+  strict?: boolean
+  /** Default `max_events` when a bundle omits it (1-100000, default 1000). */
+  defaultMaxEvents?: number
+  /** Default `max_attempts` when a step omits it (1-100, default 10). */
+  defaultMaxAttempts?: number
+  /** Step timeout ceiling in seconds; 0 means no deadline (0-86400, default 0). */
+  defaultStepTimeoutSeconds?: number
+  /** Workflow subdirectory inside a skill bundle (default `workflows`). */
+  skillBundleSubdir?: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-graph-workflow -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-headless -->
 <a id="deepseek-aidsh-headless"></a>
 
@@ -5795,6 +5828,25 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-goal -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-graph-workflow -->
+<a id="deepseek-aidsh-tool-graph-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-graph-workflow`
+
+- `inject`: `tools` · `graphWorkflows`
+- `source`: [`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
+
+```ts config-catalog
+/** Tool configuration. */
+export interface Config {
+  /** Model-facing tool name (default `workflow_run`). */
+  toolName?: string
+  /** Rendered result ceiling in characters (1-1000000, default 50000). */
+  maxResultChars?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-graph-workflow -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-tool-jobs -->
 <a id="deepseek-aidsh-tool-jobs"></a>

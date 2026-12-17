@@ -1173,6 +1173,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'One engine per context, as in bash, with no named-provider registry; the general workflow and fixed Ralph consumers start runs whose agent() calls fan out through ctx.subagents.',
   },
   {
+    key: 'graphWorkflows',
+    pkg: 'graph-workflow',
+    title: 'Graph workflow runner',
+    mode: 'service',
+    consumers: ['tool-graph-workflow'],
+    note: 'Runs data-driven graph bundles with a pure state machine, durable Session projection, workspace/skill registry, and agent-lifecycle driver; sibling of ctx.workflowEngine and reused workflow/* observer events.',
+  },
+  {
     key: 'webhookRuntime',
     pkg: 'webhook',
     title: 'Webhook rule runtime',

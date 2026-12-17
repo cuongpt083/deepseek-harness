@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Graph workflows",
+    "description": "Run graph-shaped workflows with durable step state and human gates."
+  }
+}

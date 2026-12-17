@@ -1,0 +1,227 @@
+/**
+ * Model-facing `workflow_run` tool for graph workflows. Registers only while
+ * `ctx.graphWorkflows.enabled` is true.
+ *
+ * @module @deepseek-ai/dsh-tool-graph-workflow
+ */
+
+import type { Context } from '@deepseek-ai/cordis'
+import z from '@deepseek-ai/schemastery'
+import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
+import type { ToolCallView, ToolResultView } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import type {} from '@deepseek-ai/dsh-graph-workflow'
+
+/** Cordis plugin name. */
+export const name = 'tool-graph-workflow'
+
+/** Required services; loading the tool without the graph service fails at load. */
+export const inject = ['tools', 'graphWorkflows']
+
+/** Tool configuration. */
+export interface Config {
+  /** Model-facing tool name (default `workflow_run`). */
+  toolName?: string
+  /** Rendered result ceiling in characters (1-1000000, default 50000). */
+  maxResultChars?: number
+}
+
+/** Schemastery validation for {@link Config}. */
+export const Config: z<Config> = z.object({
+  toolName: z.string().default('workflow_run'),
+  maxResultChars: z.number().step(1).min(1).max(1_000_000).default(50_000),
+})
+
+const ACTIONS = ['start', 'resume', 'cancel', 'status', 'accept_graph_change', 'human_answer'] as const
+type WorkflowAction = typeof ACTIONS[number]
+
+interface WorkflowRunArgs {
+  action?: WorkflowAction
+  ref?: string
+  input?: JsonValue
+  reason?: string
+}
+
+const DESCRIPTION = `Control a graph workflow bound to this Session.
+
+- start: begin a workflow bundle. ref is required; the optional input is passed verbatim to every step.
+- status: report the bound run's projection without changing it.
+- resume: reset waiting, retry, and turn counters for the bound run; ref must match the active bundle.
+- cancel: end the bound run with the supplied reason (default "cancelled by user").
+- accept_graph_change: re-pin the bundle on disk after a graph_changed rejection and continue.
+- human_answer: queue the user's answer for a human step (carried by input or reason); answers arriving before the step opens are kept for exactly one step.
+
+Steps are injected as user messages. Report each step's result as a final JSON object matching the schema shown in its prompt.`
+
+/** Truncate a rendered result to the configured character ceiling. */
+function clip(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text
+  return `${text.slice(0, maxChars)}\n… [truncated: ${text.length - maxChars} more characters]`
+}
+
+/** Pure pending-state presentation. */
+function presentCall(args: WorkflowRunArgs): ToolCallView {
+  const action = args.action ?? 'start'
+  return {
+    card: 'generic',
+    title: args.ref === undefined ? `workflow_run: ${action}` : `workflow_run: ${action} ${args.ref}`,
+    rawInput: JSON.stringify(args),
+  }
+}
+
+/** Keep the pending title for completed presentation. */
+function presentResult(args: WorkflowRunArgs, result: { content: unknown[]; isError: boolean }): ToolResultView {
+  void args
+  void result
+  return { card: 'generic' }
+}
+
+/** Strip volatile timestamps, durations, and graph duplication from a projected state. */
+function statusView(state: JsonValue): JsonValue {
+  if (state === null || typeof state !== 'object' || Array.isArray(state)) return state
+  const record = state
+  const binding = record['binding']
+  const run = record['run']
+  const view: { [key: string]: JsonValue } = {}
+  if (binding === null || binding === undefined) {
+    view['binding'] = null
+  } else if (typeof binding === 'object' && !Array.isArray(binding)) {
+    view['binding'] = {
+      ...typeof binding['runId'] === 'string' ? { runId: binding['runId'] } : {},
+      ...typeof binding['ref'] === 'string' ? { ref: binding['ref'] } : {},
+      ...typeof binding['workflowName'] === 'string' ? { workflowName: binding['workflowName'] } : {},
+      ...typeof binding['graphHash'] === 'string' ? { graphHash: binding['graphHash'] } : {},
+    }
+  }
+  if (run === null || run === undefined) {
+    view['run'] = null
+  } else if (typeof run === 'object' && !Array.isArray(run)) {
+    const engine = run['engine']
+    const steps: { [key: string]: JsonValue } = {}
+    if (engine !== null && typeof engine === 'object' && !Array.isArray(engine)
+      && engine['steps'] !== null && typeof engine['steps'] === 'object' && !Array.isArray(engine['steps'])) {
+      for (const [slug, step] of Object.entries(engine['steps'])) {
+        if (step === null || typeof step !== 'object' || Array.isArray(step)) continue
+        steps[slug] = {
+          ...typeof step['status'] === 'string' ? { status: step['status'] } : {},
+          ...typeof step['attempts'] === 'number' ? { attempts: step['attempts'] } : {},
+          ...Array.isArray(step['outputs']) ? { outputs: step['outputs'] as JsonValue } : {},
+          ...Array.isArray(step['lastArrived']) ? { lastArrived: step['lastArrived'] as JsonValue } : {},
+        }
+      }
+    }
+    view['run'] = {
+      ...typeof run['runId'] === 'string' ? { runId: run['runId'] } : {},
+      ...typeof run['status'] === 'string' ? { status: run['status'] } : {},
+      ...typeof run['graphHash'] === 'string' ? { graphHash: run['graphHash'] } : {},
+      ...run['paused'] === null ? { paused: null } : typeof run['paused'] === 'string' ? { paused: run['paused'] } : {},
+      ...typeof run['pending'] === 'boolean' ? { pending: run['pending'] } : {},
+      ...run['awaiting'] === null ? { awaiting: null } : typeof run['awaiting'] === 'string' ? { awaiting: run['awaiting'] } : {},
+      ...typeof run['retries'] === 'number' ? { retries: run['retries'] } : {},
+      ...typeof run['turns'] === 'number' ? { turns: run['turns'] } : {},
+      ...Array.isArray(run['failedSteps']) ? { failedSteps: run['failedSteps'] as JsonValue } : {},
+      ...typeof run['prematureCount'] === 'number' ? { prematureCount: run['prematureCount'] } : {},
+      ...typeof run['endReason'] === 'string' ? { endReason: run['endReason'] } : {},
+      ...typeof run['lastRoute'] === 'string' ? { lastRoute: run['lastRoute'] } : {},
+      ...typeof run['lastDecisionReason'] === 'string' ? { lastDecisionReason: run['lastDecisionReason'] } : {},
+      ...run['humanStep'] === null ? { humanStep: null } : typeof run['humanStep'] === 'string' ? { humanStep: run['humanStep'] } : {},
+      steps,
+    }
+  }
+  return view
+}
+
+/** Render the action outcome and projected run state as model-facing text. */
+function renderOutcome(action: WorkflowAction, state: JsonValue, maxChars: number): string {
+  const header = `workflow_run ${action} completed.`
+  const body = JSON.stringify(statusView(state), null, 2)
+  return clip(`${header}\n${body}`, maxChars)
+}
+
+/** Apply one workflow_run action against the graph workflow service. */
+export function apply(ctx: Context, config: Config = {}): void {
+  if (!ctx.graphWorkflows.enabled) return
+  const toolName = config.toolName ?? 'workflow_run'
+  const maxResultChars = config.maxResultChars ?? 50_000
+  ctx.tools.register(defineTool({
+    name: toolName,
+    host: 'independent',
+    description: DESCRIPTION,
+    parameters: {
+      action: {
+        type: 'string',
+        enum: [...ACTIONS],
+        default: 'start',
+        description: 'Action to perform; defaults to start.',
+      },
+      ref: {
+        type: 'string',
+        description: 'Workflow bundle ref, required for start and resume; format <slug> or skill:<skill>/<slug>.',
+      },
+      input: {
+        type: 'json',
+        description: 'Workflow input for start, or the answer text for human_answer.',
+      },
+      reason: {
+        type: 'string',
+        description: 'Cancellation reason for cancel, or answer text for human_answer when input is omitted.',
+      },
+    },
+    output: {
+      schema: { type: 'string' },
+      render: (_args, value) => [{ type: 'text', text: value }],
+    },
+    async execute(args, exec) {
+      const agent = exec.agent
+      if (agent === undefined) {
+        throw new ToolContextUnavailableError('workflow_run requires a calling agent')
+      }
+      const action: WorkflowAction = args.action ?? 'start'
+      const ref = args.ref?.trim()
+      if ((action === 'start' || action === 'resume') && (ref === undefined || ref.length === 0)) {
+        throw new ToolArgsError([`ref is required for action ${action}`])
+      }
+      let state
+      switch (action) {
+        case 'start': {
+          if (ref === undefined) throw new ToolArgsError(['ref is required for action start'])
+          state = await ctx.graphWorkflows.start(agent, {
+            ref,
+            ...args.input === undefined ? {} : { input: args.input },
+          })
+          break
+        }
+        case 'resume': {
+          if (ref === undefined) throw new ToolArgsError(['ref is required for action resume'])
+          state = await ctx.graphWorkflows.resume(agent, { ref })
+          break
+        }
+        case 'cancel':
+          state = await ctx.graphWorkflows.cancel(agent, args.reason)
+          break
+        case 'status':
+          state = ctx.graphWorkflows.status(agent)
+          break
+        case 'accept_graph_change':
+          state = await ctx.graphWorkflows.acceptGraphChange(agent, {
+            ...ref === undefined ? {} : { ref },
+          })
+          break
+        case 'human_answer': {
+          const answer = typeof args.input === 'string'
+            ? args.input
+            : args.reason
+          if (answer === undefined || answer.length === 0) {
+            throw new ToolArgsError(['human_answer requires a non-empty answer in input or reason'])
+          }
+          state = await ctx.graphWorkflows.humanAnswer(agent, answer)
+          break
+        }
+      }
+      const jsonState = JSON.parse(JSON.stringify(state)) as JsonValue
+      return renderOutcome(action, jsonState, maxResultChars)
+    },
+    presentCall,
+    presentResult,
+  }))
+}

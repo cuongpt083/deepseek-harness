@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Outil de workflows en graphe",
+    "description": "Fournit l'outil workflow_run pour démarrer et contrôler des workflows en graphe."
+  }
+}

@@ -428,6 +428,23 @@
     - id: ptc-runtime
       name: '@deepseek-ai/dsh-ptc-runtime-node'
 
+    - id: graph-workflow
+      name: '@deepseek-ai/dsh-graph-workflow'
+      disabled: true
+      config:
+        enabled: false
+        workflowsRoot: workflows
+        maxTurns: 200
+        maxRejections: 3
+        strict: false
+
+    - id: tool-graph-workflow
+      name: '@deepseek-ai/dsh-tool-graph-workflow'
+      disabled: true
+      config:
+        toolName: workflow_run
+        maxResultChars: 50000
+
     - id: workflow-ptc
       name: '@deepseek-ai/dsh-workflow-ptc'
       config:

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Graph-Workflow-Werkzeug",
+    "description": "Stellt das Werkzeug workflow_run zum Starten und Steuern von Graph-Workflows bereit."
+  }
+}

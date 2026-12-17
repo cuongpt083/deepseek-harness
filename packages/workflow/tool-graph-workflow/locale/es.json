@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Herramienta de flujos con grafo",
+    "description": "Proporciona la herramienta workflow_run para iniciar y controlar flujos de trabajo en grafo."
+  }
+}

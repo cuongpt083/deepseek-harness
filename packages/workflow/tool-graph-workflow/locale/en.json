@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Graph workflow tool",
+    "description": "Provides the workflow_run tool for starting and controlling graph workflows."
+  }
+}

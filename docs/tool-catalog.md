@@ -52,6 +52,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | Enabled through the Change requests & worktrees bundle on Web and Desktop; other profiles can select the standalone bundle. `enter_worktree` moves the Session into the worktree a name selects in the pool of the checkout it works in, creating a new branch and checkout from a pinned local commit under existing write permissions when none has that name. `exit_worktree` returns the Session to the checkout it came from; the branch and checkout remain. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
+| `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`, `ctx.graphWorkflows`, `a calling Agent` | `tool/call`, `tool/result` | - | The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true. |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
 | `@deepseek-ai/dsh-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt`, `ctx.agents` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
 
@@ -3084,6 +3085,59 @@ Misused hooks (bad arguments, unknown options, unsupported schemas, tripped caps
 ```
 
 Source: [`packages/workflow/tool-workflow/src/index.ts`](../packages/workflow/tool-workflow/src/index.ts)
+
+<a id="deepseek-aidsh-tool-graph-workflow"></a>
+
+## `@deepseek-ai/dsh-tool-graph-workflow`
+
+### `workflow_run`
+
+Control a graph workflow bound to this Session.
+
+- start: begin a workflow bundle. ref is required; the optional input is passed verbatim to every step.
+- status: report the bound run's projection without changing it.
+- resume: reset waiting, retry, and turn counters for the bound run; ref must match the active bundle.
+- cancel: end the bound run with the supplied reason (default "cancelled by user").
+- accept_graph_change: re-pin the bundle on disk after a graph_changed rejection and continue.
+- human_answer: queue the user's answer for a human step (carried by input or reason); answers arriving before the step opens are kept for exactly one step.
+
+Steps are injected as user messages. Report each step's result as a final JSON object matching the schema shown in its prompt.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "Action to perform; defaults to start.",
+      "default": "start",
+      "enum": [
+        "start",
+        "resume",
+        "cancel",
+        "status",
+        "accept_graph_change",
+        "human_answer"
+      ]
+    },
+    "ref": {
+      "type": "string",
+      "description": "Workflow bundle ref, required for start and resume; format <slug> or skill:<skill>/<slug>."
+    },
+    "input": {
+      "description": "Workflow input for start, or the answer text for human_answer."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Cancellation reason for cancel, or answer text for human_answer when input is omitted."
+    }
+  }
+}
+```
+
+Source: [`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
+
+The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true.
 
 <a id="deepseek-aidsh-tool-workspace-dependencies"></a>
 

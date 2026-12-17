@@ -2672,6 +2672,78 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'graphWorkflows',
+    summary: 'Service owning graph workflow execution, scheduling, and durable projection.',
+    description: 'Service owning graph workflow execution, scheduling, and durable projection.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedGraphWorkflowConfig',
+        description: 'Resolved configuration for this service instance.',
+        parameters: [],
+      },
+      {
+        signature: 'status(target: Agent | Session): GraphWorkflowProjectionState',
+        description: 'Read projected graph workflow state for a live Session or Agent without side effects.',
+        parameters: [{ name: 'target', description: 'Agent or Session whose log is folded.' }],
+        returns: 'the current host projection state.',
+      },
+      {
+        signature: 'async start(agent: Agent, request: GraphWorkflowStartRequest): Promise<GraphWorkflowProjectionState>',
+        description: 'Start a graph workflow run for one Agent.',
+        parameters: [{ name: 'agent', description: 'owning live Agent.' }, { name: 'request', description: 'bundle ref and optional JSON input.' }],
+        returns: 'updated projected state.',
+      },
+      {
+        signature: 'async resume(agent: Agent, request: GraphWorkflowResumeRequest = {}): Promise<GraphWorkflowProjectionState>',
+        description: 'Resume the bound run, resetting wait and retry counters.',
+        parameters: [{ name: 'agent', description: 'owning live Agent.' }, { name: 'request', description: 'optional expected ref and step hint.' }],
+        returns: 'updated projected state.',
+      },
+      {
+        signature: 'async cancel(agent: Agent, reason?: string): Promise<GraphWorkflowProjectionState>',
+        description: 'Cancel the bound run and close its binding.',
+        parameters: [{ name: 'agent', description: 'owning live Agent.' }, { name: 'reason', description: 'optional cancellation reason.' }],
+        returns: 'updated projected state.',
+      },
+      {
+        signature: 'async acceptGraphChange( agent: Agent, request: GraphWorkflowAcceptChangeRequest = {}, ): Promise<GraphWorkflowProjectionState>',
+        description: 'Accept a changed graph, re-pin its hash, and continue.',
+        parameters: [{ name: 'agent', description: 'owning live Agent.' }, { name: 'request', description: 'optional replacement bundle ref.' }],
+        returns: 'updated projected state.',
+      },
+      {
+        signature: 'async humanAnswer(agent: Agent, answer: string): Promise<GraphWorkflowProjectionState>',
+        description: 'Record a user\'s answer to the open human step and re-inject it when ready.',
+        parameters: [{ name: 'agent', description: 'owning live Agent.' }, { name: 'answer', description: 'verbatim user answer.' }],
+        returns: 'updated projected state.',
+      },
+      {
+        signature: 'async list(agent: Agent): Promise<GraphWorkflowListing[]>',
+        description: 'List workspace and skill bundles, including broken entries with errors.',
+        parameters: [{ name: 'agent', description: 'Agent supplying the workspace and skill scope.' }],
+        returns: 'ordered listings.',
+      },
+      {
+        signature: 'async resolve(agent: Agent, ref: string): Promise<{ ref: string; dir: string; slug: string; bundle: GraphWorkflowBundle }>',
+        description: 'Resolve one bundle ref for a live Agent.',
+        parameters: [{ name: 'agent', description: 'Agent supplying the workspace and skill scope.' }, { name: 'ref', description: 'workflow ref.' }],
+        returns: 'resolved bundle directory and validated bundle.',
+      },
+      {
+        signature: 'parseRef(ref: string): GraphBundleRef',
+        description: 'Parse and validate a ref without filesystem access.',
+        parameters: [{ name: 'ref', description: 'workflow ref.' }],
+        returns: 'parsed ref.',
+      },
+      {
+        signature: 'formatRef(ref: GraphBundleRef): string',
+        description: 'Format a parsed ref back to its canonical string.',
+        parameters: [{ name: 'ref', description: 'parsed ref.' }],
+        returns: 'canonical string.',
+      },
+    ],
+  },
+  {
     key: 'headlessStartup',
     summary: 'What the runner row reads from HEADLESS_STARTUP_SERVICE.',
     description: 'What the runner row reads from HEADLESS_STARTUP_SERVICE.',
@@ -9724,6 +9796,90 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface GrantRecord {\n    readonly kind: \'grant\';\n    readonly payload: unknown;\n}',
   },
   {
+    name: 'GraphBundleRef',
+    declaration: 'export type GraphBundleRef = {\n    readonly kind: \'workspace\';\n    readonly slug: string;\n} | {\n    readonly kind: \'skill\';\n    readonly skill: string;\n    readonly slug: string;\n};',
+  },
+  {
+    name: 'GraphDefinition',
+    declaration: 'export interface GraphDefinition {\n    name: string;\n    description: string;\n    start: string;\n    maxEvents: number;\n    steps: Record<string, GraphStep>;\n}',
+  },
+  {
+    name: 'GraphEdge',
+    declaration: 'export interface GraphEdge {\n    to: string;\n    when?: string;\n}',
+  },
+  {
+    name: 'GraphEngineState',
+    declaration: 'export interface GraphEngineState {\n    workflowName: string;\n    graphHash: string;\n    status: \'running\' | \'done\' | \'failed\';\n    active: string[];\n    failedSteps: string[];\n    events: number;\n    maxEvents: number;\n    steps: Record<string, GraphEngineStepState>;\n    cancellationReason?: string;\n}',
+  },
+  {
+    name: 'GraphEngineStepState',
+    declaration: 'export interface GraphEngineStepState {\n    status: GraphStepStatus;\n    attempts: number;\n    startedAt?: number;\n    finishedAt?: number;\n    durationMs: number;\n    outputs: JsonValue[];\n    arrived: string[];\n    lastArrived: string[];\n}',
+  },
+  {
+    name: 'GraphOnFail',
+    declaration: 'export type GraphOnFail = \'abort\' | \'continue\';',
+  },
+  {
+    name: 'GraphOutputSchema',
+    declaration: 'export interface GraphOutputSchema {\n    type?: \'object\' | \'array\' | \'string\' | \'number\' | \'integer\' | \'boolean\' | \'null\';\n    required?: string[];\n    properties?: Record<string, GraphOutputSchema>;\n    enum?: JsonValue[];\n    items?: GraphOutputSchema;\n    additionalProperties?: false;\n}',
+  },
+  {
+    name: 'GraphPauseReason',
+    declaration: 'export type GraphPauseReason = \'stuck\' | \'max_turns\' | \'graph_changed\' | \'human_wait\';',
+  },
+  {
+    name: 'GraphRunEndStatus',
+    declaration: 'export type GraphRunEndStatus = \'done\' | \'failed\' | \'cancelled\';',
+  },
+  {
+    name: 'GraphRunId',
+    declaration: 'export type GraphRunId = Branded<\'GraphRunId\'>;',
+  },
+  {
+    name: 'GraphStep',
+    declaration: 'export interface GraphStep {\n    slug: string;\n    type: GraphStepType;\n    title?: string;\n    maxAttempts: number;\n    onFail: GraphOnFail;\n    edges: GraphEdge[];\n    schema?: GraphOutputSchema;\n    userQuote?: string;\n    prose: string;\n}',
+  },
+  {
+    name: 'GraphStepStatus',
+    declaration: 'export type GraphStepStatus = \'queued\' | \'focus\' | \'waiting\' | \'done\' | \'failed\' | \'cancelled\';',
+  },
+  {
+    name: 'GraphStepType',
+    declaration: 'export type GraphStepType = \'task\' | \'decision\' | \'parallel\' | \'join\' | \'human\' | \'end\';',
+  },
+  {
+    name: 'GraphWorkflowAcceptChangeRequest',
+    declaration: 'export interface GraphWorkflowAcceptChangeRequest {\n    ref?: string;\n}',
+  },
+  {
+    name: 'GraphWorkflowBinding',
+    declaration: 'export interface GraphWorkflowBinding {\n    runId: GraphRunId;\n    ref: string;\n    dir: string;\n    workflowName: string;\n    input: JsonValue;\n    graphHash: string;\n    startedAt: string;\n}',
+  },
+  {
+    name: 'GraphWorkflowBundle',
+    declaration: 'export interface GraphWorkflowBundle extends GraphDefinition {\n    errors: string[];\n    warnings: string[];\n}',
+  },
+  {
+    name: 'GraphWorkflowListing',
+    declaration: 'export interface GraphWorkflowListing {\n    readonly ref: string;\n    readonly slug: string;\n    readonly source: \'workspace\' | \'skill\';\n    readonly skill?: string;\n    readonly dir: string;\n    readonly name: string;\n    readonly description: string;\n    readonly valid: boolean;\n    readonly errors: readonly string[];\n    readonly warnings: readonly string[];\n}',
+  },
+  {
+    name: 'GraphWorkflowProjectionState',
+    declaration: 'export interface GraphWorkflowProjectionState {\n    binding: GraphWorkflowBinding | null;\n    run: GraphWorkflowRunState | null;\n    graph: GraphDefinition | null;\n}',
+  },
+  {
+    name: 'GraphWorkflowResumeRequest',
+    declaration: 'export interface GraphWorkflowResumeRequest {\n    ref?: string;\n    step?: string;\n}',
+  },
+  {
+    name: 'GraphWorkflowRunState',
+    declaration: 'export interface GraphWorkflowRunState {\n    runId: GraphRunId;\n    status: \'running\' | GraphRunEndStatus;\n    failedSteps: string[];\n    engine: GraphEngineState | null;\n    graphHash: string;\n    graph: GraphDefinition | null;\n    paused: GraphPauseReason | null;\n    pending: boolean;\n    awaiting: string | null;\n    awaitingTurn: number | null;\n    retries: number;\n    turns: number;\n    announced: Record<string, number>;\n    humanStep: string | null;\n    humanAnswer: string | null;\n    humanAnswers: {\n        answer: string;\n        receivedSeq: number;\n    }[];\n    prematureStep: string | null;\n    prematureCount: number;\n    startedAt: string;\n    lastRoute?: string;\n    lastDecisionReason?: string;\n    endReason?: string;\n}',
+  },
+  {
+    name: 'GraphWorkflowStartRequest',
+    declaration: 'export interface GraphWorkflowStartRequest {\n    ref: string;\n    input?: JsonValue;\n}',
+  },
+  {
     name: 'HarnessError',
     declaration: 'export class HarnessError extends Error {\n    readonly code: string;\n    constructor(message: string, code: string, options?: ErrorOptions);\n}',
   },
@@ -11778,6 +11934,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ResolvedCredential',
     declaration: 'export interface ResolvedCredential {\n    value: string;\n    source: string;\n}',
+  },
+  {
+    name: 'ResolvedGraphWorkflowConfig',
+    declaration: 'export interface ResolvedGraphWorkflowConfig {\n    readonly enabled: boolean;\n    readonly workflowsRoot: string;\n    readonly maxTurns: number;\n    readonly maxRejections: number;\n    readonly strict: boolean;\n    readonly defaultMaxEvents: number;\n    readonly defaultMaxAttempts: number;\n    readonly defaultStepTimeoutSeconds: number;\n    readonly skillBundleSubdir: string;\n}',
   },
   {
     name: 'ResolvedNormalRetryPolicy',
