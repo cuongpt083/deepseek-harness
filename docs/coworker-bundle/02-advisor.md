@@ -21,7 +21,7 @@ Giá trị mặc định và ràng buộc đọc từ cấu hình (truy vết �
 |---|---|---|---|
 | `review_policy` | `legacy` | `legacy` hoặc `evidence` | Chọn bộ quy tắc admit |
 | `max_uses` | 0 | 0–200 | Tổng số lần tư vấn cả phiên (0 = không giới hạn cứng) |
-| `max_per_turn` | 2 | 1–20 | Trần tư vấn mỗi lượt (chỉ áp dụng legacy) |
+| `max_per_turn` | 2 | 1–20 | Trần tư vấn mỗi lượt (chỉ áp dụng `legacy` khi `max_uses>0`; D18: `max_uses=0` bỏ luôn trần theo lượt) |
 | `first_consult_gap` | 2 | ≥1 | Số bước làm việc trước lần tư vấn đầu |
 | `reconsult_gap` | 12 | ≥3 | Số bước làm việc giữa các lần tư vấn sau |
 | `ledger` | true | bool | Bật sổ ghi, cổng hoàn tất, checkpoint |
@@ -34,7 +34,7 @@ Giá trị mặc định và ràng buộc đọc từ cấu hình (truy vết �
 | `max_tokens` | 4096 | 256–64000 | Trần token của phản hồi tư vấn |
 | `timeout_seconds` | 180 | 10–1800 | Hạn cứng của một lần tư vấn |
 | `review_nudge` | true | bool | Bật nhắc review khi có thay đổi chưa review |
-| `room_review_nudge` | false | bool | Nhắc tư vấn một lần trước báo cáo cuối của phòng |
+| `room_review_nudge` | false | bool | Nhắc tư vấn một lần trước báo cáo cuối của phòng; **hoãn khỏi v1** cùng phòng (AC-31 N/A, D2) |
 | `discussion_gate` / `discussion_min_chars` | `brainstorm` / 800 | `off`, `brainstorm`, `always` / ≥100 | Nhắc trước câu trả lời thảo luận (§3) |
 | `stuck_detection` | true | bool | Bật nhận diện lặp lỗi (§7.8) |
 | `evidence_pack` | true | bool | Bật gói bằng chứng do harness thu (§7.3) |
@@ -43,7 +43,7 @@ Giá trị mặc định và ràng buộc đọc từ cấu hình (truy vết �
 | `mid_run_checkpoints` | true | bool | Bật ghi chú giữa run (§7.9) |
 | `goal_complete_gate` | true | bool | Giữ `update_goal` hoàn tất cho tới khi có review |
 
-Chính sách hiệu lực áp dụng theo thứ tự: giá trị toàn cục, rồi profile khớp mẫu model đầu tiên, rồi số bước do checkpoint do advisor đặt (nếu có). [V]
+Chính sách hiệu lực áp dụng theo thứ tự: giá trị toàn cục, rồi profile khớp mẫu model đầu tiên, rồi số bước do checkpoint do advisor đặt (nếu có). [V] Mặc định `first_consult_gap=2`, `reconsult_gap=12` được giữ theo D17 và có test ghi lại; D18 chốt `max_uses=0` bỏ luôn trần theo lượt ở `legacy`.
 
 Cấu hình không hợp lệ không được âm thầm tắt advisor: `review_policy=evidence` mà `ledger=false` phải báo lỗi rõ ràng, không dựa vào validator của schema vì bộ nạp cấu hình sẽ nuốt lỗi và trả mặc định. [V]
 
@@ -74,8 +74,8 @@ Nhắc `unreviewed_change` (ghi file chưa được review): văn bản nói rõ
 Hàm admit là thuần, dùng chung cho tool và hook. [V]
 
 **Chế độ `legacy`** (không phải bằng chứng): [V]
-1. Đã đạt trần tổng (`max_uses`) → chặn, lý do `max_uses_exceeded`.
-2. Đã dùng hết lượt của lượt hiện tại và không được miễn và không có cổng đang chờ → chặn, lý do `turn_limit`.
+1. Đã đạt trần tổng (`max_uses > 0`) → chặn, lý do `max_uses_exceeded`.
+2. Chỉ khi `max_uses > 0`: đã dùng hết lượt của lượt hiện tại và không được miễn và không có cổng đang chờ → chặn, lý do `turn_limit`. Khi `max_uses = 0` (D18) bỏ luôn trần theo lượt, không còn `turn_limit`.
 3. Còn lại → cho phép.
 
 Lượt hiện tại được tính: `max_per_turn` cộng số lượt bổ sung kiếm được. Lượt bổ sung = số bước làm việc kể từ lần tư vấn cuối chia cho `turn_refill_steps` (khi bằng 0 thì không bổ sung). [V]
@@ -240,7 +240,7 @@ Các trường: preset ghi đè (`off` là tắt), chế độ, mức suy luận
 Quy tắc đáng giữ:
 - **Trần hiệu lực.** Trần tổng = ghi đè của phiên (nếu hợp lệ) hoặc `max_uses`, cộng số lượt kiếm được = số bước làm việc tích lũy của phiên chia nguyên cho `refill_steps`. Phần cộng chỉ có khi trần cơ sở > 0, chính sách là `legacy` và `refill_steps` > 0.
 - **Epoch.** Đổi preset hoặc chế độ tăng epoch, nên review đang bay theo cài đặt cũ vô hiệu.
-- **Phê duyệt chỉ có hiệu lực trong tiến trình đã cấp** (mã khởi động). Sau khởi động lại, review đã duyệt đọc ra thành chưa duyệt với lý do "restart: a new review is required" nhưng vẫn giữ coverage.
+- **Phê duyệt chỉ có hiệu lực trong tiến trình đã cấp** (mã khởi động). Sau khởi động lại, review đã duyệt đọc ra thành chưa duyệt với lý do "restart: a new review is required" nhưng vẫn giữ coverage. Đây là luật hành vi bắt buộc theo D16, có test.
 - **Phê duyệt của người dùng** gắn với manifest chính xác (thư mục gốc, HEAD, đường dẫn→blob, mục tiêu) và một lớp hành động. Không đặt được cho manifest `unknown`. Dùng được tối đa một lần, thực hiện đồng bộ nên nguyên tử. Phê duyệt từ tiến trình khác bị bỏ. Lớp hành động khác thì để nguyên chưa tiêu. Ứng viên khác thì phê duyệt bị tiêu mất và không khớp.
 - **Mốc lượt.** Có thể đặt mốc số lượt cùng mã neo của run; hết hạn khi neo của run đổi.
 - **Gộp sổ** xóa cờ checkpoint đã bắn (§7.9). Khi executor đã trả lời cổng hoàn tất ở chính sách `legacy`, `must_fix` và `verify` bị xóa khỏi sổ (do_not, pitfalls giữ), để chúng không giữ cổng mãi; ở `evidence` chỉ review đóng mục.
@@ -263,6 +263,8 @@ Quy tắc đáng giữ:
 - Các ghi chú giữa run (điều kiện: advisor chế độ coding và `ledger` hoặc `mid_run_checkpoints` bật): nếu verdict gần nhất là `stop` và có lệnh ghi thì nhắc xử lý mục chặn hoặc tư vấn lại trước khi ghi tiếp; ở `legacy` và `mid_run_checkpoints` bật, nhắc khi ghi file sau `first_consult_gap` bước mà chưa tư vấn thành công trong run, một lần mỗi run; nhắc khi số bước làm việc đạt `reconsult_gap` hoặc số file khác nhau đã ghi đạt `checkpoint_files` kể từ lần tư vấn cuối, một lần mỗi chu kỳ. Ở chính sách `evidence` các ghi chú đếm bước này bị tắt, vì review đến hạn ở cổng. Ngưỡng lấy từ chính sách hiệu lực (profile theo mô hình, rồi số bước của checkpoint).
 
 ## 8. Mâu thuẫn và khoảng trống
+
+Ghi chú P0: A02, A12, A13 đã chốt theo D16, D17, D18; phòng và room review ngoài v1 (AC-31 N/A); đề xuất ghi chờ duyệt (`file_write_staged`) ngoài v1 theo D2/D19. Thiết kế hiện thực trên `dsh` nằm ở `14-thiet-ke-p0.md`.
 
 - `before_write` thực tế bắn sau lần ghi khớp, không phải trước nó (§7.9): tên và hành vi lệch nhau. [V] hành vi; có thể là chủ ý [A].
 - "Gửi đầy đủ" có nghĩa chặt: diff hoặc nội dung phải còn nguyên sau cả giới hạn riêng lẫn lần cắt tổng (§7.3). Một file có diff vượt 8000 ký tự chỉ được bao phủ nếu executor gửi nó qua tham số `files` (giới hạn 20 000 ký tự). [H] suy từ các giới hạn, chưa chạy thử.

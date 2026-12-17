@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-12-17-advisor-service-and-state.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-17-advisor-service-and-state.md
+/agent-note-advisor-service-and-durable-state:
+  en: 1149cb37356521bc
+  zh: 920ecd44dacb223d
+/agent-note-advisor-service-and-durable-state/problem:
+  en: b354214f66fe5bd5
+  zh: 1a58addc4fe2b35f
+/agent-note-advisor-service-and-durable-state/proposal:
+  en: 0532f88222fd6fd1
+  zh: 7288fa6581f2bdab
+/agent-note-advisor-service-and-durable-state/proposal/service-and-domain:
+  en: b55eb4c8a1af28e7
+  zh: 4306c87aacec6a95
+/agent-note-advisor-service-and-durable-state/proposal/events-and-projections:
+  en: fa0fa3ed27d3f948
+  zh: d910a54c15a1dccb
+/agent-note-advisor-service-and-durable-state/proposal/driver-and-integration:
+  en: ad26c0e853e10782
+  zh: 2267412284ad417d
+/agent-note-advisor-service-and-durable-state/alternatives-considered:
+  en: 40b105ae7371ab2b
+  zh: e58dc764ad6e540d
+/agent-note-advisor-service-and-durable-state/acceptance-criteria:
+  en: a5af3d42901f418d
+  zh: c225c10d468eb580
+/agent-note-advisor-service-and-durable-state/risks:
+  en: 0f7487843f65ce78
+  zh: 27d9a03296baa76e

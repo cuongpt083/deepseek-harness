@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-12-17-cache-keepwarm-and-cache-warm-purpose.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-17-cache-keepwarm-and-cache-warm-purpose.md
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose:
+  en: 6f1480f7f483f0f2
+  zh: b33537c24304ca81
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/problem:
+  en: c10c98e661259f9e
+  zh: a98b4a450b9757b5
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/proposal:
+  en: 761b0d5d43884a68
+  zh: fc67be600bd84bdc
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/proposal/purpose-and-usage:
+  en: 69a883e116b71a83
+  zh: 8f7811aeaf932c72
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/proposal/policy-and-evaluation:
+  en: ab6a8b7c0bb093d3
+  zh: dd27fbd2858cefae
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/proposal/capture-suppression-and-lifecycle:
+  en: c108a4d728f3c567
+  zh: afd1f57cb79f2305
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/alternatives-considered:
+  en: 53709c372605cfd3
+  zh: 6b0c218f90870a81
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/acceptance-criteria:
+  en: a19ba2c058d51c64
+  zh: 2c6e3d4814fdda58
+/agent-note-cache-keep-warm-and-the-cache-warm-purpose/risks:
+  en: b4554a1def42ab83
+  zh: 6f07d5de2e1a27fa

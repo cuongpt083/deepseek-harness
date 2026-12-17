@@ -26,6 +26,8 @@ Các package hiện có có thể phải sửa nhỏ: `packages/llm/llm` và `pa
 
 ## 3. P0 — Thiết kế chi tiết và chứng minh (0,5–1 tuần)
 
+Đầu ra P0 đã hoàn tất và chốt trong `14-thiet-ke-p0.md` cùng bốn Agent Note proposed ở `P0.8`; các quyết định D16–D19 đã được ghi vào `02`, `09`, `10`.
+
 | Mã | Công việc | Đầu ra |
 |---|---|---|
 | P0.1 | Chốt bố cục package, tên `ctx` key, bundle rows và toàn bộ bề mặt `Config` (bảng T3 của `10` trừ mục proxy; mọi số có miền và mặc định; ràng buộc cặp như `review_policy=evidence` + `ledger=false` báo lỗi nạp) | Bảng cấu hình + schema đề xuất |

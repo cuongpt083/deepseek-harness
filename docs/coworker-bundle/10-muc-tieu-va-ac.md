@@ -70,6 +70,8 @@ Giá trị là mặc định của bản gốc; miền chỉ ghi khi bản gốc
 | Kích thước body proxy | 32 MiB | — | `nanobot/llm_proxy/server.py:29` [V] |
 | Hạn reservation ngân sách | (mới) | — | `09` P04 |
 
+Ghi chú P0: các dòng proxy của T3 (throttle xác thực, kích thước body, hạn reservation) được giữ làm hồ sơ nhưng thuộc phạm vi N/A vì D19 loại LLM proxy khỏi v1/v1.1. AC-90..AC-96 (context/keep-warm) nằm ở `12-pham-vi-va-lo-trinh-v1.md` §4; thiết kế `Config` tương ứng ở `14-thiet-ke-p0.md`.
+
 ## 3. AC chung
 
 - **AC-01 Tái dựng được.** Với mỗi đầu vào T1, tồn tại một đường tái dựng từ dữ liệu bền cho ra nội dung giống từng byte với bản đã gửi. Kiểm: dựng hai lần cho cùng trạng thái, so từng byte; xóa dữ liệu bền thì phép dựng lại thất bại thay vì cho kết quả khác. [D-09 A10, P16]
@@ -89,9 +91,9 @@ Mục tiêu: một lượt tư vấn từ mô hình mạnh hơn, có ngân sách
 - **AC-13 Đầu ra của cổng hoàn tất.** Khi sổ còn mục `must_fix`/`verify` mở, cổng trả quyết định "chặn" kèm thông điệp liệt kê từng mục; ở chính sách `evidence`, bằng chứng do executor gửi chỉ chuyển mục sang "đã sửa nhưng chưa review", không đóng mục. [V 02 §5.4]
 - **AC-14 Cổng cam kết.** Bộ phân loại gán đúng năm lớp (`destructive`, `publication`, `unsupported_commit_form`, `local_commit`, `other`), lệnh ghép lấy lớp rủi ro cao nhất. Phê duyệt review chỉ khi đủ năm điều kiện của 02 §6.2; mỗi lý do từ chối trả nguyên văn (T2). Phê duyệt của người dùng gắn một manifest chính xác và một lớp hành động, dùng được tối đa một lần, không đặt được cho manifest `unknown`. [V 02 §6.1–6.2, §7.7]
 - **AC-15 Phạm vi bao phủ.** Một file chỉ được coi là đã gửi đủ khi nội dung hoàn chỉnh (không bị cắt ở giới hạn riêng) và còn nguyên sau lần cắt tổng; các file còn lại nằm trong danh sách "bị bỏ hoặc bị cắt" và không bao giờ được coi là bao phủ; phần bị cắt mang dấu cắt kèm số ký tự mất. [V 02 §7.3 cho điều kiện "nguyên sau cả hai giới hạn"; H 02 §8 cho đường gửi qua `files` (suy từ giới hạn, chưa chạy thử); D-09 A05 cho dấu cắt]
-- **AC-16 Ngữ cảnh mỏng.** Khi không được phép mỏng, run hiện tại không có kết quả công cụ ngoài nhóm không-bằng-chứng, toàn phiên có dưới 3 kết quả như vậy, và run có dưới 6000 ký tự: trả `insufficient_context`, không tính lượt, đánh dấu từ chối sớm để lần sau được chấp nhận. Được phép mỏng khi brainstorm, room review, đã từ chối sớm, đã dùng ít nhất một lần, hoặc người dùng yêu cầu rõ. [V 02 §7.2]
+- **AC-16 Ngữ cảnh mỏng.** Khi không được phép mỏng, run hiện tại không có kết quả công cụ ngoài nhóm không-bằng-chứng, toàn phiên có dưới 3 kết quả như vậy, và run có dưới 6000 ký tự: trả `insufficient_context`, không tính lượt, đánh dấu từ chối sớm để lần sau được chấp nhận. Được phép mỏng khi brainstorm, room review (ngoài v1 theo D2, AC-31 N/A), đã từ chối sớm, đã dùng ít nhất một lần, hoặc người dùng yêu cầu rõ. [V 02 §7.2]
 - **AC-17 Cầu chì theo khóa mô hình.** Lần lỗi thứ hai liên tiếp khóa mô hình 30 phút (cấu hình được); một lần thành công xóa bộ đếm; khóa đang mở thì trả `advisor_unavailable` mà không gọi mô hình; thất bại gồm ngoại lệ, quá hạn, `finish_reason` lỗi, nội dung rỗng. [V 02 §7.2]
-- **AC-18 Phê duyệt qua khởi động lại.** Sau khi khởi động lại, phê duyệt đã cấp vẫn hợp lệ đến khi bị tiêu hoặc hết hạn cấu hình. (Hành vi gốc: mất phê duyệt và đòi review lại [V 02 §7.7].) [D-09 A02] [A: điều kiện §6 #4]
+- **AC-18 Phê duyệt và khởi động lại.** Theo D16 (giữ hành vi gốc): phê duyệt gắn mã khởi động tiến trình; sau restart review đã duyệt đọc ra là chưa duyệt với lý do nguyên văn `restart: a new review is required` nhưng coverage vẫn giữ; phê duyệt người dùng từ tiến trình khác bị bỏ; phê duyệt người dùng dùng tối đa một lần. [V 02 §7.7; D16]
 - **AC-19 Checkpoint đúng điểm.** Checkpoint `before_write` làm công cụ ghi bị giữ trước khi nó chạy; `after_exec` bắn sau khi lệnh khớp chạy xong; `after_steps:n` thay khoảng nhắc; mỗi checkpoint bắn tối đa một lần cho mỗi lần tư vấn và không bắn khi hết trần. (Hành vi gốc: `before_write` bắn sau lần ghi khớp đầu [V 02 §7.9].) [D-09 A01]
 - **AC-20 Nhận diện lặp lỗi.** Lần thứ hai gặp cùng chữ ký lỗi thì báo kẹt, lần thứ ba trở đi không báo lại [V 02 §7.8]; chữ ký không phụ thuộc đối số: cùng một lỗi với hai dòng lệnh khác đối số tính là lặp [D-09 A08, thay cho chữ ký gốc là lệnh chuẩn hóa khoảng trắng]; bộ đếm xóa khi executor gọi advisor; chỉ chạy khi advisor bật, chế độ `coding`, `stuck_detection` bật, chưa hết trần. [V 02 §7.8]
 - **AC-21 Đọc không có tác dụng phụ.** Đọc trạng thái advisor trên phiên trống hai lần không tạo bản ghi hay thay đổi dữ liệu bền. [D-09 A09; V 01 §3 mô tả lỗi gốc]
@@ -101,15 +103,17 @@ Mục tiêu: một lượt tư vấn từ mô hình mạnh hơn, có ngân sách
 - **AC-25 Bằng chứng thiếu được đánh dấu.** Khi một lệnh thu bằng chứng quá hạn hoặc lỗi, gói gửi reviewer chứa dấu `evidence_unavailable` kèm lý do; không im lặng. (Hành vi gốc: lỗi bị nuốt [V 02 §7.3].) [D-09 A04]
 - **AC-26 Không mang trường chết.** Trần tổng ghi đè theo phiên chỉ tồn tại nếu có thao tác ghi tường minh có test ghi–đọc. [D-09 A06; V 02 §8 mô tả trường chỉ có chỗ đọc]
 - **AC-27 Đồng thời.** Hai hook đồng thời tăng bộ đếm bước: tổng đúng (xem AC-06). [D-09 A11]
-- **AC-28 Ngưỡng nhắc.** Ngưỡng `first_consult_gap` mặc định (2) và `reconsult_gap` (12) được người dùng xác nhận trước khi dựng. [A §6 #5]
-- **AC-29 `max_per_turn` khi `max_uses = 0`.** Hai trần độc lập, định nghĩa tường minh, bảng test 2×2. [D-09 A13] [A §6 #5; H 07 §2]
+- **AC-28 Ngưỡng nhắc.** Theo D17: `first_consult_gap` mặc định 2 và `reconsult_gap` mặc định 12; cả hai là `Config` có miền và có test ghi lại mặc định. [D17; V 02 §2]
+- **AC-29 `max_per_turn` khi `max_uses = 0`.** Theo D18: khi `max_uses=0`, chính sách `legacy` bỏ luôn trần theo lượt (không còn `turn_limit`); khi `max_uses>0`, áp `max_per_turn` (1–20, mặc định 2) cùng phần bù `turn_refill_steps`; chính sách `evidence` không có trần theo lượt. [D18]
 - **AC-30 Manifest.** Manifest có dạng `{root, head, paths}`; `paths` là `unknown` khi git lỗi/hết giờ, quá 500 đường dẫn, có submodule, đường dẫn lạ hoặc symlink; cây sạch là `{}` chứ không phải `unknown`; file xóa mang giá trị `deleted`. [V 02 §7.3]
-- **AC-31 Room review.** Lượt review sau khi một phòng nhiều agent chạy xong được miễn từ chối thiếu bằng chứng và miễn trần theo lượt; chính sách `evidence` không áp dụng cho nó. [V 02 §7.1]
+- **AC-31 Room review — N/A trong v1.** Phòng nhiều agent ngoài v1 theo D2; hành vi gốc được giữ làm tham chiếu ở 02 §7.1. [V 02 §7.1; D2]
 - **AC-32 Hai lần admit.** Ở `evidence`, trạng thái được đọc lại và admit lần hai sau các bước có chờ; scope được đăng ký "đang chạy" ngay sau admit không có chờ xen giữa, và luôn được nhả ở mọi đường thoát. Hai lời gọi đồng thời cùng scope: một chạy, một nhận `in_flight`. [V 02 §7.1]
 
 ## 5. AC cho workflow đồ thị (chương 03)
 
 Mục tiêu: engine máy trạng thái thuần điều khiển run theo bundle; mô hình chỉ làm một bước và báo kết quả trong một khối JSON; có resume, ghim đồ thị, cổng người dùng. Workflow đồ thị là một năng lực riêng, không thay thế workflow dạng script của `dsh` (quan hệ giữa hai bên thuộc phiên khả thi).
+
+> Phạm vi P0: AC-40..AC-53 trừ AC-50 (distill hoãn theo D10).
 
 - **AC-40 Kiểm bundle.** Mỗi lỗi chặn và mỗi cảnh báo ở 03 §3 có một test; chế độ strict biến thiếu schema `decision` hoặc cạnh ngoài `enum` thành lỗi. [V 03 §3]
 - **AC-41 Lỗi trước khi đổi trạng thái.** Mỗi lỗi ở 03 §5.2 xảy ra trước khi trạng thái đổi; run giữ nguyên và thử lại được. [V 03 §5.2]
@@ -121,14 +125,14 @@ Mục tiêu: engine máy trạng thái thuần điều khiển run theo bundle; 
 - **AC-47 Thử lại và hết lượt.** Lỗi engine tăng số lần thử và tiêm lại đúng thông điệp lỗi; hết ngưỡng thử lại thì bước hoàn tất với `fail` ("engine rejected output") và số lần thử về 0; `attempts + 1 > max_attempts` → run `failed` "không hội tụ". [V 03 §5.1, §6.1; D-09 W04 cho định nghĩa kết cục sau `fail`]
 - **AC-48 Không treo.** Với mọi đồ thị hợp lệ (kể cả có chu trình), run luôn đạt trạng thái cuối hoặc bị hủy vì `max_events` với lý do ghi rõ. Kiểm bằng bộ đồ thị sinh ngẫu nhiên. [D-09 W09; V 03 §4 cho `max_events`]
 - **AC-49 Registry.** Ref là `<slug>` hoặc `skill:<skill>/<slug>`; ref không hợp lệ hoặc có thư mục ẩn bị từ chối; bản workspace thắng bản đóng gói; bundle lỗi vẫn được liệt kê kèm thông báo; một phiên chỉ có tối đa một run đang gắn. [V 03 §6, §7]
-- **AC-50 Distill.** Distill sinh bundle `<slug>-draft`, không ghi đè bundle đã có, không tự đăng ký, không tự chạy. [H 03 §8: theo docstring, chưa đọc thân]
+- **AC-50 Distill — hoãn (v1.1/không thuộc v1 theo D10).** Distill sinh bundle `<slug>-draft`, không ghi đè bundle đã có, không tự đăng ký, không tự chạy. [H 03 §8: theo docstring, chưa đọc thân]
 - **AC-51 Lỗi listener được chứa.** Listener lỗi không đổi trạng thái run, được ghi log, và tăng một bộ đếm quan sát được. (Hành vi gốc: lỗi bị nuốt [V 03 §7].) [D-09 W03]
 - **AC-52 Ghi lý do chọn đích.** Đích do mô hình chọn và lý do (`reason`) được ghi vào nhật ký run; đích ngoài tập cạnh bị từ chối nguyên văn. [V 03 §5.2 cho từ chối; D-09 W06 cho ghi nhật ký]
 - **AC-53 Run id duy nhất.** Hai run bắt đầu đồng thời có id khác nhau. (Hành vi gốc: không đảm bảo [H 03 §7].) [A]
 
-## 6. AC cho chia sẻ kết nối LLM (chương 04)
+## 6. AC cho chia sẻ kết nối LLM (chương 04) — N/A theo D19
 
-Mục tiêu: ứng dụng ngoài trong LAN dùng các nhà cung cấp mô hình đã cấu hình trên máy chạy bản dựng, qua giao diện tương thích OpenAI và Anthropic, với khóa, định tuyến và ngân sách. Đây là lớp chia sẻ kết nối LLM, không phải proxy mạng.
+D19 loại LLM proxy khỏi v1/v1.1; toàn bộ AC-60..AC-73 dưới đây được giữ làm hồ sơ tham chiếu cho một phiên quyết định phạm vi riêng, không phải điều kiện nghiệm thu v1.
 
 - **AC-60 Xác thực khóa.** Bốn kết quả: thiếu bí mật → `missing`; băm không khớp → `invalid`; khóa tắt → `disabled`; khóa bật → thành công; so sánh hằng thời gian. Bí mật chỉ nhận qua header; gửi qua tham số truy vấn → 401; log không chứa bí mật thô; kho khóa không có bí mật băm hợp lệ thì xác thực luôn thất bại. Bí mật thô chỉ hiện một lần khi tạo hoặc tái tạo; tái tạo giữ id và cấu hình, vô hiệu bí mật cũ. [V 04 §2–3 cho bốn kết quả, hằng thời gian, hiện một lần, tái tạo; D-09 P01, P02 cho header-only và băm]
 - **AC-61 Quyền theo khóa.** Nếu khóa có danh sách nhà cung cấp thì chỉ các nhà đó; nếu không và có danh sách model thì so với model yêu cầu; cả hai trống thì cho phép; danh sách model trả về lọc theo quyền. [V 04 §2, §3]
@@ -145,25 +149,18 @@ Mục tiêu: ứng dụng ngoài trong LAN dùng các nhà cung cấp mô hình 
 - **AC-72 Throttle.** Từ ngưỡng thất bại (mặc định 10 trong 60 giây) khóa nguồn 60 giây, trả 429 kèm `Retry-After` kể cả khi bí mật đúng; thành công xóa bộ đếm; ngưỡng là cấu hình; một nguồn sai không chặn nguồn khác. [V 04 §3; D-09 P09 cho khóa theo cặp]
 - **AC-73 Body quá lớn.** Body vượt `maxBodyBytes` → 413 trước khi đọc hết. [D-09 P12]
 
-## 7. AC cho các subsystem phụ (chương 05)
+## 7. AC cho các subsystem phụ (chương 05) — AC-80..AC-82 N/A, AC-83 gộp vào AC-92
 
-Chương 05 phần lớn là [H]; chỉ các AC dưới đây dựa trên khẳng định đã [V]. Các khối còn lại (phòng, coding, ảnh, số liệu, context) chưa có AC cho đến khi đọc thân hàm (xem `09` S04).
+Chương 05 phần lớn là [H]; chỉ các AC dưới đây dựa trên khẳng định đã [V]. Các khối còn lại (phòng, coding, ảnh, số liệu, context) chưa có AC cho đến khi đọc thân hàm (xem `09` S04). Theo D2, AC-80..AC-82 (ghi có duyệt, trình duyệt, obscura) ngoài v1; AC-83 được gộp vào AC-92 trong `12` §4 (vòng đời ping không đè lượt thật).
 
 - **AC-80 Ghi có duyệt.** Mặc định tắt; đề xuất bị từ chối khi nội dung không phải chuỗi (400), lớn hơn 5 MiB (413), đường dẫn là thư mục (400) hoặc ngoài dự án (403); đề xuất ghi đè file đã có phải kèm phiên bản đã đọc, thiếu hoặc file đã đổi thì 409 kèm phiên bản hiện tại; đề xuất mới cho cùng đường dẫn đánh dấu đề xuất chờ cũ là bị thay thế; danh sách xếp mới nhất trước và gắn cờ "cũ" khi file đổi; chấp nhận một phần dùng cùng kiểm tra phiên bản. Hai đề xuất đồng thời cho một đường dẫn: đúng một đề xuất chờ duyệt, một bị thay thế. File hỏng khi đọc bị bỏ qua. [V 05 §7; D-09 S01 cho trường hợp đồng thời]
 - **AC-81 Giới hạn trình duyệt.** Mặc định tắt; daemon không tự khởi động; tối đa 2 phiên mỗi khóa và 5 phiên tổng; nhàn rỗi 30 phút thì dọn; chặn mặc định gmail/outlook. [V 05 §2 cho giá trị mặc định; H cho hành vi thực thi, chưa đọc]
 - **AC-82 Obscura.** Khóa `allow_private_network` mặc định `false`; địa chỉ IP riêng ở dạng literal bị chặn khi `false`; mặc định nhàn rỗi 15 phút, tối đa 1 phiên mỗi khóa và 8 phiên tổng. [V 05 §3 cho giá trị mặc định; H cho phạm vi chặn IP riêng (literal hay sau phân giải DNS)]
-- **AC-83 Keep-warm không đè lượt thật.** Ping giữ ấm không được gửi khi một request thật của cùng phiên đang bay; lượt thật luôn thắng. [D-09 S03; H 05 §11]
+- **AC-83 Keep-warm không đè lượt thật — gộp vào AC-92.** Ping giữ ấm không được gửi khi một request thật của cùng phiên đang bay; lượt thật luôn thắng. Điều kiện này được kiểm ở AC-92 trong `12` §4. [D-09 S03; H 05 §11; D7]
 
 ## 8. Quyết định cần chốt trước khi dựng
 
-1. **P16 (AC-70):** (a) session mỗi khóa, (b) `purpose` phụ + nhật ký kiểm toán riêng, (c) ngoại lệ có ghi chú thiết kế. Đề xuất (b).
-2. **P15 (AC-69):** xác thực khóa bằng route không-yêu-cầu-xác-thực + bộ xác minh riêng, hay bằng nhà cung cấp xác thực trả principal giới hạn. Cần xác minh ở phiên khả thi.
-3. **P08 (AC-66):** giữ khối `5h` cuối ngày dài 4 giờ hay sửa thành đều.
-4. **A02 (AC-18):** phê duyệt sống qua khởi động lại hay giữ hành vi gốc.
-5. **A12, A13 (AC-28, AC-29):** mặc định ngưỡng nhắc; ngữ nghĩa `max_per_turn` khi `max_uses = 0`.
-6. **P14 (AC-69):** proxy chạy chung hay tách listener/profile.
-7. **Phạm vi subsystem 05:** dựng khối nào (phòng, trình duyệt, obscura, coding, ảnh, ghi có duyệt, số liệu).
-8. **AC-53, AC-50:** có chấp nhận run id duy nhất và hành vi distill [H] như đã mô tả không.
+Các quyết định mở của bản khảo sát đã được chốt trong `12` và `13`: D16 (AC-18, giữ hành vi gốc), D17 (AC-28, mặc định 2/12), D18 (AC-29, `max_uses=0` bỏ trần lượt), D19 (AC-60..AC-73 N/A), D2 (AC-31, AC-80..AC-82 N/A; AC-83 gộp AC-92), D10 (AC-50 hoãn), D4 (AC-96 v1.1), D12 (WebUI/đa tiến trình N/A). P0.1–P0.8 chốt chi tiết hiện thực trong `14-thiet-ke-p0.md`; AC-53 được chấp nhận (run id duy nhất).
 
 ## 9. Truy vết `09` → AC
 

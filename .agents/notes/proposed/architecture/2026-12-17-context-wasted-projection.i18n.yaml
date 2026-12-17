@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-12-17-context-wasted-projection.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-17-context-wasted-projection.md
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop:
+  en: c2c9351ff58e5c40
+  zh: 9c86ccbe0e1047fd
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/problem:
+  en: fa6aad0daa97b41b
+  zh: dfcfb905771188a0
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/proposal:
+  en: 4f89911f9e900182
+  zh: 541fb9d7fe190a2a
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/proposal/cold-cache-source:
+  en: 4e75dab8bd858210
+  zh: 10c00e19e5fc6b05
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/proposal/v1-boundary:
+  en: 85412b764d9fe1e4
+  zh: 62a4749beae46c2d
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/proposal/reads-and-lifecycle:
+  en: 3fdd505b6c406270
+  zh: 297ff3f83100ef73
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/alternatives-considered:
+  en: bbcf6d5c2f11ed8f
+  zh: 3053ec4cbd719fb4
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/acceptance-criteria:
+  en: 6c37a0323a09da2c
+  zh: c3e32d66730e2af6
+/agent-note-context-wasted-projection-and-cold-cache-pair-drop/risks:
+  en: 8a43218264d5efd9
+  zh: d55e0c35a8c1388d

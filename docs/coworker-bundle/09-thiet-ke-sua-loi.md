@@ -22,7 +22,9 @@ Quy ước kiểm: mỗi "Phép kiểm" là một test tự động theo dạng 
 
 Chi phí tuân thủ chưa đo: chưa đọc nguồn `HarnessError`, `Branded` và `registerMessageProjection` [H].
 
-## 2. Sổ lỗi: LLM proxy (chương 04)
+## 2. Sổ lỗi: LLM proxy (chương 04) — NGOÀI PHẠM VI v1/v1.1 theo D19
+
+D19 loại LLM proxy khỏi phạm vi đang thực hiện (cả v1 và v1.1), cùng AC-60..AC-73, P01–P17, D13–D15, Router/ngân sách/usage/keys/adapter OpenAI-Anthropic, profile proxy riêng và phần keep-warm dùng cho proxy. Bảng dưới đây được giữ nguyên làm hồ sơ cho một phiên quyết định phạm vi riêng; không hạng mục nào là điều kiện nghiệm thu của v1.
 
 Mô hình triển khai (người dùng xác nhận): client là ứng dụng ngoài trong cùng LAN dùng chung kết nối LLM đã cấu hình trên máy chạy `dsh`. [V-user]
 
@@ -51,7 +53,7 @@ Mô hình triển khai (người dùng xác nhận): client là ứng dụng ngo
 | Id | Nguồn lỗi | Hành vi mới | Điểm nối `dsh` | Phép kiểm |
 |---|---|---|---|---|
 | A01 | 02 §8: `before_write` bắn sau lần ghi khớp | Checkpoint `before_write` chặn tại `tools/pre-execute`, trước khi công cụ ghi chạy; checkpoint `after_exec` vẫn bắn sau. | `tools/pre-execute` [D] | Ghi vào đường dẫn khớp glob: công cụ ghi chưa chạy khi ghi chú checkpoint xuất hiện. |
-| A02 | 02 §8, §7.7: phê duyệt mất khi khởi động lại vì buộc vào mã khởi động tiến trình | Phê duyệt lưu thành session event gắn manifest chính xác, dùng một lần, không phụ thuộc tiến trình; đọc lại sau khởi động vẫn hợp lệ cho tới khi bị tiêu hoặc hết hạn cấu hình. [A: bản gốc có thể chủ ý đòi review lại.] | session event + `registerMessageProjection` [V docs/subsystems/session.md] | Duyệt, khởi động lại, thực hiện hành động: chạy được một lần; lần hai bị chặn. |
+| A02 | 02 §8, §7.7: phê duyệt mất khi khởi động lại vì buộc vào mã khởi động tiến trình | **D16: giữ hành vi gốc.** Phê duyệt (review của advisor và phê duyệt người dùng) gắn mã khởi động tiến trình (`bootId`, ghi trong session event cùng manifest/lớp hành động). Sau restart, review đã duyệt đọc ra là chưa duyệt với lý do nguyên văn `restart: a new review is required` nhưng coverage vẫn giữ; phê duyệt người dùng từ tiến trình khác bị bỏ. Phê duyệt người dùng dùng tối đa một lần. | session event + projection; không phụ thuộc `registerMessageProjection` cho phê duyệt | Duyệt, khởi động lại (tiến trình mới), đọc lại: review `approved=false` kèm đúng lý do, coverage còn; phê duyệt người dùng cũ bị bỏ; duyệt mới dùng được một lần, lần hai bị chặn. |
 | A03 | 02 §8: lệnh bọc lọt phân loại chuỗi | Không dựa riêng vào phân loại chuỗi: lệnh có khả năng không đảo ngược mà chưa phân loại được thì bị coi `unsupported_commit_form` và đi qua `ctx.approval`; sandbox giới hạn quyền ghi. Bộ phân loại là lớp phụ, không phải lớp duy nhất. | `tools/pre-execute`, `ctx.approval`, `auto-review` [D, tên package V] | Fixture: `sudo sh -c 'git push'`, `bash -c "git commit"`, `env git reset --hard`: tất cả bị giữ. |
 | A04 | 02 §7.3: thu bằng chứng git dùng hạn 6 giây cố định, nuốt mọi lỗi | Hạn và giới hạn kích thước là `Config`. Lỗi không bị nuốt âm thầm: bằng chứng thiếu được đánh dấu `evidence_unavailable` kèm lý do trong gói gửi reviewer. Lệnh git chạy qua `ctx.subprocess`. | `ctx.subprocess`/sandbox [D] | Git treo quá hạn: gói bằng chứng chứa dấu `evidence_unavailable: timeout`, không phải im lặng. |
 | A05 | 02 §8: diff vượt 8000 ký tự chỉ được tính phủ nếu gửi qua `files` | Hai trần là `Config`. Nội dung bị cắt luôn mang dấu cắt tường minh với số ký tự mất; cổng "đã gửi đầy đủ" chỉ tính phủ khi không có dấu cắt. | `Config` | Diff 9000 ký tự: gói có dấu cắt; cổng không coi là phủ. |
@@ -61,8 +63,8 @@ Mô hình triển khai (người dùng xác nhận): client là ứng dụng ngo
 | A09 | 01 §3: đọc trạng thái làm thay đổi metadata | Đọc không có tác dụng phụ; mọi ghi qua session event. | session event [V AGENTS.md] | Gọi hàm đọc hai lần trên session trống: không có event mới. |
 | A10 | 02 §7.7: ghi chú gắn vào kết quả công cụ cũ làm đổi lịch sử request | Ghi chú là session event có chiếu (projection) vào kết quả công cụ; byte ổn định để không phá cache. Cập nhật snapshot của cả hai SDK. | `registerMessageProjection` [V docs/subsystems/session.md] | Dựng request hai lần liên tiếp: tiền tố giống từng byte. Dựng lại từ log: giống bản trực tiếp. |
 | A11 | 01 §3: hook chạy song song với lưu session | Chỉ một người ghi: state advisor đổi qua session event theo thứ tự; không có đọc-sửa-ghi trên metadata. | session event | Hai hook đồng thời tăng bộ đếm: tổng đúng, không mất cập nhật. |
-| A12 | 02 §8: ngưỡng nhắc 2 bước so với nhịp nhắc lại 12 bước | Hai số là `Config`; mặc định do người dùng quyết. [A] | `Config` | Cấu hình đọc được; mặc định có test ghi lại. |
-| A13 | 07 §2: `max_per_turn` khi `max_uses = 0` chưa rõ | Hai trần độc lập, định nghĩa tường minh trong chương 02 và test: `0` nghĩa là không giới hạn cho đúng trần đó. Trong mục tiêu đang hoạt động có thể không có trần (theo quy tắc turn budgeting đã chốt). [A] | `Config` | Bảng test 2×2 (`max_uses` 0/>0 × `max_per_turn` 0/>0). |
+| A12 | 02 §8: ngưỡng nhắc 2 bước so với nhịp nhắc lại 12 bước | **D17: giữ mặc định gốc** `first_consult_gap=2`, `reconsult_gap=12`; cả hai là `Config` có miền (≥1, ≥3). | `Config` | Cấu hình đọc được; test ghi lại đúng mặc định 2/12 và đổi giá trị làm hành vi đổi theo. |
+| A13 | 07 §2: `max_per_turn` khi `max_uses = 0` chưa rõ | **D18: chọn (c).** Khi `max_uses=0`, chính sách `legacy` bỏ luôn trần theo lượt (không còn `turn_limit`). Khi `max_uses>0`, áp `max_per_turn` (miền 1–20, mặc định 2) cùng phần bù `turn_refill_steps`. Chính sách `evidence` không có trần theo lượt. | `Config` | Bảng test: `max_uses=0` không bao giờ trả `turn_limit` dù `max_per_turn` nhỏ; `max_uses>0` áp `max_per_turn` và phần bù; `evidence` không áp trần lượt. |
 | A14 | 02 §9, 03 §10, 00 §4: bảng điểm nối chưa đúng | Sửa: `agent/turn-stopping` là serial, không `next()`, và chỉ tiếp tục lượt bằng `agent.steer()` [V docs/subsystems/core.md:1067]; thêm ngữ cảnh bằng `agent.inject()` rơi vào request kế tiếp [V]. Đã sửa trong các chương tương ứng. | xem chương | `grep` bảng điểm nối không còn "chèn prompt qua turn-stopping". |
 | A15 | B4: trùng lặp với package `dsh` có sẵn | Ánh xạ (tên package V; ánh xạ H): cổng hoàn tất → mở rộng `goal`, `goal-round-driver`; phát hiện bế tắc → mở rộng `repeat-tool-reminder`; cổng cam kết → `tools/pre-execute`, `ctx.approval`, `auto-review`; phòng → `subagent`, `agent-team`; persona → `preset/persona`; compaction/keep-warm → `compaction`, `token-meter`. Sổ advisor, admit, evidence: mới. | các package trên | Trước khi dựng mỗi khối: một trang so sánh API đã đọc thật với bảng này. |
 
@@ -94,9 +96,6 @@ Quan hệ với `dsh-workflow` [V README]: `dsh-workflow` chạy script JS do m�
 
 ## 6. Điều còn mở
 
-1. P16: chọn (a), (b) hay (c). Đề xuất (b).
-2. P15: chọn phương án 1 (route `anonymous` + bộ xác minh riêng) hay 2 (`AuthenticationProvider` trả principal bị giới hạn). README `dsh-api-remote-access` cho thấy principal không có policy bị từ chối theo mặc định (xem dòng P15), nên phương án 2 khả thi; còn phải kiểm kiểu `principal` có cho thêm kind mới không (cần đọc mã, chưa đọc [H]). Chưa chốt; phương án 1 vẫn là lựa chọn ít phụ thuộc hơn.
-3. P14: `dsh` có cho hai listener hay buộc một profile riêng. Chưa đọc [H].
-4. P03: giữ chỗ chỉ đúng khi một tiến trình `dsh` sở hữu domain khóa. Nhiều tiến trình dùng chung kho cần cơ chế khác (đề xuất không hỗ trợ trong v1). [A]
-5. P08, A02, A12, A13: giữ hay đổi hành vi gốc.
-6. Phần B7: chi phí `HarnessError`, `Branded`, `registerMessageProjection` chưa đo.
+1. P16, P15, P14, P08, P03: đóng theo D19 — LLM proxy và các hạng mục gắn với nó nằm ngoài v1/v1.1; chỉ xem lại ở một phiên quyết định phạm vi riêng.
+2. A02, A12, A13: đã chốt lần lượt theo D16, D17, D18 (xem các dòng ở §3).
+3. Phần B7: chi phí `HarnessError`, `Branded`, `registerMessageProjection` đã đo ở P0 và ghi trong `14-thiet-ke-p0.md`; không còn chặn P1–P2.5.

@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for 2026-12-17-graph-workflow-seam.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-17-graph-workflow-seam.md
+/agent-note-graph-workflow-seam:
+  en: f39e0c8787cf10ef
+  zh: 42951d3baebb1647
+/agent-note-graph-workflow-seam/problem:
+  en: a86d30003ee5671a
+  zh: 35f45594cb4639d9
+/agent-note-graph-workflow-seam/proposal:
+  en: a54e68aa0589b716
+  zh: 17a3d20d8937702b
+/agent-note-graph-workflow-seam/proposal/ownership-and-boundaries:
+  en: 7da55830d79d68b2
+  zh: 96ca37e3e697150a
+/agent-note-graph-workflow-seam/proposal/durable-state-and-model-visible-input:
+  en: f4c796175b78e938
+  zh: a807b6d2037ec189
+/agent-note-graph-workflow-seam/proposal/driver-integration:
+  en: 4a46f1b5a2f0adb1
+  zh: 1b9e42308cd62339
+/agent-note-graph-workflow-seam/alternatives-considered:
+  en: 17c6fef6c264c173
+  zh: df98d3dbda6ff3fe
+/agent-note-graph-workflow-seam/acceptance-criteria:
+  en: 1e9d633ab6e315e5
+  zh: 2825ba86aba447d1
+/agent-note-graph-workflow-seam/risks:
+  en: 95c175ad988a3a05
+  zh: 61e15ffd1f41f7c3
