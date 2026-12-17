@@ -7,6 +7,7 @@ Bộ tài liệu mô tả hành vi ba khối đã có trong nanobot (repo NGTuto
 - `nanobot/coworker/`: advisor, phòng và agent con, trình duyệt, obscura, lập trình, ảnh, context, ghi có duyệt, số liệu, và lớp điều phối.
 - `nanobot/coworker/workflows/`: engine workflow dạng đồ thị bước.
 - `nanobot/llm_proxy/`: server HTTP tương thích OpenAI và Anthropic.
+- `nanobot/providers/anthropic_oauth.py` và `nanobot/providers/patcher/`: OAuth Anthropic và patcher outbound; không mở rộng sang provider khác.
 
 Đây không phải đặc tả yêu cầu. Đây là kết quả truy ngược từ mã nguồn. Tài liệu viết theo hành vi và trạng thái; tên Python và vị trí `file:line` chỉ nằm trong phụ lục truy vết của từng chương.
 
@@ -19,7 +20,7 @@ Bộ tài liệu mô tả hành vi ba khối đã có trong nanobot (repo NGTuto
 
 ## 3. Phương pháp
 
-1. Quét AST (stdlib) lấy danh sách lớp và hàm công khai cho mọi file trong `nanobot/coworker` và `nanobot/llm_proxy`. Kết quả do `tools/gen_inventory.py` sinh ra, ghi ở `08-phu-luc-inventory.md`.
+1. Quét AST (stdlib) trên snapshot baseline của `nanobot/coworker`, `nanobot/llm_proxy`, `nanobot/providers/anthropic_oauth.py` và `nanobot/providers/patcher/*.py`. Kết quả do `tools/gen_inventory.py` sinh ra, ghi ở `08-phu-luc-inventory.md`.
 2. Grep tên hằng công cụ, route HTTP, khóa cấu hình và đường dẫn lưu trữ.
 3. Đọc thân hàm có chọn lọc tại các điểm quyết định: engine workflow, driver, registry, ngân sách, usage, router, hook, cấu hình.
 4. Mọi mục không đọc thân hàm được ghi rõ là chưa đọc.
@@ -51,6 +52,7 @@ Quy tắc: một docstring hay tên hàm chỉ chứng minh "module khai báo X"
 | `08-phu-luc-inventory.md` | Sinh tự động từ AST, không sửa tay |
 | `10-muc-tieu-va-ac.md` | Mục tiêu (aim) và điều kiện nghiệm thu (AC) cho bản dựng; độc lập với codebase `dsh` |
 | `09-thiet-ke-sua-loi.md` | Sổ lỗi gốc → hành vi mới → điểm nối `dsh` → phép kiểm, cho 02–05 |
+| `11-anthropic-oauth-patcher.md` | OAuth Anthropic và patcher outbound, hành vi và cảnh báo |
 | `tools/gen_inventory.py` | Sinh phụ lục 08 |
 | `tools/check_cites.py` | Kiểm trích dẫn `file:line` có tag [V] |
 
@@ -58,4 +60,5 @@ Quy tắc: một docstring hay tên hàm chỉ chứng minh "module khai báo X"
 
 - Không đọc hết thân hàm của mọi module. Với module chỉ có danh sách hàm, mô tả là chữ ký, không phải hành vi.
 - Chưa ánh xạ từng test case với hành vi; chỉ đếm số file test nhắc tới từng khối.
-- Chưa kiểm chứng chạy thực tế: không khởi động server, không gọi nhà cung cấp, không chạy workflow.
+- Chưa kiểm chứng chạy thực tế: không khởi động server, không gọi nhà cung cấp, không chạy workflow. Test giả lập không chứng minh Anthropic thật chấp nhận request.
+- Chương 11 là bản khảo sát có giới hạn; chưa xác minh đầy đủ SSE bất thường, runtime dsh hay quyền sử dụng subscription OAuth. Không khảo sát các provider khác.

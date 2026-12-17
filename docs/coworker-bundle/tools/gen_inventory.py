@@ -1,6 +1,6 @@
 """Sinh phụ lục inventory cho bộ tài liệu coworker-bundle (stdlib, chỉ đọc).
 
-Chạy:  python3 <bundle>/tools/gen_inventory.py   (đặt NGTUTORBOT_REPO nếu repo nguồn không ở đường dẫn mặc định)
+Chạy:  NGTUTORBOT_REPO=<repo nguồn> python3 <bundle>/tools/gen_inventory.py
 Ghi ra: <bundle>/08-phu-luc-inventory.md
 """
 
@@ -14,27 +14,36 @@ from pathlib import Path
 
 # Repo nguồn (NGTutorBot) chứa mã được quét; đường dẫn lấy từ biến môi trường NGTUTORBOT_REPO.
 if "NGTUTORBOT_REPO" not in os.environ:
-    raise SystemExit("đặt NGTUTORBOT_REPO trỏ tới checkout NGTutorBot ở đúng SHA baseline")
+    raise SystemExit("đặt NGTUTORBOT_REPO trỏ tới repo NGTutorBot chứa SHA baseline")
 REPO = Path(os.environ["NGTUTORBOT_REPO"])
-PKG = REPO / "nanobot"
-ROOTS = ["coworker", "llm_proxy"]
+BASELINE = "b8525312b2a2dc836698c86f0604c0c34c80ad29"
+ROOTS = ["coworker", "llm_proxy", "providers/anthropic_oauth.py", "providers/patcher"]
 OUT = Path(__file__).resolve().parents[1] / "08-phu-luc-inventory.md"
 TOOL_RE = re.compile(r'^([A-Z_]+_TOOL)\s*=\s*"([^"]+)"', re.M)
 
 
-def head_sha() -> str:
-    return subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True
-    ).stdout.strip()
+def snapshot_files(root: str) -> list[str]:
+    result = subprocess.run(
+        ["git", "ls-tree", "-r", "--name-only", "-z", BASELINE, "--", f"nanobot/{root}"],
+        cwd=REPO, capture_output=True, check=True,
+    )
+    return sorted(path for path in result.stdout.decode("utf-8").split("\0") if path.endswith(".py"))
+
+
+def snapshot_text(path: str) -> str:
+    result = subprocess.run(
+        ["git", "show", f"{BASELINE}:{path}"], cwd=REPO, capture_output=True, check=True,
+    )
+    return result.stdout.decode("utf-8", errors="replace")
 
 
 def module_rows() -> list[str]:
     rows: list[str] = []
     for root in ROOTS:
-        for path in sorted((PKG / root).rglob("*.py")):
-            if "__pycache__" in path.parts or "tests" in path.parts:
+        for path in snapshot_files(root):
+            if "__pycache__" in Path(path).parts or "tests" in Path(path).parts:
                 continue
-            src = path.read_text(encoding="utf-8", errors="replace")
+            src = snapshot_text(path)
             tree = ast.parse(src)
             classes = [n.name for n in tree.body if isinstance(n, ast.ClassDef)]
             funcs = [
@@ -43,7 +52,7 @@ def module_rows() -> list[str]:
                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                 and not n.name.startswith("_")
             ]
-            rel = path.relative_to(PKG).as_posix()
+            rel = path.removeprefix("nanobot/")
             lines = len(src.splitlines())
             rows.append(
                 f"| `{rel}` | {lines} | {', '.join(classes) or '—'} | {', '.join(funcs) or '—'} |"
@@ -53,20 +62,20 @@ def module_rows() -> list[str]:
 
 def tool_rows() -> list[str]:
     rows: list[str] = []
-    for path in sorted((PKG / "coworker").rglob("*.py")):
-        if "__pycache__" in path.parts:
+    for path in snapshot_files("coworker"):
+        if "__pycache__" in Path(path).parts:
             continue
-        for const, value in TOOL_RE.findall(path.read_text(encoding="utf-8")):
-            rows.append(f"| `{value}` | `{const}` | `{path.relative_to(PKG).as_posix()}` |")
+        for const, value in TOOL_RE.findall(snapshot_text(path)):
+            rows.append(f"| `{value}` | `{const}` | `{path.removeprefix('nanobot/')}` |")
     return rows
 
 
 def main() -> int:
-    sha = head_sha()
+    sha = BASELINE
     parts = [
         "# Phụ lục: inventory sinh tự động",
         "",
-        f"- Baseline HEAD: `{sha}`",
+        f"- Baseline snapshot: `{sha}`",
         "- Sinh bởi `docs/coworker-bundle/tools/gen_inventory.py` (AST, stdlib). Không sửa tay.",
         "- Chỉ liệt kê class và hàm công khai ở cấp module (không lồng); không có thân hàm.",
         "",

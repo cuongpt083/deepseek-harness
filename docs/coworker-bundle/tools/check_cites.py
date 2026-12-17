@@ -23,7 +23,7 @@ if "NGTUTORBOT_REPO" not in os.environ:
 REPO = Path(os.environ["NGTUTORBOT_REPO"])
 BUNDLE = Path(__file__).resolve().parents[1]
 SHA = "b8525312b2a2dc836698c86f0604c0c34c80ad29"
-CITE = re.compile(r"`((?:nanobot/)?(?:coworker|llm_proxy|webui|config|cli|agent)/[\w/]+\.py):(\d+)(?:[–-](\d+))?`")
+CITE = re.compile(r"`((?:nanobot/)?(?:coworker|llm_proxy|webui|config|cli|agent|providers)/[\w/]+\.py):(\d+)(?:[–-](\d+))?`")
 
 
 def line_at(path: str, lineno: int) -> str | None:

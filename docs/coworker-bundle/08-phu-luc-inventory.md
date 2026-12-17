@@ -1,6 +1,6 @@
 # Phụ lục: inventory sinh tự động
 
-- Baseline HEAD: `b8525312b2a2dc836698c86f0604c0c34c80ad29`
+- Baseline snapshot: `b8525312b2a2dc836698c86f0604c0c34c80ad29`
 - Sinh bởi `docs/coworker-bundle/tools/gen_inventory.py` (AST, stdlib). Không sửa tay.
 - Chỉ liệt kê class và hàm công khai ở cấp module (không lồng); không có thân hàm.
 
@@ -141,6 +141,11 @@
 | `llm_proxy/surfaces/anthropic.py` | 358 | — | handle_anthropic_messages |
 | `llm_proxy/surfaces/openai_chat.py` | 207 | — | handle_openai_chat |
 | `llm_proxy/usage.py` | 106 | — | record, aggregate |
+| `providers/anthropic_oauth.py` | 978 | AnthropicOAuthError, AnthropicOAuthReauthRequiredError, AnthropicToken, _CallbackResult, AnthropicOAuthLoginFlow, ProactiveRefresher | generate_pkce, token_is_fresh, is_permanent_grant_failure, next_backoff_ms, next_refresh_delay_ms, get_anthropic_oauth_storage_path, load_anthropic_token, write_anthropic_token, logout_anthropic_oauth, get_anthropic_oauth_login_status, add_anthropic_oauth_status_listener, record_rotated_access_token, resolve_rotated_authorization, exchange_code_for_tokens, refresh_anthropic_token, get_anthropic_oauth_token, start_anthropic_oauth_login, login_anthropic_oauth, start_proactive_refresher, get_anthropic_oauth_model_catalog, invalidate_anthropic_oauth_model_catalog |
+| `providers/patcher/__init__.py` | 118 | — | — |
+| `providers/patcher/proxy.py` | 1269 | AnthropicPatcherProxy | collect_error_codes, describe_rate_limit, append_error_hint, describe_upstream_error, is_retryable_connect_error, transform_system_blocks, transform_tools, curtail_tools, curtail_tool_choice, transform_request, build_upstream_headers, reverse_sse_event, reverse_full_response, strip_deferred_tool_search_shape, get_patcher_proxy, start_anthropic_patcher_proxy, stop_anthropic_patcher_proxy |
+| `providers/patcher/rules.py` | 1064 | PatcherRule, PatcherConfig | render_template, mcp_name_allowed, tool_name_allowed, allowlist_tool_name_rules, is_mcp_tool_name, sanitize_mcp_server_name, to_cc_mcp_tool_name, from_cc_mcp_tool_name, build_mcp_wire_maps, effective_tool_name_rules, compare_versions, resolve_claude_code_version, apply_rules, rules_by_category, response_text_rules, response_tool_input_rules, build_tool_name_maps, builtin_rules, parse_rules, default_config, merge_rules, merge_config |
+| `providers/patcher/sse.py` | 168 | SseReframer | create_anthropic_sse_reframer |
 
 ## B. Tên tool (hằng `*_TOOL`)
 
