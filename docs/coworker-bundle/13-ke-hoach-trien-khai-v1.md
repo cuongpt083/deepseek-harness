@@ -2,6 +2,21 @@
 
 Kế hoạch này cụ thể hóa lộ trình ở `12-pham-vi-va-lo-trinh-v1.md` thành công việc, package dự kiến, thứ tự phụ thuộc, tiêu chí hoàn thành và cổng kiểm. v1 gồm workflow đồ thị, advisor, context/keep-warm (bản rút gọn); v1.1 gồm optimizer đầy đủ. LLM proxy ngoài phạm vi theo D19.
 
+## 0. Trạng thái tiến độ hiện tại
+
+Cập nhật theo commit gần nhất trên nhánh `dsh-cuongpt`; trạng thái này chỉ ghi những gì đã nằm trong commit, không ghi công việc đang làm dở.
+
+| Giai đoạn | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| P0 — Thiết kế và Agent Note | Hoàn thành | `9571fce042` | Đã chốt `14-thiet-ke-p0.md`, bốn Agent Note proposed, D16–D19 và cập nhật `02`, `09`, `10`, `12`, `13`. |
+| P1 — Workflow đồ thị | Hoàn thành | `b980ad9895` | Đã có engine/format/registry/projection/driver/tool `workflow_run`, bundle rows mặc định tắt, catalog, persistence record, snapshot `graph-workflow-step` (M6/M7) và test AC-40..AC-53 trừ AC-50. |
+| P2 — Advisor | Đã triển khai phần mã, tài liệu và kiểm thử; còn thiếu snapshot phiên M1–M4 | `6cf13e9846` | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Chưa bổ sung các snapshot phiên M1–M4 của P2.6. |
+| P2.5 — Context/keep-warm v1 | Chưa bắt đầu | — | Phụ thuộc kết quả spike P0.3 đã có trong `14-thiet-ke-p0.md`. |
+| P4 — Gia cố và bàn giao | Chưa bắt đầu | — | Chờ P2.5; P4 sẽ rà lại toàn bộ ma trận AC và snapshot phiên. |
+| v1.1 — Optimizer đầy đủ | Chưa bắt đầu | — | Sau P2.5/P4. |
+
+Ghi chú kiểm chứng P2 tại commit `6cf13e9846`: `vitest` cho `packages/advisor`, `packages/workflow/tool-graph-workflow`, `packages/session/session-format-catalog` (79 test), `typecheck`, `lint`, `duplication`, `hygiene` (34/34), `doc-sync` (43/44 sau đó sửa nốt JSDoc và kiểm riêng xanh), `build:artifacts` và `build:check` đều xanh.
+
 ## 1. Ràng buộc chung
 
 Mọi hạng mục tuân theo `AGENTS.md` của `dsh`: mọi số điều chỉnh được là trường `Config` kiểm khi nạp và lỗi nạp thì nêu rõ trường; lỗi có mã dùng `HarnessError`; id xuyên ranh giới là `Branded`; mọi đầu vào model-visible phải có session event hoặc projection và tái dựng được từ log; đăng ký là effect (`ctx.effect()`/`ctx.on()`); lệnh con đi qua `ctx.subprocess`/sandbox; thao tác trạng thái bền đi qua session event hoặc `storage-domain`; mọi sự kiện mới cập nhật snapshot TS và Python SDK; tài liệu, README, Model Experience và Agent Note đi cùng thay đổi; không dùng `as unknown` mới; mọi cổng kiểm chạy theo `dsh-pre-push-checks`.
@@ -24,7 +39,7 @@ Các bất biến hành vi theo từng chương: `02` (advisor), `03` (workflow)
 
 Các package hiện có có thể phải sửa nhỏ: `packages/llm/llm` và `packages/llm/llm-pi-ai` (khai báo/đọc capability retention cache của route và trường per-request nếu P0.3 xác định cần); `packages/compaction/*` chỉ cấu hình; `packages/llm/token-meter` dùng nguyên API; bundle rows (thêm plugin vào bundle mặc định hoặc bundle riêng, chốt ở P0.7). Không sửa `agent-loop`; nếu buộc phải sửa thì cập nhật `docs/architecture.md` trong cùng PR.
 
-## 3. P0 — Thiết kế chi tiết và chứng minh (0,5–1 tuần)
+## 3. P0 — Thiết kế chi tiết và chứng minh (0,5–1 tuần) — HOÀN THÀNH
 
 Đầu ra P0 đã hoàn tất và chốt trong `14-thiet-ke-p0.md` cùng bốn Agent Note proposed ở `P0.8`; các quyết định D16–D19 đã được ghi vào `02`, `09`, `10`.
 
@@ -41,7 +56,7 @@ Các package hiện có có thể phải sửa nhỏ: `packages/llm/llm` và `pa
 
 Tiêu chí xong P0: không còn câu hỏi thiết kế chặn P1–P2.5; các spike đạt; Agent Note và bảng event/cấu hình được duyệt; `verify-md-wrap` và các cổng tài liệu nhanh xanh.
 
-## 4. P1 — Workflow đồ thị (3–4 tuần)
+## 4. P1 — Workflow đồ thị (3–4 tuần) — HOÀN THÀNH
 
 - P1.1 Engine thuần và format: parse `workflow.md` và `steps/*.md` (frontmatter, `## Next` với `when`, `## Output` schema), kiểm bundle (lỗi chặn/cảnh báo, chế độ strict), chuyển trạng thái (kích hoạt, join, hoàn tất bước, lỗi trước khi đổi trạng thái), `graph_hash`; test AC-40, AC-41, AC-42, AC-43, AC-47, AC-52 và thuộc tính AC-48.
 - P1.2 Bền và khôi phục: session event chỉ-thêm cho run/binding, projection dựng lại trạng thái ở mọi điểm cắt, resume, hủy, một run mỗi phiên, lỗi listener được chứa và đếm (AC-44, AC-45, AC-51, AC-53), cổng người dùng kể cả trả lời sớm (AC-46), `invalid_user_quote`, `premature_human_output`.
@@ -50,7 +65,7 @@ Tiêu chí xong P0: không còn câu hỏi thiết kế chặn P1–P2.5; các s
 
 Tiêu chí xong P1: AC-40..AC-53 trừ AC-50 (distill) và trừ các AC gắn phòng/LLM proxy (không có) đều có test xanh; snapshot phiên cập nhật; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `build` xanh.
 
-## 5. P2 — Advisor (6–7 tuần)
+## 5. P2 — Advisor (6–7 tuần) — ĐÃ TRIỂN KHAI PHẦN MÃ/TÀI LIỆU/KIỂM THỬ (CÒN SNAPSHOT M1–M4)
 
 - P2.1 Miền thuần: phân giải chính sách hiệu lực (toàn cục → profile model → checkpoint), đếm bước làm việc (nhóm công cụ đọc và nhóm không-bằng-chứng), quyết định nhắc (`coding_result`, `first`, `reconsult`, thảo luận), admit `legacy`/`evidence` (D18), sổ ghi (parse, merge, đóng mục bằng bằng chứng, `done_when`), phân loại hành động 5 lớp và lệnh bọc, đánh giá review 5 điều kiện, cổng hoàn tất mục tiêu; test AC-10, AC-11, AC-12, AC-14, AC-24, AC-28, AC-29 và một phần AC-13.
 - P2.2 Trạng thái và bền: session event/projection cho trạng thái advisor (preset/mode/epoch, số lượt, sổ, ghi chú, stuck id, lịch sử hỏi–đáp, review, cổng, phê duyệt người dùng, scope đã kết luận, mốc lượt); reset theo transcript khi số tin giảm (AC-23); đọc không tác dụng phụ (AC-21); đồng thời (AC-06, AC-27); quy tắc restart D16 (phê duyệt mất sau restart, coverage giữ, review đọc ra chưa duyệt); AC-32 hai lần admit và in-flight scope.
