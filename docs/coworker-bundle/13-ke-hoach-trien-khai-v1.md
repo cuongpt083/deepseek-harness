@@ -13,7 +13,9 @@ Cập nhật theo commit gần nhất trên nhánh `dsh-cuongpt`; trạng thái 
 | P2 — Advisor | Hoàn thành | P2 | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Snapshot phiên M1–M4 nằm trong `snapshots/session/advisor-{nudge,gate,tool-note,refusal}`. |
 | P2.5 — Context/keep-warm v1 | Hoàn thành | P2.5 | Đã có `packages/llm/cache-keepwarm`, `packages/context/{context-wasted,tool-context-wasted}`, LLM cache-retention seam, bundle rows mặc định tắt, catalog, persistence record, snapshot `context-wasted-mark` và test AC-90..AC-95. |
 | P4 — Gia cố và bàn giao | Hoàn thành | M4 | Đã rà ma trận AC, bổ sung snapshot M1–M4, sửa nhận diện lỗi shell `[exit code: N]` cho AC-15/20, ghi tài liệu error text, thêm test config AC-03, cập nhật catalog/tài liệu và chạy đủ cổng kiểm. |
-| v1.1 — Optimizer đầy đủ | Chưa bắt đầu | — | Sau P2.5/P4. |
+| v1.1 — Optimizer đầy đủ | Hoàn thành | M5 | Đã có `packages/context/context-optimizer` (`ctx.contextOptimizer`), event `context/optimize` + message projection + host projection, freeze theo prompt section, nối `wasted_ids`, bundle row mặc định tắt, persistence record, snapshot `context-optimizer-freeze`, test AC-96 và tài liệu `15-thiet-ke-optimizer-v1.1.md`. |
+
+Ghi chú kiểm chứng P5: `vitest` cho `packages/context/context-optimizer`, `packages/context/context-wasted`, `packages/session/session-format-catalog`, snapshot `context-optimizer-freeze`; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `test:docs`, `verify-export-jsdoc`, `verify-no-unknown-casts`, `build:artifacts` rồi `build:check` đều xanh.
 
 Ghi chú kiểm chứng P2: `vitest` cho `packages/advisor`, `packages/workflow/tool-graph-workflow`, `packages/session/session-format-catalog` (79 test), `typecheck`, `lint`, `duplication`, `hygiene` (34/34), `doc-sync` (43/44 sau đó sửa nốt JSDoc và kiểm riêng xanh), `build:artifacts` và `build:check` đều xanh.
 

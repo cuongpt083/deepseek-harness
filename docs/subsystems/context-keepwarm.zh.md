@@ -14,7 +14,7 @@ Context 保温能力包含两个协作组件。[dsh-cache-keepwarm](../../packag
 
 `context/wasted` 记录被标记的工具结果序号 id、可选原因与时间戳。仅宿主 `wastedContext` 投影合并并去重这些 id 至 `maxIds`，并跟踪已丢弃的表面序号 id。`context/wasted-drop` 记录一次冷缓存决策：`{ decisionId, droppedSeq, reason: 'cache-cold', marker }`。其 `@messageProjection` 在请求派生期间从 assistant 消息移除匹配 tool-call 块并清空配对工具结果，同时保留持久事件与消息身份；当前回合受保护。
 
-无保温策略适用时冷度来自 `cold_after_seconds`，否则来自有效保温路由 TTL 与最近真实请求时间。决策在下一步 agent 之前评估，绝不在纯投影中评估，因此已记录决策使请求派生可逐字节复现。
+无保温策略适用时冷度来自 `cold_after_seconds`，否则来自有效保温路由 TTL 与最近真实请求时间。决策在下一步 agent 之前评估，绝不在纯投影中评估，因此已记录决策使请求派生可逐字节复现。 v1.1 [上下文优化器](context-optimizer.zh.md) 为已标记配对复用这一 `wastedContext` 投影和 `context/wasted-drop` 决策，同时新增冷缓存裁剪、垃圾清理、确定性重写与系统提示词冻结。
 
 ## LLM 缓存保留期表面
 
@@ -100,9 +100,10 @@ async mark( session: Session, request: ContextWastedMarkRequest, ): Promise<Cont
 /**
  * Evaluate and log one cold-cache pair-drop decision for a Session when due.
  * @param session - Session whose marked pairs and current turn are inspected.
+ * @param options - optional caller-supplied coldness decision.
  * @returns the appended drop payload, or undefined when no decision was made.
  */
-async dropForSession(session: Session): Promise<ContextWastedDropData | undefined>
+async dropForSession( session: Session, options: ContextWastedDropOptions = {}, ): Promise<ContextWastedDropData | undefined>
 ```
 
 Types: [Session](session.zh.md)

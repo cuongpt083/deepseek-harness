@@ -9,8 +9,8 @@
   en: 1387c4505dde2faf
   zh: 48570fa1c13d6910
 /session-persistence-event-catalog/persistence-type-fingerprints:
-  en: d2c14d2ec15e60b9
-  zh: 71ac258a1a43b0eb
+  en: 23e5c12cba3bb4c1
+  zh: 6f91db27af336a51
 /session-persistence-event-catalog/event-envelope:
   en: dca22aee6198fb9f
   zh: af68e3e4c44ee5c7
@@ -138,8 +138,11 @@
   en: fa89cde9fa3bd44d
   zh: f38592fe5faf63bc
 /session-persistence-event-catalog/events/context:
-  en: 0c12b76a5843b802
-  zh: 0c12b76a5843b802
+  en: 8a2b30d0edf7226b
+  zh: 8a2b30d0edf7226b
+/session-persistence-event-catalog/events/context/context-optimize-log-only:
+  en: e0779cafb6843889
+  zh: 810fec32b5c02efc
 /session-persistence-event-catalog/events/context/context-wasted-log-only:
   en: 96715feed57afa58
   zh: 9440591f277e4d3e
@@ -654,8 +657,11 @@
   en: dd92732acbe2ec3a
   zh: dd92732acbe2ec3a
 /session-persistence-event-catalog/resolved-persistence-types/completed:
-  en: 2d47e3f6484ffe69
-  zh: 2d47e3f6484ffe69
+  en: 83958af4baac1aad
+  zh: 83958af4baac1aad
+/session-persistence-event-catalog/resolved-persistence-types/context-optimize:
+  en: e9f719de3cae050e
+  zh: e9f719de3cae050e
 /session-persistence-event-catalog/resolved-persistence-types/context-wasted:
   en: 501af49918782e84
   zh: 501af49918782e84
@@ -1545,8 +1551,11 @@
   en: f76c918fe3b8f93b
   zh: 724de4a3a6b92373
 /session-persistence-event-catalog/resolved-persistence-types/contentblock~2:
-  en: 9207aa0489ccf8db
-  zh: 850dd92da6769998
+  en: dcd32d8d69fb2648
+  zh: d6dfe5b51bd8bc00
+/session-persistence-event-catalog/resolved-persistence-types/contextoptimizedata:
+  en: f83a50b2809e5ff1
+  zh: b58c1c7a610da3b3
 /session-persistence-event-catalog/resolved-persistence-types/contextsnapshotsection:
   en: b331a517bccdf85f
   zh: a75d4d646b80f52c
@@ -1779,8 +1788,17 @@
   en: a9b72a31dac47a3d
   zh: 735d5dcfd6388f5c
 /session-persistence-event-catalog/resolved-persistence-types/oneshotsubagentdescriptordata:
-  en: 078411ca56aa70cb
-  zh: 490bacfbf93e699f
+  en: 2482326703b09778
+  zh: d0c0ab5cc51122ad
+/session-persistence-event-catalog/resolved-persistence-types/optimizerpolicysnapshot:
+  en: a18306c9df6ac515
+  zh: 130e653fe3c11bf1
+/session-persistence-event-catalog/resolved-persistence-types/optimizerrestoreentry:
+  en: f137ab17498d906d
+  zh: c2da4fb331060b80
+/session-persistence-event-catalog/resolved-persistence-types/optimizerrestoreentry~2:
+  en: d8e2c1de4cd780a0
+  zh: 6d84f4051e6dd56e
 /session-persistence-event-catalog/resolved-persistence-types/optionalsessionseq:
   en: 2ed7c7a05f93423a
   zh: 983d898de4d49b3f
@@ -2859,8 +2877,11 @@
   en: 184ea1eef46cb0cc
   zh: ad2a7b77040a0448
 /session-persistence-event-catalog/resolved-persistence-types/type-compaction-summary:
-  en: dfd144707f337c47
-  zh: d0b7f3b81b09d03b
+  en: d90289f2603908d7
+  zh: cb512c8abb713690
+/session-persistence-event-catalog/resolved-persistence-types/type-context-optimize:
+  en: a54e836d957d11a6
+  zh: d5662c9a774cef35
 /session-persistence-event-catalog/resolved-persistence-types/type-context-wasted:
   en: 65566ec66b2e50f0
   zh: dea871aab233e64a

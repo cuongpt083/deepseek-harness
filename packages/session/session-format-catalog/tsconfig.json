@@ -46,6 +46,9 @@
     },
     {
       "path": "../../context/context-wasted"
+    },
+    {
+      "path": "../../context/context-optimizer"
     }
   ]
 }

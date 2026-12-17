@@ -196,6 +196,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@deepseek-ai/dsh-agent-instructions` | yes | Workspace context loader for AGENTS.md/CLAUDE.md instruction files |
+| `@deepseek-ai/dsh-context-optimizer` | yes | Cache-aware context optimizer: cold-cache history trim, junk prune, deterministic rewrites, wasted-id handoff, and warm-cache system-prompt freeze |
 | `@deepseek-ai/dsh-context-wasted` | yes | Wasted-context marking service: log-only wasted ids, cold-cache pair drop decisions, host projection, and message projection |
 | `@deepseek-ai/dsh-file-reference-local` | yes | Local-filesystem ctx.fileReferences provider with bounded fuzzy indexes |
 | `@deepseek-ai/dsh-harness-dev-context` | no | Model context naming the DeepSeek Harness checkout and Web GUI URL without letting either change the system prompt |

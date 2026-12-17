@@ -20,7 +20,7 @@ Status: proposed
 
 ### v1 边界
 
-D4 把完整优化器推迟到 v1.1。v1 中本包只实现单一冷缓存调用/结果配对丢弃规则、标记工具和投影。未来优化器复用同一 `wasted_ids` 投影和同一已记录决策模式来实现历史裁剪、垃圾清理、确定性重写与系统提示冻结。裁剪行为仍归 `dsh-compaction-tool-result-pruner` 与 `dsh-compaction-basic`；不新增第二套裁剪器或指标存储。
+本包保留单一冷缓存调用/结果配对丢弃规则、标记工具和投影。v1.1 [上下文优化器](2026-12-17-context-optimizer-projection.zh.md) 复用同一 `wasted_ids` 投影和已记录决策模式来实现历史裁剪、垃圾清理、确定性重写与系统提示冻结。裁剪行为仍归 `dsh-compaction-tool-result-pruner` 与 `dsh-compaction-basic`；不新增第二套裁剪器或指标存储。
 
 ### 读取与生命周期
 

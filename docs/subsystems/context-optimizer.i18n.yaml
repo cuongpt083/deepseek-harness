@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for context-optimizer.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/context-optimizer.md
+/context-optimizer:
+  en: 25691e5cc04ff3b3
+  zh: d888cb383a40bf2d
+/context-optimizer/event-and-projection:
+  en: 917ea273ba24b8bc
+  zh: b8c1279db539032a
+/context-optimizer/coldness-wasted-ids-and-compaction:
+  en: 1799877c8ac04260
+  zh: 7cd664180290f3bc
+/context-optimizer/system-prompt-freeze:
+  en: 50f6fb70d8106a98
+  zh: 863b59f57b6972a5

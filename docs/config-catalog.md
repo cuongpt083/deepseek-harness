@@ -1282,6 +1282,57 @@ export interface ToolResultPruneConfig {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-compaction-tool-result-pruner -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-context-optimizer -->
+<a id="deepseek-aidsh-context-optimizer"></a>
+
+## `@deepseek-ai/dsh-context-optimizer`
+
+- `inject`: `sessions` · `sessionProjections` · `systemPrompt` · `tokenMeter`
+- `source`: [`packages/context/context-optimizer/src/config.ts`](../packages/context/context-optimizer/src/config.ts)
+
+```ts config-catalog
+/** Public context-optimizer plugin configuration. */
+export interface Config {
+  /** Whether the optimizer runs before model steps (default false). */
+  enabled?: boolean
+  /** Whether cold-cache junk prune and deterministic rewrite are active (default false). */
+  optimize?: boolean
+  /** History-trimming controls. */
+  trim?: TrimConfig
+  /** Tool-result pruning coordination controls. */
+  pruning?: PruningConfig
+  /** Whether system-prompt drift is held while the prompt cache is warm (default false). */
+  freeze_system_prompt?: boolean
+  /** Maximum time a drifted system prompt is held while warm, in minutes (1-1440, default 60). */
+  freeze_max_hold_minutes?: number
+  /** Cold-cache idle window override in seconds (30-86400), or null to use keep-warm route TTL then the 300s short-cache default. */
+  cache_ttl_seconds?: number | null
+}
+
+/** History-trimming controls. */
+export interface TrimConfig {
+  /** Whether cold-cache history trimming is active (default false). */
+  enabled?: boolean
+  /** Maximum retained user turns used to derive block-aligned cuts (1-10000, default 20). */
+  max_turns?: number
+}
+
+/** Tool-result pruning coordination controls. */
+export interface PruningConfig {
+  /** Whether compaction owns large tool-result pruning and the optimizer skips its own elision (default false). */
+  enabled?: boolean
+  /** Minimum retained assistant messages when history trimming moves its cut (0-100, default 3). */
+  keep_last_assistants?: number
+  /** Soft pressure ratio reported by token-meter status (0-1, default 0.3). */
+  soft_trim_ratio?: number
+  /** Hard pressure ratio reported by token-meter status (0-1, default 0.5). */
+  hard_clear_ratio?: number
+  /** Minimum text length before the optimizer elides an oversized tool result (default 50000). */
+  min_prunable_tool_chars?: number
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-context-optimizer -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-context-wasted -->
 <a id="deepseek-aidsh-context-wasted"></a>
 

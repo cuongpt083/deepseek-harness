@@ -91,7 +91,7 @@ The first drop for a cold prefix intentionally invalidates provider prompt-cache
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Only cold-cache pair drops ship in v1** — history trimming, junk pruning, deterministic rewrite, and system-prompt freezing belong to the deferred v1.1 optimizer.
+- **Only cold-cache pair drops live here** — history trimming, junk pruning, deterministic rewrite, and system-prompt freezing live in [context-optimizer](../context-optimizer/README.md), which reuses this package's projection and drop decision.
 - **Marked ids are sequence numbers** — explicit ids name current surface tool results or tool calls; unknown ids are ignored.
 - **Current-turn pairs are protected** — a pair from the active turn stays in requests even when marked and the cache is cold.
 - **No Web UI or separate store** — state lives only in the Session log and host projection.

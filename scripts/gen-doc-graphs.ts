@@ -1189,6 +1189,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Records wasted tool call/result marks, projects capped wasted ids, and appends cold-cache pair-drop decisions applied by a message projection.',
   },
   {
+    key: 'contextOptimizer',
+    pkg: 'context-optimizer',
+    title: 'Context optimizer service',
+    mode: 'service',
+    note: 'Trims history, prunes junk, applies deterministic rewrites, hands off wasted-context drops, and freezes drifted system prompts only on cold caches.',
+  },
+  {
     key: 'workflowEngine',
     pkg: 'workflow',
     title: 'Workflow script engine',

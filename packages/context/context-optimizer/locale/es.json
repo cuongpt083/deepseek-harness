@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Optimizador de contexto",
+    "description": "Recorta, limpia, reescribe y congela prefijos de contexto solo cuando la caché de indicaciones está fría, manteniendo los prefijos calientes idénticos byte a byte."
+  }
+}

@@ -20,7 +20,7 @@ Coldness comes from the configured `cold_after_seconds` (default 300, range 30â€
 
 ### v1 boundary
 
-D4 defers the full optimizer to v1.1. In v1 this package implements only the single cold-cache call/result pair drop rule, the mark tool, and the projections. The future optimizer reuses the same `wasted_ids` projection and the same logged-decision pattern for history trim, junk prune, deterministic rewrite, and system-prompt freezing. Pruner behavior remains with `dsh-compaction-tool-result-pruner` and `dsh-compaction-basic`; no second pruner or metrics store is added.
+This package keeps the single cold-cache call/result pair drop rule, the mark tool, and the projections. The v1.1 [context optimizer](2026-12-17-context-optimizer-projection.md) reuses the same `wasted_ids` projection and logged-decision pattern for history trim, junk prune, deterministic rewrite, and system-prompt freezing. Pruner behavior remains with `dsh-compaction-tool-result-pruner` and `dsh-compaction-basic`; no second pruner or metrics store is added.
 
 ### Reads and lifecycle
 

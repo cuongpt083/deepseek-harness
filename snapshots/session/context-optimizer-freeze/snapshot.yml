@@ -1,0 +1,11 @@
+version: 1
+scenario: context-optimizer-freeze
+profile: headless
+composition: context-optimizer-freeze
+recording: authored
+header:
+  class: context-optimizer-freeze
+  pin: true
+  toolSchemasSource: text-turn
+replay:
+  override: true

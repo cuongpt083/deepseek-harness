@@ -36,6 +36,7 @@ The context group provides plugins that add model-visible context to each reques
 | [`working-directory-context/`](working-directory-context/README.md) | Validate the Session's directory and provide it as runtime context by default | — |
 | [`context-wasted/`](context-wasted/README.md) | Marks absorbed tool call/result pairs as wasted and drops them when the prompt cache is cold | `ctx.contextWaste` |
 | [`tool-context-wasted/`](tool-context-wasted/README.md) | Gives the model the `mark_context_wasted` tool when wasted-context marking is enabled | registers on `ctx.tools` |
+| [`context-optimizer/`](context-optimizer/README.md) | Cold-cache history trim, junk prune, deterministic rewrite, wasted-id handoff, and warm-cache system-prompt freeze | `ctx.contextOptimizer` |
 
 -----
 

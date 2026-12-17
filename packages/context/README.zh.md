@@ -36,6 +36,7 @@ context 组提供不定义任何工具、为每次请求添加模型可见上下
 | [`working-directory-context/`](working-directory-context/README.zh.md) | 验证会话的工作目录，默认将其作为运行时上下文提供 | — |
 | [`context-wasted/`](context-wasted/README.zh.md) | 将已吸收的工具调用/结果配对标记为浪费，并在提示缓存变冷时丢弃 | `ctx.contextWaste` |
 | [`tool-context-wasted/`](tool-context-wasted/README.zh.md) | 在浪费上下文标记启用时向模型提供 `mark_context_wasted` 工具 | 注册到 `ctx.tools` |
+| [`context-optimizer/`](context-optimizer/README.zh.md) | 冷缓存历史裁剪、垃圾清理、确定性重写、浪费 id 交接与暖缓存系统提示词冻结 | `ctx.contextOptimizer` |
 
 -----
 

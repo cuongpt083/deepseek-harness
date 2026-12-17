@@ -58,6 +58,12 @@ export interface ContextWastedMarkResult {
   readonly reason?: string
 }
 
+/** Optional caller-supplied coldness decision for one pair-drop evaluation. */
+export interface ContextWastedDropOptions {
+  /** Override the service's own cold-cache evaluation with the caller's decision. */
+  readonly cold?: boolean
+}
+
 function isToolResultAt(session: Session, events: readonly SessionEvent[], seq: SessionSeq): SessionEvent | undefined {
   const event = events[seq]
   if (event?.type !== 'tool/result') return undefined
@@ -219,15 +225,20 @@ export class ContextWastedService extends Service {
   /**
    * Evaluate and log one cold-cache pair-drop decision for a Session when due.
    * @param session - Session whose marked pairs and current turn are inspected.
+   * @param options - optional caller-supplied coldness decision.
    * @returns the appended drop payload, or undefined when no decision was made.
    */
-  async dropForSession(session: Session): Promise<ContextWastedDropData | undefined> {
+  async dropForSession(
+    session: Session,
+    options: ContextWastedDropOptions = {},
+  ): Promise<ContextWastedDropData | undefined> {
     if (!this.config.enabled || !this.config.drop_pair) return undefined
     const state = this.projection.stateOf(session)
     if (state.ids.length === 0) return undefined
     const events = await session.readEvents()
     const now = Date.now()
-    if (!await this.isCacheCold(session, events, now)) return undefined
+    const cold = options.cold ?? await this.isCacheCold(session, events, now)
+    if (!cold) return undefined
     const nodes = session.surface.nodes
     const surface = new Set(nodes)
     const dropped = new Set<number>(state.dropped)
@@ -252,10 +263,18 @@ export class ContextWastedService extends Service {
       const resultEvent = events[resultSeq]
       if (resultEvent?.type !== 'tool/result' || !surface.has(resultSeq)) continue
       if (currentTurnStart !== undefined && resultSeq >= currentTurnStart) continue
+      const derivedResult = session.deriveEventMessage(resultEvent)
+      if (derivedResult === null || derivedResult.content.length === 0) continue
       const assistantSeq = assistantByCallId.get(resultEvent.data.message.toolCallId)
       if (assistantSeq === undefined || assistantSeq >= resultSeq) continue
       if (currentTurnStart !== undefined && assistantSeq >= currentTurnStart) continue
       if (!surface.has(assistantSeq)) continue
+      const assistantEvent = events[assistantSeq]
+      if (assistantEvent?.type !== 'assistant/message') continue
+      const derivedAssistant = session.deriveEventMessage(assistantEvent)
+      if (derivedAssistant === null || derivedAssistant.role !== 'assistant') continue
+      const callId = resultEvent.data.message.toolCallId
+      if (!derivedAssistant.content.some(block => block.type === 'tool-call' && block.id === callId)) continue
       dropSeqs.add(assistantSeq)
       dropSeqs.add(resultSeq)
     }

@@ -440,6 +440,11 @@ export function normalizeSessionLog(
       const data = record.data as Record<string, unknown>
       if (typeof data['at'] === 'string') data['at'] = '1970-01-01T00:00:00.000Z'
     }
+    if (record.type === 'context/optimize' && record.data !== null && typeof record.data === 'object') {
+      const data = record.data as Record<string, unknown>
+      if (typeof data['decisionId'] === 'string') data['decisionId'] = '{{decisionId}}'
+      if (typeof data['marker'] === 'string') data['marker'] = '{{marker}}'
+    }
     if (record.type === 'goal/change' && record.data !== null && typeof record.data === 'object') {
       const data = record.data as Record<string, unknown>
       if ('createdAt' in data) data.createdAt = 0

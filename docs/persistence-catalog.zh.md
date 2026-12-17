@@ -55,6 +55,7 @@
 | `event:compaction/prune` | event | `7f7fd5a6b0064f597534b29ff62ef26e786dffccf5e14f654a7d4fcea2c35f04` | [`{ type: "compaction/prune" }`](#persistence-type-sha256-7f7fd5a6b0064f597534b29ff62ef26e786dffccf5e14f654a7d4fcea2c35f04) |
 | `event:compaction/start` | event | `db874d463b0fdec77e9da1c4568f37cb70bd6596781eb93800db44fb8a116965` | [`{ type: "compaction/start" }`](#persistence-type-sha256-db874d463b0fdec77e9da1c4568f37cb70bd6596781eb93800db44fb8a116965) |
 | `event:compaction/summary` | event | `e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602` | [`{ type: "compaction/summary" }`](#persistence-type-sha256-e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602) |
+| `event:context/optimize` | event | `7cbb0acfa6fd5792724cb41da4f4c26116c17ae887c00c99d04b20b07a89b783` | [`{ type: "context/optimize" }`](#persistence-type-sha256-7cbb0acfa6fd5792724cb41da4f4c26116c17ae887c00c99d04b20b07a89b783) |
 | `event:context/wasted` | event | `2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a` | [`{ type: "context/wasted" }`](#persistence-type-sha256-2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a) |
 | `event:context/wasted-drop` | event | `e63d708fabd07e60fae16b45773e809f3bc46473c5bef76bb8d7103b950e2d15` | [`{ type: "context/wasted-drop" }`](#persistence-type-sha256-e63d708fabd07e60fae16b45773e809f3bc46473c5bef76bb8d7103b950e2d15) |
 | `event:deliverables/presented` | event | `13d3d180f977bf78081d487ffa0ecb75857349bcab29a5a3fb48189fca2a6176` | [`{ type: "deliverables/presented" }`](#persistence-type-sha256-13d3d180f977bf78081d487ffa0ecb75857349bcab29a5a3fb48189fca2a6176) |
@@ -769,6 +770,22 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 来源：[`packages/compaction/compaction/src/types.ts`](../packages/compaction/compaction/src/types.ts)
 
 ### `context/*`
+
+<a id="contextoptimize--log-only"></a>
+
+#### `context/optimize` — log-only
+
+```ts persistence-catalog
+/**
+ * Records a complete cold-cache optimizer decision: active drops, deterministic rewrites,
+ * restores of superseded optimizer changes, latched policy, and trim anchor.
+ * @param data - decision id, marker, policy, anchor, active targets, and restores.
+ * @messageProjection
+ */
+'context/optimize': ContextOptimizeData
+```
+
+来源：[`packages/context/context-optimizer/src/types.ts`](../packages/context/context-optimizer/src/types.ts)
 
 <a id="contextwasted--log-only"></a>
 
@@ -2484,6 +2501,14 @@ SHA-256: `d9196086e41e4dd5c2ce87f5c25529c8112a1731d258cf0728747d41a9ee3241`
 SHA-256: `1ebc6f9ff3aa9e3a38f8695f49bacdab1f8b7a3832741853ca46f40af56ccd01`
 
 `"completed"`
+
+<a id="persistence-type-sha256-5088b515dba9098bf4d3915adcea95fff1c395aad3f13ade968e9503ce206abc"></a>
+
+### `"context/optimize"`
+
+SHA-256: `5088b515dba9098bf4d3915adcea95fff1c395aad3f13ade968e9503ce206abc`
+
+`"context/optimize"`
 
 <a id="persistence-type-sha256-8440ebeda93fd15dc3db4ee209c12160a35378f38f728f305584f016aa76c773"></a>
 
@@ -5278,6 +5303,29 @@ SHA-256: `b52f215a6cd691058a3413c12f161fa3b563a2f4895adb3df6f744ec4b0a6ef1`
 
 [`ContentBlock`](#persistence-type-sha256-8064c03c87c357fd1575cb9395ce86e6dcbe2d275bf7717864a02cddf01827d5) 的数组。
 
+<a id="persistence-type-sha256-ee7a1bcdbd41a6373d4e796dbfbcefd694e1ba7f2993c883263c9321f14f71eb"></a>
+
+<a id="persistence-type-contextoptimizedata"></a>
+
+<a id="persistence-type-packagescontextcontext-optimizersrctypestscontextoptimizedata"></a>
+
+### `ContextOptimizeData`
+
+SHA-256: `ee7a1bcdbd41a6373d4e796dbfbcefd694e1ba7f2993c883263c9321f14f71eb`
+
+来源：[`packages/context/context-optimizer/src/types.ts`](../packages/context/context-optimizer/src/types.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `decisionId` | 必需 | `string` |
+| `droppedSeq` | 必需 | [`number[]`](#persistence-type-sha256-5d03ba38734809bcbd2a55221bd938b3b3fc34b49bb686c6113e9e4931e3aa78) |
+| `marker` | 必需 | `string` |
+| `policy` | 必需 | [`OptimizerPolicySnapshot`](#persistence-type-sha256-612381193b96c5407ed7d2676c6b55ac03ac6f5b3f85d1a4e0ba7846532f5090) |
+| `reason` | 必需 | `"cache-cold"` |
+| `restored` | 必需 | [`OptimizerRestoreEntry[]`](#persistence-type-sha256-8e9ea8fb9a2fbb896e2967e20c83754d562881743cb6bff5961803d8c324d12e) |
+| `rewritten` | 必需 | [`OptimizerRestoreEntry[]`](#persistence-type-sha256-8e9ea8fb9a2fbb896e2967e20c83754d562881743cb6bff5961803d8c324d12e) |
+| `trimAnchorSeq` | 必需 | [`OptionalSessionSeq`](#persistence-type-sha256-3bd652ebfa8726b3ce3937a4f1bd2759e02f86b3a08a20f9e41a8513656fbc5f) |
+
 <a id="persistence-type-sha256-86e1e384495ee09ac2d60c9db3610f1f1fddac2d248f6f1d6000e78054680219"></a>
 
 <a id="persistence-type-contextsnapshotsection"></a>
@@ -6896,6 +6944,52 @@ SHA-256: `5f758f3de5f00c18968a7c6d347083aac5c9ae13f6a79c78f6611b23c4973564`
 | `mode` | 必需 | `"one-shot"` |
 | `provider` | 必需 | `string` |
 | `version` | 必需 | `number` |
+
+<a id="persistence-type-sha256-612381193b96c5407ed7d2676c6b55ac03ac6f5b3f85d1a4e0ba7846532f5090"></a>
+
+<a id="persistence-type-optimizerpolicysnapshot"></a>
+
+<a id="persistence-type-packagescontextcontext-optimizersrctypestsoptimizerpolicysnapshot"></a>
+
+### `OptimizerPolicySnapshot`
+
+SHA-256: `612381193b96c5407ed7d2676c6b55ac03ac6f5b3f85d1a4e0ba7846532f5090`
+
+来源：[`packages/context/context-optimizer/src/types.ts`](../packages/context/context-optimizer/src/types.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `optimize` | 必需 | `boolean` |
+| `trim` | 必需 | `boolean` |
+
+<a id="persistence-type-sha256-03f599cd7f4e675bfe589661e843fb38fda16e9d8306edcb6d94b8fb9c11117c"></a>
+
+<a id="persistence-type-optimizerrestoreentry"></a>
+
+<a id="persistence-type-optimizerrewriteentry"></a>
+
+<a id="persistence-type-packagescontextcontext-optimizersrctypestsoptimizerrestoreentry"></a>
+
+<a id="persistence-type-packagescontextcontext-optimizersrctypestsoptimizerrewriteentry"></a>
+
+### `OptimizerRestoreEntry`
+
+SHA-256: `03f599cd7f4e675bfe589661e843fb38fda16e9d8306edcb6d94b8fb9c11117c`
+
+来源：[`packages/context/context-optimizer/src/types.ts`](../packages/context/context-optimizer/src/types.ts)
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `content` | 必需 | [`ContentBlock[]`](#persistence-type-sha256-b52f215a6cd691058a3413c12f161fa3b563a2f4895adb3df6f744ec4b0a6ef1) |
+| `seq` | 必需 | `number` |
+
+<a id="persistence-type-sha256-8e9ea8fb9a2fbb896e2967e20c83754d562881743cb6bff5961803d8c324d12e"></a>
+
+### `OptimizerRestoreEntry[]`
+
+SHA-256: `8e9ea8fb9a2fbb896e2967e20c83754d562881743cb6bff5961803d8c324d12e`
+
+[`OptimizerRestoreEntry`](#persistence-type-sha256-03f599cd7f4e675bfe589661e843fb38fda16e9d8306edcb6d94b8fb9c11117c) 的数组。
 
 <a id="persistence-type-sha256-3bd652ebfa8726b3ce3937a4f1bd2759e02f86b3a08a20f9e41a8513656fbc5f"></a>
 
@@ -11869,6 +11963,22 @@ SHA-256: `e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602`
 | `seq` | 必需 | `number` |
 | `time` | 必需 | `number` |
 | `type` | 必需 | `"compaction/summary"` |
+
+<a id="persistence-type-sha256-7cbb0acfa6fd5792724cb41da4f4c26116c17ae887c00c99d04b20b07a89b783"></a>
+
+<a id="persistence-type-eventcontextoptimize"></a>
+
+### `{ type: "context/optimize" }`
+
+SHA-256: `7cbb0acfa6fd5792724cb41da4f4c26116c17ae887c00c99d04b20b07a89b783`
+
+| 属性 | 存在性 | 类型 |
+|---|---|---|
+| `data` | 必需 | [`ContextOptimizeData`](#persistence-type-sha256-ee7a1bcdbd41a6373d4e796dbfbcefd694e1ba7f2993c883263c9321f14f71eb) |
+| `ignorable` | 可选 | `true` |
+| `seq` | 必需 | `number` |
+| `time` | 必需 | `number` |
+| `type` | 必需 | `"context/optimize"` |
 
 <a id="persistence-type-sha256-2931a6161ab8a84a51845cf57b9dcfdf51ece69cd607c690b87ac044558d212a"></a>
 

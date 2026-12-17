@@ -14,7 +14,7 @@ Every keep-warm request is an auxiliary `ctx.llm.stream` call with `purpose: 'ca
 
 `context/wasted` records marked tool-result sequence ids, an optional reason, and a timestamp. The host-only `wastedContext` projection merges and deduplicates those ids up to `maxIds` and tracks already-dropped surface sequence ids. `context/wasted-drop` records one cold-cache decision: `{ decisionId, droppedSeq, reason: 'cache-cold', marker }`. Its `@messageProjection` removes the matching tool-call blocks from assistant messages and empties paired tool results during request derivation while preserving durable events and message identities; the current turn is protected.
 
-Coldness comes from `cold_after_seconds` when no keep-warm policy applies, otherwise from the effective keep-warm route TTL and the latest real request time. The decision is evaluated before the next agent step, never inside a pure projection, so the logged decision makes request derivation byte-reproducible.
+Coldness comes from `cold_after_seconds` when no keep-warm policy applies, otherwise from the effective keep-warm route TTL and the latest real request time. The decision is evaluated before the next agent step, never inside a pure projection, so the logged decision makes request derivation byte-reproducible. The v1.1 [context optimizer](context-optimizer.md) reuses this `wastedContext` projection and `context/wasted-drop` decision for marked pairs while adding cold-cache trim, junk prune, deterministic rewrite, and system-prompt freeze.
 
 ## LLM cache-retention surface
 
@@ -100,9 +100,10 @@ async mark( session: Session, request: ContextWastedMarkRequest, ): Promise<Cont
 /**
  * Evaluate and log one cold-cache pair-drop decision for a Session when due.
  * @param session - Session whose marked pairs and current turn are inspected.
+ * @param options - optional caller-supplied coldness decision.
  * @returns the appended drop payload, or undefined when no decision was made.
  */
-async dropForSession(session: Session): Promise<ContextWastedDropData | undefined>
+async dropForSession( session: Session, options: ContextWastedDropOptions = {}, ): Promise<ContextWastedDropData | undefined>
 ```
 
 Types: [Session](session.md)

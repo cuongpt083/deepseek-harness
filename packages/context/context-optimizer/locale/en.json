@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Context optimizer",
+    "description": "Trims, prunes, rewrites, and freezes context prefixes only when the prompt cache is cold while keeping warmed prefixes byte-identical."
+  }
+}

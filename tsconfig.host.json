@@ -67,6 +67,7 @@
     { "path": "./packages/advisor/advisor-driver" },
     { "path": "./packages/llm/cache-keepwarm" },
     { "path": "./packages/context/context-wasted" },
+    { "path": "./packages/context/context-optimizer" },
     { "path": "./packages/context/tool-context-wasted" },
     { "path": "./packages/boot/remote-config" },
     { "path": "./packages/experimental/im-bundle" },

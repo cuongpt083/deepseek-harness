@@ -1134,6 +1134,30 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'contextOptimizer',
+    summary: 'Service owning cold-cache payload decisions, host and message projections, wasted-context drop handoff, and warm-cache system-prompt freezing.',
+    description: 'Service owning cold-cache payload decisions, host and message projections, wasted-context drop handoff, and warm-cache system-prompt freezing.',
+    methods: [
+      {
+        signature: 'readonly config: ResolvedContextOptimizerConfig',
+        description: 'Fully resolved configuration for this service instance.',
+        parameters: [],
+      },
+      {
+        signature: 'stateOf(session: Session): OptimizerProjectionState',
+        description: 'Read projected optimizer state without appending events.',
+        parameters: [{ name: 'session', description: 'Session whose optimizer events are folded.' }],
+        returns: 'latched policy, trim anchor, active targets, and decision count.',
+      },
+      {
+        signature: 'statusFor(session: Session): ContextOptimizerStatus',
+        description: 'Read optimizer status and current token-meter pressure without appending events.',
+        parameters: [{ name: 'session', description: 'Session to inspect.' }],
+        returns: 'latched/requested policy, active counts, pressure, and freeze counters.',
+      },
+    ],
+  },
+  {
     key: 'contextWaste',
     summary: 'Service owning wasted-context marking, the host projection, the message projection, and cold-cache pair-drop decisions.',
     description: 'Service owning wasted-context marking, the host projection, the message projection, and cold-cache pair-drop decisions.',
@@ -1156,9 +1180,9 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the marked ids and trimmed reason, or throws `context_wasted_empty`.',
       },
       {
-        signature: 'async dropForSession(session: Session): Promise<ContextWastedDropData | undefined>',
+        signature: 'async dropForSession( session: Session, options: ContextWastedDropOptions = {}, ): Promise<ContextWastedDropData | undefined>',
         description: 'Evaluate and log one cold-cache pair-drop decision for a Session when due.',
-        parameters: [{ name: 'session', description: 'Session whose marked pairs and current turn are inspected.' }],
+        parameters: [{ name: 'session', description: 'Session whose marked pairs and current turn are inspected.' }, { name: 'options', description: 'optional caller-supplied coldness decision.' }],
         returns: 'the appended drop payload, or undefined when no decision was made.',
       },
     ],
@@ -8823,12 +8847,28 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ContentBlockType = keyof ContentBlockMap;',
   },
   {
+    name: 'ContextOptimizerFreezeStatus',
+    declaration: 'export interface ContextOptimizerFreezeStatus {\n    readonly lastAction?: SystemFreezeAction;\n    readonly holds: number;\n    readonly adopts: number;\n}',
+  },
+  {
+    name: 'ContextOptimizerPressure',
+    declaration: 'export interface ContextOptimizerPressure {\n    readonly tokens: number;\n    readonly pressureTokens?: number;\n    readonly contextWindow?: number;\n    readonly ratio?: number;\n    readonly level: \'unknown\' | \'normal\' | \'soft\' | \'hard\';\n}',
+  },
+  {
+    name: 'ContextOptimizerStatus',
+    declaration: 'export interface ContextOptimizerStatus {\n    readonly enabled: boolean;\n    readonly optimize: {\n        readonly enabled: boolean;\n        readonly latched: boolean;\n        readonly pending: boolean;\n    };\n    readonly trim: {\n        readonly enabled: boolean;\n        readonly latched: boolean;\n        readonly pending: boolean;\n    };\n    readonly decisions: number;\n    readonly dropped: number;\n    readonly rewritten: number;\n    readonly pressure: ContextOptimizerPressure;\n    readonly freeze: ContextOptimizerFreezeStatus;\n}',
+  },
+  {
     name: 'ContextPressureProjection',
     declaration: 'export interface ContextPressureProjection {\n    pressureTokens?: number;\n    projectedTokens?: number;\n    contextWindow?: number;\n}',
   },
   {
     name: 'ContextWastedDropData',
     declaration: 'export interface ContextWastedDropData {\n    decisionId: string;\n    droppedSeq: SessionSeq[];\n    reason: \'cache-cold\';\n    marker: string;\n}',
+  },
+  {
+    name: 'ContextWastedDropOptions',
+    declaration: 'export interface ContextWastedDropOptions {\n    readonly cold?: boolean;\n}',
   },
   {
     name: 'ContextWastedMarkRequest',
@@ -11563,6 +11603,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type OneShotScheduleRecord = AfterScheduleRecord | AtScheduleRecord;',
   },
   {
+    name: 'OptimizerPolicySnapshot',
+    declaration: 'export interface OptimizerPolicySnapshot {\n    optimize: boolean;\n    trim: boolean;\n}',
+  },
+  {
+    name: 'OptimizerProjectionState',
+    declaration: 'export interface OptimizerProjectionState {\n    readonly latched: OptimizerPolicySnapshot;\n    readonly trimAnchorSeq: SessionSeq | null;\n    readonly droppedSeq: readonly SessionSeq[];\n    readonly rewrittenSeq: readonly SessionSeq[];\n    readonly decisions: number;\n}',
+  },
+  {
     name: 'OptionalSessionSeq',
     declaration: 'export type OptionalSessionSeq = SessionSeq | null;',
   },
@@ -12303,6 +12351,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResolvedConfig {\n    readonly thresholdChars: number;\n    readonly headChars: number;\n    readonly tailChars: number;\n}',
   },
   {
+    name: 'ResolvedContextOptimizerConfig',
+    declaration: 'export interface ResolvedContextOptimizerConfig {\n    readonly enabled: boolean;\n    readonly optimize: boolean;\n    readonly trim: ResolvedTrimConfig;\n    readonly pruning: ResolvedPruningConfig;\n    readonly freeze_system_prompt: boolean;\n    readonly freeze_max_hold_minutes: number;\n    readonly cache_ttl_seconds: number | null;\n}',
+  },
+  {
     name: 'ResolvedContextWastedConfig',
     declaration: 'export interface ResolvedContextWastedConfig {\n    readonly enabled: boolean;\n    readonly maxIds: number;\n    readonly cold_after_seconds: number;\n    readonly drop_pair: boolean;\n}',
   },
@@ -12319,6 +12371,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResolvedNormalRetryPolicy extends ResolvedRetryBackoff {\n    readonly mode: \'normal\';\n    readonly maxRetries: number;\n    readonly retryableCodes: readonly string[];\n}',
   },
   {
+    name: 'ResolvedPruningConfig',
+    declaration: 'export interface ResolvedPruningConfig {\n    readonly enabled: boolean;\n    readonly keep_last_assistants: number;\n    readonly soft_trim_ratio: number;\n    readonly hard_clear_ratio: number;\n    readonly min_prunable_tool_chars: number;\n}',
+  },
+  {
     name: 'ResolvedRetryBackoff',
     declaration: 'export interface ResolvedRetryBackoff {\n    readonly initialDelayMs: number;\n    readonly maxDelayMs: number;\n    readonly jitterRatio: number;\n}',
   },
@@ -12329,6 +12385,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ResolvedSubagentStartRequest',
     declaration: 'export interface ResolvedSubagentStartRequest extends SubagentStartRequest {\n    readonly cwd: string;\n}',
+  },
+  {
+    name: 'ResolvedTrimConfig',
+    declaration: 'export interface ResolvedTrimConfig {\n    readonly enabled: boolean;\n    readonly max_turns: number;\n}',
   },
   {
     name: 'RestartReason',
@@ -13977,6 +14037,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SynthesisUnavailableReason',
     declaration: 'export type SynthesisUnavailableReason = \'sign-in-required\';',
+  },
+  {
+    name: 'SystemFreezeAction',
+    declaration: 'export type SystemFreezeAction = \'none\' | \'adopt\' | \'hold\';',
   },
   {
     name: 'SystemMessage',

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-context-optimizer-projection.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-17-context-optimizer-projection.md
+/agent-note-context-optimizer-event-and-freeze-projection:
+  en: 85eaffde30eefa44
+  zh: 47500e30b0bb9936
+/agent-note-context-optimizer-event-and-freeze-projection/problem:
+  en: 0f630f96c64f7c36
+  zh: 09e68738f2f0e517
+/agent-note-context-optimizer-event-and-freeze-projection/proposal:
+  en: d38a96b030b6ec13
+  zh: 1603a6fa135bb795
+/agent-note-context-optimizer-event-and-freeze-projection/alternatives-considered:
+  en: 6b56491297a288ea
+  zh: 37f5593b88adb25e
+/agent-note-context-optimizer-event-and-freeze-projection/acceptance-criteria:
+  en: 27132efd192ac840
+  zh: 4c4088cc2e1f44aa
+/agent-note-context-optimizer-event-and-freeze-projection/risks:
+  en: 18d43dcab8cbd625
+  zh: cda2cbc2f32f11df

@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/context/context-optimizer/README.md
+/:
+  en: cd499dc682323473
+  zh: b84ffbace384ca6c
+/deepseek-ai-dsh-context-optimizer:
+  en: c41b2310d9b13730
+  zh: fa9fc962e1f4d35d
+/deepseek-ai-dsh-context-optimizer/summary:
+  en: 539c428ba9ba285c
+  zh: 28ac1e0b436b78f6
+/deepseek-ai-dsh-context-optimizer/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 725b47765ee8f30b
+/deepseek-ai-dsh-context-optimizer/use-this-package:
+  en: 72b0eecc07876ed8
+  zh: dc1e01747d50c9b3
+/deepseek-ai-dsh-context-optimizer/use-this-package/configuration-and-defaults:
+  en: c5c458d3fa344f31
+  zh: 55d004ac46413273
+/deepseek-ai-dsh-context-optimizer/use-this-package/operations-and-events:
+  en: 3ffc36a8d5ef8095
+  zh: 6fe3bc0ef383cd97
+/deepseek-ai-dsh-context-optimizer/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: c5500056b41ce570
+/deepseek-ai-dsh-context-optimizer/understand-the-implementation/design-concept:
+  en: 3723ee49a308e76b
+  zh: 7670888517f0f435
+/deepseek-ai-dsh-context-optimizer/understand-the-implementation/source-map:
+  en: 2afe61c3005f5efc
+  zh: 99ca40e81b2537a0
+/deepseek-ai-dsh-context-optimizer/further-exploration:
+  en: a2d29d2951056503
+  zh: e78a51895bc01c9c
+/deepseek-ai-dsh-context-optimizer/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-context-optimizer/model-experience/cold-cache-payload-optimization:
+  en: 48a72449e8e447a5
+  zh: dc298299239c4e8e
+/deepseek-ai-dsh-context-optimizer/model-experience/cold-cache-payload-optimization/what-the-model-sees:
+  en: ad75decab23312d1
+  zh: 377de397a78f79f8
+/deepseek-ai-dsh-context-optimizer/model-experience/cold-cache-payload-optimization/token-effect:
+  en: 5d6259581c6fe0a9
+  zh: 7024187da204b6c5
+/deepseek-ai-dsh-context-optimizer/model-experience/cold-cache-payload-optimization/kv-cache-effect:
+  en: b121da019ab0cad8
+  zh: d49c779e06062b13
+/deepseek-ai-dsh-context-optimizer/known-limitations-and-deferred-work:
+  en: ce1b42415140ceb2
+  zh: 86ed1f9af9eb4ad9
+/deepseek-ai-dsh-context-optimizer/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 3bb0c20c93f16f98

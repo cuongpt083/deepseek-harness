@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Otimizador de contexto",
+    "description": "Corta, limpa, reescreve e congela prefixos de contexto apenas quando o cache de prompt está frio, mantendo prefixos aquecidos idênticos byte a byte."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Optimiseur de contexte",
+    "description": "Tronque, purge, réécrit et fige les préfixes de contexte uniquement lorsque le cache d’invite est froid, tout en gardant les préfixes chauds identiques octet par octet."
+  }
+}

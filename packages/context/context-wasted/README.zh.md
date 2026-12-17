@@ -91,7 +91,7 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **v1 仅提供冷缓存配对丢弃**——历史裁剪、垃圾清理、确定性重写和系统提示词冻结属于延后的 v1.1 optimizer。
+- **本包只负责冷缓存配对丢弃**——历史裁剪、垃圾清理、确定性重写和系统提示词冻结位于 [context-optimizer](../context-optimizer/README.zh.md)，它复用本包的投影和丢弃决策。
 - **标记 id 是序号**——显式 id 命名当前表面的工具结果或工具调用；未知 id 被忽略。
 - **当前回合配对受保护**——即使已标记且缓存变冷，活动回合的配对仍保留在请求中。
 - **无 Web UI 或独立存储**——状态只存在于 Session 日志和宿主投影中。

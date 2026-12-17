@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Kontext-Optimierer",
+    "description": "Kürzt, bereinigt, schreibt und friert Kontextpräfixe nur bei kaltem Prompt-Cache ein und hält aufgewärmte Präfixe byte-identisch."
+  }
+}

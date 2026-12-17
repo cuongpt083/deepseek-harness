@@ -388,6 +388,7 @@ const subsystemGroups = [
     ['advisor.md', '顾问', 'Advisor'],
     ['workflow.md', '工作流', 'Workflows'],
     ['context-keepwarm.md', '上下文保温', 'Context keep-warm'],
+    ['context-optimizer.md', '上下文优化器', 'Context optimizer'],
     ['subagent.md', '子智能体', 'Subagents'],
   ]],
   ['策略与交互', 'Policy and interaction', [

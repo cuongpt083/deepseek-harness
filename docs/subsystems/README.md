@@ -63,6 +63,7 @@ One page per subsystem of the DeepSeek Harness: what it is, the data structures 
 | [advisor.md](advisor.md) | the advisor service: pacing, admission, ledger, evidence pack, consult events, restart-aware review state, and tool-result note projection |
 | [workflow.md](workflow.md) | the workflow seam: `WorkflowStartRequest`, `WorkflowMeta`, `WorkflowRun`/`Result`, the `workflow/*` event payloads, `WorkflowError` fatality |
 | [context-keepwarm.md](context-keepwarm.md) | prompt-cache keep-warm policy, capture, overrides, LLM cache-retention capability, and wasted-context pair-drop projection |
+| [context-optimizer.md](context-optimizer.md) | cache-aware optimizer: cold-cache trim, junk prune, deterministic rewrite, prompt-section freeze, session event and projection |
 | [jobs.md](jobs.md) | the background-job runtime: branded `JobId`s, the producer contract, consumer views, and `ctx.jobs` service behavior |
 | [permission-presets.md](permission-presets.md) | the permission-preset layer: `PresetSpec`/`PresetOption`, the derived `custom` state, the log-only `permission/preset` event |
 | [plan.md](plan.md) | plan mode: the log-only `plan/mode` state, pending-selection flush, `PlanModeConfig`, the `exit_plan_mode` review arc |
