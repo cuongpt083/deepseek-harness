@@ -12,21 +12,27 @@ Tài liệu này ghi các quyết định phạm vi và lộ trình cho bản d�
 | D4 | Optimizer của context/keep-warm hoãn sang **v1.1**; v1.1 thiết kế theo mô hình `dsh` (session event + message projection, `token-meter`, prompt section, capability của route), giữ nguyên các bất biến hành vi đã [V] của bản gốc |
 | D5 | Pruner dùng cơ chế hiện có của `dsh` (`compaction-tool-result-pruner`, `compaction-basic`, `token-meter`); không port pruner hai tầng tỷ lệ |
 | D6 | `compaction_override` ra khỏi v1; `reuse_live_call_context` ra khỏi v1 |
-| D7 | Keep-warm là một service dùng chung cho agent-session và LLM proxy (bản gốc có hai bản trùng: `nanobot/coworker/context/keepalive.py`, `nanobot/llm_proxy/context.py`) |
+| D7 | Keep-warm là một package/service dùng chung về mã cho agent-session và LLM proxy; theo D14 mỗi tiến trình có instance riêng, không chia sẻ trạng thái runtime qua tiến trình |
 | D8 | `mark_context_wasted` giữ trong v1, kèm luật bỏ cặp call/result khi cache nguội (một phần của optimizer, xem AC-94) |
 | D9 | Baseline đọc mã NGTutorBot theo HEAD `f3339c0b` |
 | D10 | Distill workflow hoãn sang v1.1 (đang [H], không có AC đủ chắc); run id duy nhất được chấp nhận |
 | D11 | Workflow đồ thị là seam anh em của `ctx.workflowEngine` (không đặt trong `ctx.workflowEngine`), tái dùng từ vựng `workflow/*` và `ctx.jobs` |
 | D12 | WebUI và lưu trạng thái đa tiến trình ra khỏi v1 |
+| D13 | P08: chu kỳ ngân sách dùng block đều **4 giờ** thay cho block 5 giờ (không còn khối cuối 4 giờ dị biệt); block căn theo múi giờ cấu hình |
+| D14 | P14: proxy chạy trong **tiến trình riêng** (profile `dsh` riêng, ví dụ `llm-proxy`), chỉ khởi chạy khi người dùng bật, không tự động bật khi khởi động `dsh`; không nằm trong profile web/headless/base |
+| D15 | P15: proxy xác thực API key theo cơ chế riêng theo P02 (băm HMAC-SHA-256 với pepper lưu trong credential record riêng của proxy, so sánh hằng thời gian); khoá API của proxy độc lập, không dùng chung khoá/token xác thực của `dsh` |
+| D16 | A02: **giữ hành vi gốc** — phê duyệt (cả review của advisor lẫn phê duyệt người dùng) gắn mã khởi động tiến trình; sau restart phải review/duyệt lại (review đã duyệt đọc ra là chưa duyệt với lý do `restart: a new review is required`, coverage vẫn giữ; phê duyệt người dùng từ tiến trình khác bị bỏ); ghi thành luật hành vi có test |
+| D17 | A12: **giữ mặc định gốc** `first_consult_gap=2`, `reconsult_gap=12`; cả hai là `Config` và có test ghi lại mặc định |
+| D18 | A13: **chọn (c)** — khi `max_uses=0` thì bỏ luôn giới hạn trần theo lượt ở chính sách `legacy` (không còn `turn_limit`); `max_uses>0` mới áp trần theo lượt `max_per_turn` (miền 1–20, mặc định 2) cùng phần bù `turn_refill_steps`; chính sách `evidence` vốn không có trần theo lượt |
 
-Các mục còn đề xuất, cần xác nhận trước giai đoạn tương ứng: P16 chọn (b) `purpose` phụ + nhật ký kiểm toán riêng; P15 chọn phương án 1 (route `auth: anonymous` + bộ xác minh khoá riêng); P14 profile `dsh` riêng chỉ có base + webserver + proxy; P08 sửa khối `5h` thành cửa sổ đều theo cấu hình; A02 phê duyệt sống qua khởi động lại bằng session event; A12/A13 giữ mặc định ngưỡng 2/12 và định nghĩa `max_uses=0`/`max_per_turn=0` độc lập (0 = không giới hạn cho đúng trần đó).
+Các mục còn đề xuất, cần xác nhận trước giai đoạn tương ứng: P16 chọn (b) `purpose` phụ + nhật ký kiểm toán riêng. Ba chi tiết nhỏ của D13–D15 ghi theo cách hiểu mặc định, chỉnh khi cần: tên khoá chu kỳ `4h` và múi giờ mặc định (P08); cách người dùng bật proxy (chạy tay `dsh --profile llm-proxy` hay có lệnh bật/tắt tiến trình con) (P14); vị trí lưu pepper và việc proxy dùng credential provider của host (P15).
 
 ## 2. Phạm vi v1
 
 | Năng lực | Nội dung v1 | AC |
 |---|---|---|
 | Workflow đồ thị | Engine máy trạng thái thuần, format bundle, driver (session event + projection), registry, tool | AC-40..AC-53 (trừ distill) |
-| Advisor | Chính sách nhịp, admit, sổ ghi, cổng hoàn tất, cổng cam kết, công cụ `advisor`, gói bằng chứng, nhận diện lặp lỗi, checkpoint | AC-10..AC-32, trừ mục bằng chứng "đề xuất ghi chờ duyệt" và `file_write_staged` |
+| Advisor | Chính sách nhịp, admit, sổ ghi, cổng hoàn tất, cổng cam kết, công cụ `advisor`, gói bằng chứng, nhận diện lặp lỗi, checkpoint | AC-10..AC-32, trừ mục bằng chứng "đề xuất ghi chờ duyệt" và `file_write_staged`; AC-18 theo D16 (restart phải duyệt lại), AC-28 theo D17 (mặc định 2/12), AC-29 theo D18 (`max_uses=0` bỏ luôn trần lượt) |
 | LLM proxy | Profile/listener riêng, khoá + throttle, router, ngân sách có giữ chỗ, usage, ánh xạ OpenAI/Anthropic, CLI khoá | AC-60..AC-73; P01–P17 |
 | Context/keep-warm | Theo §3: keep-warm service dùng chung, `mark_context_wasted`, nối cấu hình compaction/token-meter/`cacheRetention` | AC-90..AC-95 |
 
@@ -66,7 +72,7 @@ Hạn chế của bản gốc không mang sang: state `_states`/`_captures` ch�
 | P1 — Workflow đồ thị | Engine thuần và test thuộc tính, format/validate, session event + projection cho run/binding, driver gắn `agent/turn-stopping`/`inject`/`steer`, registry, tool | 3–4 tuần |
 | P2 — Advisor | Policy/admit/sổ (thuần, test trước), consult/prompt/evidence, cổng hoàn tất và cổng cam kết, stuck/checkpoint, công cụ và trạng thái | 6–7 tuần |
 | P2.5 — Context/keep-warm v1 | Keep-warm service dùng chung, `mark_context_wasted`, nối cấu hình compaction/token-meter/`cacheRetention`, test AC-90..AC-95 | 1,5–2,5 tuần |
-| P3 — LLM proxy | Khoá/throttle, storage/ngân sách có giữ chỗ, router/usage, adapter wire, server/profile, CLI; dùng keep-warm service dùng chung | 5–7 tuần |
+| P3 — LLM proxy | Khoá/throttle, storage/ngân sách có giữ chỗ (block 4 giờ), router/usage, adapter wire, tiến trình/profile riêng bật theo yêu cầu, CLI; dùng keep-warm package dùng chung (instance riêng trong tiến trình proxy) | 5–7 tuần |
 | P4 — Gia cố | Snapshot phiên, expected output TS/Python SDK, doc-sync, build/hygiene, rà AC [A]/[H] | 1–2 tuần |
 | v1.1 — Optimizer đầy đủ | Thiết kế projection/session event cho thay đổi payload khi nguội; block trim, junk prune, rewrite, system-prompt freeze theo prompt section | +3–4 tuần |
 
