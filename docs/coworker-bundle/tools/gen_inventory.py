@@ -12,8 +12,10 @@ import re
 import subprocess
 from pathlib import Path
 
-# Repo nguồn (NGTutorBot) chứa mã được quét; mặc định có thể đổi bằng biến môi trường.
-REPO = Path(os.environ.get("NGTUTORBOT_REPO", "/home/cuongpt/Workspaces/NGTutorBot"))
+# Repo nguồn (NGTutorBot) chứa mã được quét; đường dẫn lấy từ biến môi trường NGTUTORBOT_REPO.
+if "NGTUTORBOT_REPO" not in os.environ:
+    raise SystemExit("đặt NGTUTORBOT_REPO trỏ tới checkout NGTutorBot ở đúng SHA baseline")
+REPO = Path(os.environ["NGTUTORBOT_REPO"])
 PKG = REPO / "nanobot"
 ROOTS = ["coworker", "llm_proxy"]
 OUT = Path(__file__).resolve().parents[1] / "08-phu-luc-inventory.md"

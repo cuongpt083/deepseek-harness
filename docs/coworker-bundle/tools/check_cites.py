@@ -17,8 +17,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Repo nguồn (NGTutorBot) chứa SHA baseline; mặc định có thể đổi bằng biến môi trường.
-REPO = Path(os.environ.get("NGTUTORBOT_REPO", "/home/cuongpt/Workspaces/NGTutorBot"))
+# Repo nguồn (NGTutorBot) chứa SHA baseline; đường dẫn lấy từ biến môi trường NGTUTORBOT_REPO.
+if "NGTUTORBOT_REPO" not in os.environ:
+    raise SystemExit("đặt NGTUTORBOT_REPO trỏ tới checkout NGTutorBot ở đúng SHA baseline")
+REPO = Path(os.environ["NGTUTORBOT_REPO"])
 BUNDLE = Path(__file__).resolve().parents[1]
 SHA = "b8525312b2a2dc836698c86f0604c0c34c80ad29"
 CITE = re.compile(r"`((?:nanobot/)?(?:coworker|llm_proxy|webui|config|cli|agent)/[\w/]+\.py):(\d+)(?:[–-](\d+))?`")

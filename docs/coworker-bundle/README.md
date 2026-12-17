@@ -12,7 +12,7 @@ Bộ tài liệu mô tả hành vi ba khối đã có trong nanobot (repo NGTuto
 
 ## 2. Baseline bằng chứng
 
-- Repo: `/home/cuongpt/Workspaces/NGTutorBot`
+- Repo: checkout NGTutorBot (fork riêng, không công khai); các script trong `tools/` nhận đường dẫn qua biến môi trường `NGTUTORBOT_REPO`
 - HEAD khi khảo sát: `b8525312b2a2dc836698c86f0604c0c34c80ad29`
 - Mọi trích dẫn `file:line` chỉ đúng với SHA này.
 - Worktree lúc khảo sát: ` M .gitignore` (thay đổi của người dùng, không thuộc bộ tài liệu).
