@@ -20761,6 +20761,12 @@ importers:
       '@deepseek-ai/dsh-compaction-image-offload':
         specifier: workspace:*
         version: link:../../compaction/compaction-image-offload
+      '@deepseek-ai/dsh-context-optimizer':
+        specifier: workspace:*
+        version: link:../../context/context-optimizer
+      '@deepseek-ai/dsh-context-wasted':
+        specifier: workspace:*
+        version: link:../../context/context-wasted
       '@deepseek-ai/dsh-session-format':
         specifier: workspace:*
         version: link:../session-format
@@ -20783,12 +20789,6 @@ importers:
       '@deepseek-ai/dsh-agent-loop-testkit':
         specifier: workspace:*
         version: link:../../test-support/agent-loop-testkit
-      '@deepseek-ai/dsh-context-optimizer':
-        specifier: workspace:*
-        version: link:../../context/context-optimizer
-      '@deepseek-ai/dsh-context-wasted':
-        specifier: workspace:*
-        version: link:../../context/context-wasted
       '@deepseek-ai/dsh-session':
         specifier: workspace:*
         version: link:../../core/session
