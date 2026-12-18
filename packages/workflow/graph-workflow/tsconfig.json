@@ -70,6 +70,9 @@
     },
     {
       "path": "../workflow"
+    },
+    {
+      "path": "../../settings/settings"
     }
   ]
 }

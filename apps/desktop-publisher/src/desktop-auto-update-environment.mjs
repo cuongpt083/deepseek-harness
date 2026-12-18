@@ -33,22 +33,23 @@ const UPDATE_ENVIRONMENTS = {
   },
 }
 
-const UPDATE_TARGETS = new Set(['mac-arm64', 'mac-x64', 'win-x64'])
+const UPDATE_TARGETS = new Set(['mac-arm64', 'mac-x64', 'win-x64', 'linux-x64'])
 
 /**
  * Name the fixed installer object shared by uploading and cache refresh.
- * @param {'mac-arm64' | 'mac-x64' | 'win-x64'} target Supported Desktop target.
+ * @param {'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64'} target Supported Desktop target.
  * @returns {string} Fixed download filename.
  */
 export function desktopLatestInstallerFilename(target) {
   if (!UPDATE_TARGETS.has(target)) throw new Error(`desktop upload: unsupported target ${target}`)
+  if (target === 'linux-x64') return 'dsh-latest-linux-x64.AppImage'
   const windows = target === 'win-x64'
   return `dsh-latest-${windows ? 'windows' : 'macos'}-${target === 'mac-arm64' ? 'arm64' : 'x64'}.${windows ? 'exe' : 'dmg'}`
 }
 
 /**
  * Resolve the production website installer URL shared by approval, upload and purge.
- * @param {'mac-arm64' | 'mac-x64' | 'win-x64'} target Supported Desktop target.
+ * @param {'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64'} target Supported Desktop target.
  * @returns {string} Fixed production download URL.
  */
 export function desktopWebsiteInstallerUrl(target) {
@@ -201,7 +202,6 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
  */
 export function resolveDesktopUploadConfig(env, platform, arch) {
   const update = resolveDesktopAutoUpdateConfig(env, platform, arch)
-  if (update.target === 'linux-x64' && (update.channel !== 'nightly' || update.environment !== 'test')) throw /* plain-error: The packaging CLI reports invalid publication settings and exits. */ new Error(`desktop upload: unsupported target ${update.target} outside the test nightly feed`)
   const deployment = UPDATE_ENVIRONMENTS[update.environment]
   return {
     ...update,

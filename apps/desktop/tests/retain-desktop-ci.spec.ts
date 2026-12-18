@@ -186,7 +186,7 @@ it('rejects unsupported archive arguments without emitting upload paths', async 
   await expect(readFile(output)).rejects.toMatchObject({ code: 'ENOENT' })
 })
 
-it('retains and plans only the verified nightly AppImage for the selected clean commit', async () => {
+it('retains and plans the verified test nightly AppImage for the selected clean commit', async () => {
   const root = await mkdtemp(join(tmpdir(), 'linux-retain-'))
   roots.push(root)
   const target = 'linux-x64'
@@ -234,10 +234,6 @@ it('retains and plans only the verified nightly AppImage for the selected clean 
   const manifest = await verifyRetainedDesktopRelease(desktopReleasesRoot(env), '1', '1')
   expect(manifest.files.map(file => file.name)).toEqual([filename, 'nightly-linux.yml', 'linux-x64-release.json'])
   const inputs = { ...env, DESKTOP_PUBLISH_ROUTE: JSON.stringify(manifest.source), DESKTOP_PUBLISH_NIGHTLY: 'true' }
-  for (const mixed of [{ DESKTOP_UPLOAD_WEBSITE: 'true' }, { DESKTOP_PUBLISH_STABLE: 'true' }, { DESKTOP_PUBLISH_DEVELOP: 'true' }]) {
-    await expect(prepareDesktopPublication({ ...inputs, ...mixed })).rejects.toThrow('only the test nightly feed')
-    await expect(prepareDesktopPublication({ ...inputs, ...mixed }, undefined, { rollbackChannel: 'nightly' })).rejects.toThrow('only the test nightly feed')
-  }
   const rollout = await prepareDesktopRollout(directory, manifest, { DOWNLOAD_TEST_COS_BUCKET: 'test-123',
     DOWNLOAD_TEST_ORIGIN: origin, DOWNLOAD_TEST_RELEASE_ID: id }, 'nightly')
   expect(rollout.expected).not.toContain('stale.7z')

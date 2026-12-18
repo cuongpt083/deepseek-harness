@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -34,6 +35,7 @@ async function setup(enabled: boolean, config: { maxResultChars?: number } = {})
   injected: UserMessage[]
   steered: UserMessage[]
   root: string
+  toolFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-tool-graph-workflow-'))
   onTestFinished(async () => { await rm(root, { recursive: true, force: true }) })
@@ -62,7 +64,7 @@ async function setup(enabled: boolean, config: { maxResultChars?: number } = {})
     defaultStepTimeoutSeconds: 0,
     skillBundleSubdir: 'workflows',
   })
-  await ctx.plugin(toolGraphWorkflow, { toolName: 'workflow_run', maxResultChars: config.maxResultChars ?? 50_000 })
+  const toolFiber = await ctx.plugin(toolGraphWorkflow, { toolName: 'workflow_run', maxResultChars: config.maxResultChars ?? 50_000 })
   const session = await createUnpublishedSession(ctx, {
     id: brandString<SessionId>('tool-agent'),
     meta: { cwd: root },
@@ -85,7 +87,7 @@ async function setup(enabled: boolean, config: { maxResultChars?: number } = {})
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),
   }
-  return { ctx, agent, injected, steered, root }
+  return { ctx, agent, injected, steered, root, toolFiber }
 }
 
 function runTool(
@@ -222,5 +224,20 @@ describe('dsh-tool-graph-workflow', () => {
     const duplicate = await runTool(test.ctx, test.agent, 'workflow_distill', { slug: 'weekly', mode: 'raw' })
     expect(duplicate.isError).toBe(true)
     expect(textOf(duplicate)).toContain('distill_exists')
+  })
+})
+
+describe('tool-graph-workflow live settings', () => {
+  it('applies maxResultChars changes to the next tool call', async () => {
+    const { ctx, agent, toolFiber } = await setup(true)
+    const config = toolFiber.effectiveConfig as import('../src/index.ts').Config
+    updateVolatile(config.maxResultChars, createVolatile(24))
+    toolFiber.ctx.emit('loader/volatile-update', [['maxResultChars']])
+    const result = await runTool(ctx, agent, 'workflow_run', { action: 'status' })
+    expect(result.isError).toBe(false)
+    if (result.isError) throw new Error('expected success')
+    const text = result.content.filter(block => block.type === 'text').map(block => block.text ?? '').join('')
+    expect(text.length).toBeLessThanOrEqual(24 + 60)
+    expect(text).toContain('[truncated:')
   })
 })

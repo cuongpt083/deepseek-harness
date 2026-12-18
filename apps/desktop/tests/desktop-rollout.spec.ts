@@ -8,7 +8,8 @@ import { join } from 'node:path'
 import { teo } from 'tencentcloud-sdk-nodejs-teo'
 import { readDesktopPublishConfig } from '@deepseek-ai/dsh-desktop-publisher/desktop-publish-config.ts'
 import { createDesktopUploadPlan } from '../scripts/desktop-upload-plan.ts'
-import { desktopBuildRecordFilename, desktopWebsiteInstallerUrl } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+import { desktopBuildRecordFilename, desktopUpdateMetadataFilename, desktopWebsiteInstallerUrl } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
+import { desktopInstallerFilename, desktopReleaseQualification, desktopUpdatePayloadFilename } from '@deepseek-ai/dsh-desktop-publisher/desktop-publish-targets.ts'
 import { dump, load } from 'js-yaml'
 import { expect, it, vi } from 'vitest'
 import { prepareDesktopRollout, rolloutDesktopRelease } from '@deepseek-ai/dsh-desktop-publisher/desktop-rollout.ts'
@@ -24,22 +25,23 @@ const digest = (contents: string) => ({
   size: Buffer.byteLength(contents), sha512: createHash('sha512').update(contents).digest('base64'),
 })
 
-async function fixture(target: 'mac-arm64' | 'mac-x64' | 'win-x64' = 'mac-arm64',
+async function fixture(target: 'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64' = 'mac-arm64',
   preset: 'production' | 'test' = 'production', channel: 'nightly' | 'stable' | 'develop' = 'nightly') {
   const root = await mkdtemp(join(tmpdir(), 'desktop-rollout-'))
   try {
     const directory = join(root, 'releases', '42', '1')
     await mkdir(directory, { recursive: true })
     const version = '0.2.2-rc.1'
-    const payload = `deepseek-harness-${version}-${target}.${target === 'win-x64' ? 'exe' : 'zip'}`
+    const payload = desktopUpdatePayloadFilename(version, target)
     const contents = dump({ version, files: [{ url: payload, ...digest('installer') }],
       path: payload, sha512: digest('installer').sha512, releaseDate: '2026-11-04T00:00:00.000Z' })
-    const filename = `${channel}${target === 'win-x64' ? '' : '-mac'}.yml`
-    const installer = `deepseek-harness-${version}-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}`
+    const platform = target === 'win-x64' ? 'win32' : target === 'linux-x64' ? 'linux' : 'darwin'
+    const filename = desktopUpdateMetadataFilename(version, platform, channel)
+    const installer = desktopInstallerFilename(version, target)
     const manifest: DesktopRetainedManifest = { schemaVersion: 1, source: {
       repository: 'owner/repo', runId: '42', attempt: '1', commit: 'a'.repeat(40), workflowCommit: 'b'.repeat(40),
       sourceRef: 'dsh-v0.2.2-rc.1', runnerName: 'runner', target, preset, channel,
-      productVersion: version, version, testReleaseId: preset === 'test' ? 'a'.repeat(32) : null, qualification: target === 'win-x64' ? 'signed' : 'notarized',
+      productVersion: version, version, testReleaseId: preset === 'test' ? 'a'.repeat(32) : null, qualification: desktopReleaseQualification(target),
     }, files: [
       { name: filename, ...digest(contents) },
       { name: payload, ...digest('installer') },
@@ -78,6 +80,7 @@ it.each([
   ['mac-arm64', 'production', 'develop'], ['win-x64', 'production', 'develop'],
   ['mac-arm64', 'production', 'nightly'], ['win-x64', 'production', 'nightly'],
   ['mac-x64', 'production', 'stable'], ['mac-arm64', 'test', 'nightly'], ['win-x64', 'test', 'stable'],
+  ['linux-x64', 'production', 'stable'], ['linux-x64', 'test', 'nightly'],
 ] as const)('promotes %s %s %s from 10 to 30 to 100 without installer files or binary requests', async (target, preset, channel) => {
   const f = await fixture(target, preset, channel)
   try {

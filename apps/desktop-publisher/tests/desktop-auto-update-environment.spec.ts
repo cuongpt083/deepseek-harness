@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   desktopBuildRecordFilename,
+  desktopLatestInstallerFilename,
   desktopWebsiteInstallerUrl,
   desktopUpdateMetadataFilename,
   resolveDesktopAutoUpdateConfig,
@@ -111,8 +112,10 @@ describe('desktop auto-update environment', () => {
       DSH_DESKTOP_AUTO_UPDATE_ENV: 'staging',
     })).toThrow(/test.*production/u)
     expect(resolveDesktopAutoUpdateTarget('linux', 'x64')).toBe('linux-x64')
-    expect(() => resolveDesktopUploadConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production' }, 'linux', 'x64')).toThrow(/unsupported target/u)
+    expect(resolveDesktopUploadConfig({ DSH_DESKTOP_AUTO_UPDATE_ENV: 'production', DOWNLOAD_PROD_COS_BUCKET: 'prod-bucket' }, 'linux', 'x64'))
+      .toMatchObject({ target: 'linux-x64', environment: 'production', channel: 'stable', publicUrl: 'https://download.deepseek.com/dsh-desk/feeds/linux-x64/' })
     expect(desktopBuildRecordFilename('linux-x64')).toBe('linux-x64-release.json')
+    expect(desktopLatestInstallerFilename('linux-x64')).toBe('dsh-latest-linux-x64.AppImage')
   })
 
   it('uses stable metadata by default and nightly metadata when explicitly selected', () => {
@@ -139,6 +142,7 @@ it.each([
   ['mac-arm64', 'dsh-latest-macos-arm64.dmg'],
   ['mac-x64', 'dsh-latest-macos-x64.dmg'],
   ['win-x64', 'dsh-latest-windows-x64.exe'],
+  ['linux-x64', 'dsh-latest-linux-x64.AppImage'],
 ] as const)('uses the production origin for website target %s', (target, filename) => {
   expect(desktopWebsiteInstallerUrl(target)).toBe(`https://download.deepseek.com/desktop/${filename}`)
 })

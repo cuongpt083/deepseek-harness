@@ -6,6 +6,8 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type { Volatile } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-settings'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import z from '@deepseek-ai/schemastery'
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
@@ -19,8 +21,8 @@ export const name = 'tool-graph-workflow'
 /** Required services; loading the tool without the graph service fails at load. */
 export const inject = ['tools', 'graphWorkflows']
 
-/** Tool configuration. */
-export interface Config {
+/** Plain tool configuration input accepted by the schema. */
+export interface ToolGraphWorkflowConfigInput {
   /** Model-facing workflow-run tool name (default `workflow_run`). */
   toolName?: string
   /** Model-facing workflow-distill tool name (default `workflow_distill`). */
@@ -29,11 +31,24 @@ export interface Config {
   maxResultChars?: number
 }
 
-/** Schemastery validation for {@link Config}. */
-export const Config: z<Config> = z.object({
+/**
+ * Tool configuration. `toolName` and `distillToolName` register tools at
+ * activation and apply after restart; `maxResultChars` is read live at each call.
+ */
+export interface Config {
+  /** Model-facing workflow-run tool name (default `workflow_run`); applies after restart. */
+  toolName?: string
+  /** Model-facing workflow-distill tool name (default `workflow_distill`); applies after restart. */
+  distillToolName?: string
+  /** Rendered result ceiling in characters (1-1000000, default 50000). */
+  maxResultChars: Volatile<number>
+}
+
+/** Schemastery validation for {@link Config}; `maxResultChars` is live. */
+export const Config: z<ToolGraphWorkflowConfigInput, Config> = z.object({
   toolName: z.string().default('workflow_run'),
   distillToolName: z.string().default('workflow_distill'),
-  maxResultChars: z.number().step(1).min(1).max(1_000_000).default(50_000),
+  maxResultChars: z.number().step(1).min(1).max(1_000_000).default(50_000).volatile(),
 })
 
 const ACTIONS = ['start', 'resume', 'cancel', 'status', 'accept_graph_change', 'human_answer'] as const
@@ -190,10 +205,11 @@ function renderDistillOutcome(result: unknown, maxChars: number): string {
 }
 
 /** Apply one workflow_run action against the graph workflow service. */
-export function apply(ctx: Context, config: Config = {}): void {
+export function apply(ctx: Context, config: Config): void {
+  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
   if (!ctx.graphWorkflows.enabled) return
   const toolName = config.toolName ?? 'workflow_run'
-  const maxResultChars = config.maxResultChars ?? 50_000
+  const maxResultChars = (): number => config.maxResultChars.get()
   ctx.tools.register(defineTool({
     name: toolName,
     host: 'independent',
@@ -264,7 +280,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         }
       }
       const jsonState = JSON.parse(JSON.stringify(state)) as JsonValue
-      return renderOutcome(action, jsonState, maxResultChars)
+      return renderOutcome(action, jsonState, maxResultChars())
     },
     presentCall,
     presentResult,
@@ -309,7 +325,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         ...args.mode === undefined ? {} : { mode: args.mode },
         signal: exec.signal,
       })
-      return renderDistillOutcome(result, maxResultChars)
+      return renderDistillOutcome(result, maxResultChars())
     },
     presentCall: presentDistillCall,
     presentResult: presentDistillResult,

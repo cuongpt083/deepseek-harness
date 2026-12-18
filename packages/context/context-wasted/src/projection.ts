@@ -44,13 +44,14 @@ function mergeUnique(existing: readonly SessionSeq[], incoming: readonly Session
 }
 
 /**
- * Create the host-only projection definition with a configured id cap.
- * @param maxIds - maximum retained marked ids (1-500).
+ * Create the host-only projection definition with a live id cap.
+ * @param maxIds - maximum retained marked ids (1-500), or a live cap reader.
  * @returns projection definition keyed `wastedContext`.
  */
 export function createWastedContextProjection(
-  maxIds: number,
+  maxIds: number | (() => number),
 ): ProjectionDefinition<'wastedContext', WastedContextState> {
+  const cap = (): number => typeof maxIds === 'function' ? maxIds() : maxIds
   return {
     key: 'wastedContext',
     stateVersion: 1,
@@ -59,7 +60,8 @@ export function createWastedContextProjection(
     apply: (state: WastedContextState, event: SessionEvent): WastedContextState => {
       if (event.type === 'context/wasted') {
         const merged = mergeUnique(state.ids, event.data.ids)
-        const ids = merged.length > maxIds ? merged.slice(merged.length - maxIds) : merged
+        const limit = cap()
+        const ids = merged.length > limit ? merged.slice(merged.length - limit) : merged
         if (ids.length === state.ids.length && ids.every((id, index) => id === state.ids[index])) return state
         return { ...state, ids }
       }

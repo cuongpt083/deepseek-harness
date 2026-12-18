@@ -315,10 +315,15 @@ describe('graph workflow registry', () => {
 
 describe('graph workflow config (AC-03)', () => {
   it('fails load on invalid ranges and unsafe roots', () => {
-    expect(() => new GraphWorkflowService(new Context(), { maxTurns: 0 })).toThrow(/maxTurns/)
-    expect(() => new GraphWorkflowService(new Context(), { maxRejections: 21 })).toThrow(/maxRejections/)
-    expect(() => new GraphWorkflowService(new Context(), { workflowsRoot: '../outside' })).toThrow(/workflowsRoot/)
-    expect(() => new GraphWorkflowService(new Context(), { skillBundleSubdir: 'a/b' })).toThrow(/skillBundleSubdir/)
-    expect(() => new GraphWorkflowService(new Context(), { defaultStepTimeoutSeconds: -1 })).toThrow(/defaultStepTimeoutSeconds/)
+    expect(() => new GraphWorkflowService(new Context(), GraphWorkflowService.Config({ maxTurns: 0 })))
+      .toThrow(/maxTurns/)
+    expect(() => new GraphWorkflowService(new Context(), GraphWorkflowService.Config({ maxRejections: 21 })))
+      .toThrow(/maxRejections/)
+    expect(() => new GraphWorkflowService(new Context(), GraphWorkflowService.Config({ workflowsRoot: '../outside' })))
+      .toThrow(/workflowsRoot/)
+    expect(() => new GraphWorkflowService(new Context(), GraphWorkflowService.Config({ skillBundleSubdir: 'a/b' })))
+      .toThrow(/skillBundleSubdir/)
+    expect(() => new GraphWorkflowService(new Context(), GraphWorkflowService.Config({ defaultStepTimeoutSeconds: -1 })))
+      .toThrow(/defaultStepTimeoutSeconds/)
   })
 })

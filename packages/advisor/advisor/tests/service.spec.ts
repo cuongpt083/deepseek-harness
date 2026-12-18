@@ -1,11 +1,12 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import AdvisorService from '../src/index.ts'
-import type { Config } from '../src/config.ts'
+import type { AdvisorConfigInput as Config } from '../src/config.ts'
 import { resolveAdvisorConfig } from '../src/config.ts'
 import { buildReviewerSystemPrompt } from '../src/consult.ts'
 import { MockAdapter, maxTokensResponse, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
@@ -21,6 +22,7 @@ async function setup(
   ctx: Context
   adapter: MockAdapter
   agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
@@ -28,7 +30,7 @@ async function setup(
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   await ctx.plugin(AgentLoop, {})
-  await ctx.plugin(AdvisorService, {
+  const serviceFiber = await ctx.plugin(AdvisorService, {
     preset: 'strong',
     models: { strong: { provider: 'mock', model: 'strong-model' } },
     ...config,
@@ -37,7 +39,7 @@ async function setup(
     brandString<SessionId>(`advisor-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'executor-model' },
   )
-  return { ctx, adapter, agent }
+  return { ctx, adapter, agent, serviceFiber }
 }
 
 describe('advisor service consult', () => {
@@ -226,5 +228,24 @@ describe('advisor service consult', () => {
     expect(consult.ok).toBe(false)
     expect(consult.code).toBe('advisor_unavailable')
     expect(adapter.requests).toHaveLength(2)
+  })
+})
+
+describe('advisor live settings', () => {
+  it('reads volatile policy changes at the next consult and rejects pair conflicts on update', async () => {
+    const { ctx, agent, serviceFiber } = await setup([])
+    const config = serviceFiber.effectiveConfig as import('../src/config.ts').Config
+    expect(ctx.advisor.policyFor(agent.session).max_uses).toBe(0)
+    updateVolatile(config.max_uses, createVolatile(3))
+    updateVolatile(config.preset, createVolatile(''))
+    serviceFiber.ctx.emit('loader/volatile-update', [['max_uses'], ['preset']])
+    expect(ctx.advisor.policyFor(agent.session).max_uses).toBe(3)
+    expect(ctx.advisor.configured).toBe(false)
+    expect(() => serviceFiber.resolveConfig({
+      preset: 'strong',
+      models: { strong: { provider: 'mock', model: 'strong-model' } },
+      review_policy: 'evidence',
+      ledger: false,
+    })).toThrow(/review_policy.*ledger/)
   })
 })

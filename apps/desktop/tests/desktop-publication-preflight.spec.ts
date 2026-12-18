@@ -8,7 +8,7 @@ import { retainDesktopCi } from '../scripts/retain-desktop-ci.ts'
 import { desktopPublicationSummary } from '../scripts/desktop-publication-summary.ts'
 import { executeDesktopChannelPublications, prepareDesktopPublication } from '../scripts/publish-desktop-ci.ts'
 
-it.each(['mac-arm64', 'win-x64'] as const)('preflights a complete retained %s build without credentials or source checkout manifests', async (target) => {
+it.each(['mac-arm64', 'win-x64', 'linux-x64'] as const)('preflights a complete retained %s build without credentials or source checkout manifests', async (target) => {
   const root = await mkdtemp(join(tmpdir(), 'desktop-preflight-'))
   try {
     const app = join(root, 'app')
@@ -19,22 +19,22 @@ it.each(['mac-arm64', 'win-x64'] as const)('preflights a complete retained %s bu
     await mkdir(join(configRoot, 'publishing'))
     await writeFile(join(app, 'package.json'), JSON.stringify({ version: '1.0.0' }))
     const releaseId = 'a'.repeat(32)
-    await writeFile(join(configRoot, 'presets/test.env'), `DSH_DESKTOP_AUTO_UPDATE_ENV=test\nDOWNLOAD_TEST_RELEASE_ID=${releaseId}\n`)
+    await writeFile(join(configRoot, 'presets/test.env'), `DSH_DESKTOP_AUTO_UPDATE_ENV=test\nDOWNLOAD_TEST_ORIGIN=https://example.com\nDOWNLOAD_TEST_RELEASE_ID=${releaseId}\n`)
     await writeFile(join(configRoot, 'publishing/test.json'), JSON.stringify({
       bucket: 'fixture-1250000000', origin: 'https://EXAMPLE.com:443/', credentialsFile: join(root, 'absent-credentials.json'),
     }))
     const commit = 'b'.repeat(40)
-    const base = `deepseek-harness-1.0.0-${target}`
-    const extension = target === 'win-x64' ? 'exe' : 'zip'
+    const base = target === 'linux-x64' ? 'deepseek-harness-1.0.0-linux-x86_64' : `deepseek-harness-1.0.0-${target}`
+    const extension = target === 'win-x64' ? 'exe' : target === 'linux-x64' ? 'AppImage' : 'zip'
     const bytes = 'fixture installer bytes'
     await writeFile(join(artifacts, `${base}.${extension}`), bytes)
-    await writeFile(join(artifacts, `${base}.${extension}.blockmap`), 'fixture blockmap')
-    if (target !== 'win-x64') await writeFile(join(artifacts, `${base}.dmg`), 'fixture DMG')
+    if (target !== 'linux-x64') await writeFile(join(artifacts, `${base}.${extension}.blockmap`), 'fixture blockmap')
+    if (target === 'mac-arm64') await writeFile(join(artifacts, `${base}.dmg`), 'fixture DMG')
     await writeFile(join(artifacts, `${target}-release.json`), JSON.stringify({
       schemaVersion: 1, target, environment: 'test', version: '1.0.0', commit, dirty: false,
       publicUrl: `https://example.com/dsh-desk/${releaseId}/feeds/${target}/`,
     }))
-    await writeFile(join(artifacts, target === 'win-x64' ? 'nightly.yml' : 'nightly-mac.yml'), JSON.stringify({
+    await writeFile(join(artifacts, target === 'win-x64' ? 'nightly.yml' : target === 'linux-x64' ? 'nightly-linux.yml' : 'nightly-mac.yml'), JSON.stringify({
       version: '1.0.0', files: [{ url: `${base}.${extension}`, size: Buffer.byteLength(bytes),
         sha512: createHash('sha512').update(bytes).digest('base64') }],
     }))
@@ -42,7 +42,8 @@ it.each(['mac-arm64', 'win-x64'] as const)('preflights a complete retained %s bu
       DSH_PACKAGING_CONFIG_DIR: configRoot, DSH_PACKAGING_PRESET: 'test', DSH_DESKTOP_UPDATE_CHANNEL: 'nightly',
       DESKTOP_PUBLISH_NIGHTLY: 'true',
       DESKTOP_PUBLISH_RUNNERS: JSON.stringify({ 'fixture-runner': { label: 'dsh-fixture', target: [target] } }),
-      DSH_DESKTOP_TARGET_PLATFORM: target === 'win-x64' ? 'win32' : 'darwin', DSH_DESKTOP_TARGET_ARCH: target === 'win-x64' ? 'x64' : 'arm64',
+      DSH_DESKTOP_TARGET_PLATFORM: target === 'win-x64' ? 'win32' : target === 'linux-x64' ? 'linux' : 'darwin',
+      DSH_DESKTOP_TARGET_ARCH: target === 'mac-arm64' ? 'arm64' : 'x64',
       PACKAGE_SOURCE_REF: 'master', PACKAGE_SOURCE_SHA: 'b'.repeat(40), PACKAGE_VERSION: '1.0.0', PACKAGE_SIGNING: 'signed', PACKAGE_SKIP_NOTARIZATION: 'false',
       GITHUB_RUN_ID: '10', GITHUB_RUN_ATTEMPT: '2', GITHUB_REPOSITORY: 'owner/repo', GITHUB_SHA: commit, RUNNER_NAME: 'fixture-runner',
       DESKTOP_PUBLISH_ROUTE: JSON.stringify({ sourceRef: 'master', channel: 'nightly', runId: '10', attempt: '2', commit, runnerName: 'fixture-runner', target, preset: 'test', deploymentEnvironment: 'desktop-test' }),

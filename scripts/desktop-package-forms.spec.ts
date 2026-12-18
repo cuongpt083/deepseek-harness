@@ -20,4 +20,9 @@ it('presents common packaging fields in the same order with the same defaults', 
       if (field !== 'compression_level') expect(inputs[field]).toEqual(reference[field])
     }
   }
+  const linux = yaml.load(readFileSync(resolve(import.meta.dirname, '../.github/workflows/linux-package.yml'), 'utf8')) as {
+    on: { workflow_dispatch: { inputs: Record<string, Record<string, unknown>> } }
+  }
+  expect(Object.keys(linux.on.workflow_dispatch.inputs)).toEqual(common.slice(0, -1))
+  for (const field of common.slice(0, -1)) expect(linux.on.workflow_dispatch.inputs[field]).toEqual(reference[field])
 })

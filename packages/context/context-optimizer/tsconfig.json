@@ -43,6 +43,9 @@
     },
     {
       "path": "../context-wasted"
+    },
+    {
+      "path": "../../settings/settings"
     }
   ]
 }

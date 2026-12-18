@@ -3,6 +3,7 @@
  * @module @deepseek-ai/dsh-context-optimizer/config
  */
 
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { ContextOptimizerError } from './error.ts'
 
@@ -28,8 +29,8 @@ export interface PruningConfig {
   min_prunable_tool_chars?: number
 }
 
-/** Public context-optimizer plugin configuration. */
-export interface Config {
+/** Plain context-optimizer input accepted by the schema and resolution helper. */
+export interface ContextOptimizerConfigInput {
   /** Whether the optimizer runs before model steps (default false). */
   enabled?: boolean
   /** Whether cold-cache junk prune and deterministic rewrite are active (default false). */
@@ -44,6 +45,27 @@ export interface Config {
   freeze_max_hold_minutes?: number
   /** Cold-cache idle window override in seconds (30-86400), or null to use keep-warm route TTL then the 300s short-cache default. */
   cache_ttl_seconds?: number | null
+}
+
+/**
+ * Public context-optimizer plugin configuration. Every field is live: each
+ * model step and prompt assembly reads the current reference value.
+ */
+export interface Config {
+  /** Whether the optimizer runs before model steps (default false). */
+  enabled: Volatile<boolean>
+  /** Whether cold-cache junk prune and deterministic rewrite are active (default false). */
+  optimize: Volatile<boolean>
+  /** History-trimming controls. */
+  trim: Volatile<TrimConfig>
+  /** Tool-result pruning coordination controls. */
+  pruning: Volatile<PruningConfig>
+  /** Whether system-prompt drift is held while the prompt cache is warm (default false). */
+  freeze_system_prompt: Volatile<boolean>
+  /** Maximum time a drifted system prompt is held while warm, in minutes (1-1440, default 60). */
+  freeze_max_hold_minutes: Volatile<number>
+  /** Cold-cache idle window override in seconds (30-86400), or null to use keep-warm route TTL then the 300s short-cache default. */
+  cache_ttl_seconds: Volatile<number | null>
 }
 
 /** Fully resolved history-trimming configuration. */
@@ -116,15 +138,15 @@ const pruningSchema: z<PruningConfig> = z.object({
   min_prunable_tool_chars: z.number().step(1).min(0).default(50_000),
 })
 
-/** Schemastery validation for {@link Config}. */
-export const ConfigSchema: z<Config> = z.object({
-  enabled: z.boolean().default(false),
-  optimize: z.boolean().default(false),
-  trim: trimSchema,
-  pruning: pruningSchema,
-  freeze_system_prompt: z.boolean().default(false),
-  freeze_max_hold_minutes: z.number().step(1).min(1).max(1440).default(60),
-  cache_ttl_seconds: z.union([z.number().step(1).min(30).max(86_400), z.const(null)]).default(null),
+/** Schemastery validation for {@link Config}; every field is live-editable. */
+export const ConfigSchema: z<ContextOptimizerConfigInput, Config> = z.object({
+  enabled: z.boolean().default(false).volatile(),
+  optimize: z.boolean().default(false).volatile(),
+  trim: trimSchema.default({}).volatile(),
+  pruning: pruningSchema.default({}).volatile(),
+  freeze_system_prompt: z.boolean().default(false).volatile(),
+  freeze_max_hold_minutes: z.number().step(1).min(1).max(1440).default(60).volatile(),
+  cache_ttl_seconds: z.union([z.number().step(1).min(30).max(86_400), z.const(null)]).default(null).volatile(),
 })
 
 function requireBoolean(name: string, value: boolean): boolean {
@@ -153,7 +175,7 @@ function requireRatio(name: string, value: number): number {
  * @param config - raw plugin configuration.
  * @returns the fully resolved configuration.
  */
-export function resolveContextOptimizerConfig(config: Config = {}): ResolvedContextOptimizerConfig {
+export function resolveContextOptimizerConfig(config: ContextOptimizerConfigInput = {}): ResolvedContextOptimizerConfig {
   const defaults = CONTEXT_OPTIMIZER_DEFAULTS
   const trim = config.trim ?? {}
   const pruning = config.pruning ?? {}
@@ -212,7 +234,7 @@ export function resolveContextOptimizerConfig(config: Config = {}): ResolvedCont
  * Reject unknown top-level configuration keys before defaults hide typos.
  * @param config - raw config object.
  */
-export function assertKnownConfigKeys(config: Config): void {
+export function assertKnownConfigKeys(config: object): void {
   const allowed = new Set(Object.keys(CONTEXT_OPTIMIZER_DEFAULTS))
   for (const key of Object.keys(config)) {
     if (!allowed.has(key)) {

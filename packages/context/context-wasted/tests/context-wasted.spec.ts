@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -16,26 +17,30 @@ import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import { MockAdapter } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import ContextWastedService from '../src/index.ts'
 import { assertKnownConfigKeys, resolveContextWastedConfig } from '../src/config.ts'
-import type { Config, ContextWastedDropData } from '../src/index.ts'
+import type { ContextWastedConfigInput as Config, ContextWastedDropData } from '../src/index.ts'
 import * as ToolContextWasted from '../../tool-context-wasted/src/index.ts'
 import { wastedDropProjection } from '../src/wasted-drop.ts'
 
 async function setup(
   config: Config = { enabled: true },
   mountTool = true,
-): Promise<{ ctx: Context; agent: Awaited<ReturnType<Context['agentLoop']['create']>> }> {
+): Promise<{
+  ctx: Context
+  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  serviceFiber: Awaited<ReturnType<Context['plugin']>>
+}> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
   ctx.llm.registerAdapter(['mock'], new MockAdapter([]))
   await ctx.plugin(AgentLoop, {})
-  await ctx.plugin(ContextWastedService, config)
+  const serviceFiber = await ctx.plugin(ContextWastedService, config)
   if (mountTool) await ctx.plugin(ToolContextWasted)
   const agent = await ctx.agentLoop.create(
     brandString<SessionId>(`wasted-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'mock' },
   )
-  return { ctx, agent }
+  return { ctx, agent, serviceFiber }
 }
 
 let pairwise = 0
@@ -92,7 +97,7 @@ describe('mark_context_wasted tool and projection (AC-94)', () => {
     expect(() => resolveContextWastedConfig({ maxIds: 0 })).toThrow(/maxIds/)
     expect(() => resolveContextWastedConfig({ maxIds: 501 })).toThrow(/maxIds/)
     expect(() => resolveContextWastedConfig({ cold_after_seconds: 29 })).toThrow(/cold_after_seconds/)
-    expect(() => { assertKnownConfigKeys({ unknown: true } as never) }).toThrow(/unknown/)
+    expect(() => { assertKnownConfigKeys({ unknown: true }) }).toThrow(/unknown/)
   })
 
   it('hides the tool when contextWaste is disabled', async () => {
@@ -218,5 +223,25 @@ describe('mark_context_wasted tool and projection (AC-94)', () => {
     await ctx.contextWaste.mark(agent.session, { ids: [String(warmSession.resultSeq)] })
     expect(await ctx.contextWaste.dropForSession(agent.session)).toBeUndefined()
     expect(ctx.contextWaste.stateOf(agent.session).ids).toContain(current.resultSeq)
+  })
+})
+
+describe('context-wasted live settings', () => {
+  it('reads volatile caps and thresholds live and clamps projected ids', async () => {
+    const { ctx, agent, serviceFiber } = await setup({ enabled: true, maxIds: 500 })
+    const config = serviceFiber.effectiveConfig as import('../src/config.ts').Config
+    const first = appendPair(agent.session, { turn: 1, openTurn: true })
+    const second = appendPair(agent.session, { turn: 2 })
+    closeTurn(agent.session)
+    await ctx.contextWaste.mark(agent.session, { recent: 2 })
+    expect(ctx.contextWaste.stateOf(agent.session).ids).toHaveLength(2)
+    updateVolatile(config.maxIds, createVolatile(1))
+    updateVolatile(config.cold_after_seconds, createVolatile(600))
+    updateVolatile(config.drop_pair, createVolatile(false))
+    serviceFiber.ctx.emit('loader/volatile-update', [['maxIds'], ['cold_after_seconds'], ['drop_pair']])
+    expect(ctx.contextWaste.config).toMatchObject({ maxIds: 1, cold_after_seconds: 600, drop_pair: false })
+    expect(ctx.contextWaste.stateOf(agent.session).ids).toEqual([second.resultSeq])
+    expect(first.resultSeq).not.toBe(second.resultSeq)
+    expect(await ctx.contextWaste.dropForSession(agent.session, { cold: true })).toBeUndefined()
   })
 })

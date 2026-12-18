@@ -679,10 +679,15 @@ async function assertDraftAbsent(
 /**
  * Register the human `/workflow save` command when commands are mounted.
  * @param ctx - service context.
- * @param config - resolved graph workflow configuration.
+ * @param configSource - resolved graph workflow configuration, or a live reader.
  */
-export function installDistillCommand(ctx: Context, config: ResolvedGraphWorkflowConfig): void {
-  if (!config.distill.commandEnabled) return
+export function installDistillCommand(
+  ctx: Context,
+  configSource: ResolvedGraphWorkflowConfig | (() => ResolvedGraphWorkflowConfig),
+): void {
+  const initial = typeof configSource === 'function' ? configSource() : configSource
+  if (!initial.distill.commandEnabled) return
+  const current = (): ResolvedGraphWorkflowConfig => typeof configSource === 'function' ? configSource() : configSource
   ctx.inject(['commands'], (commandCtx) => {
     commandCtx.effect(() => commandCtx.commands.register({
       definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-graph-workflow'),
@@ -696,6 +701,7 @@ export function installDistillCommand(ctx: Context, config: ResolvedGraphWorkflo
           return { kind: 'error', text: COMMAND_USAGE }
         }
         const rest = trimmed.slice(action.length).trim()
+        const config = current()
         try {
           const args = parseSaveArgs(rest)
           const slug = normalizeDistillSlug(args.slug, config.distill.maxSlugLength)

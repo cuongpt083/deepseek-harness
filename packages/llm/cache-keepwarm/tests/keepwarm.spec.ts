@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -10,7 +11,7 @@ import CommandRuntime from '@deepseek-ai/dsh-commands'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import CacheKeepWarmService from '../src/index.ts'
-import type { Config } from '../src/index.ts'
+import type { CacheKeepWarmConfigInput as Config } from '../src/index.ts'
 import { resolveCacheKeepWarmConfig } from '../src/config.ts'
 import {
   CACHE_FAMILY_POLICIES,
@@ -291,5 +292,21 @@ describe('cache keep-warm service lifecycle (AC-92, AC-93)', () => {
     expect(agent.session.seq).toBe(before)
     await ctx.cacheKeepWarm.tick()
     expect(adapter.requests).toHaveLength(0)
+  })
+})
+
+describe('cache keep-warm live settings', () => {
+  it('reads volatile policy changes live and rejects an invalid family key on update', async () => {
+    const { ctx, serviceFiber } = await setup([], { enabled: false, strategy: 'ping' })
+    const config = serviceFiber.effectiveConfig as import('../src/config.ts').Config
+    updateVolatile(config.enabled, createVolatile(true))
+    updateVolatile(config.strategy, createVolatile('ttl1h'))
+    updateVolatile(config.window_minutes, createVolatile(12))
+    serviceFiber.ctx.emit('loader/volatile-update', [['enabled'], ['strategy'], ['window_minutes']])
+    expect(ctx.cacheKeepWarm.config).toMatchObject({ enabled: true, strategy: 'ttl1h', window_minutes: 12 })
+    expect(() => serviceFiber.resolveConfig({
+      tick_seconds: 3600,
+      family_policies: { unknown: { ttl_seconds: 300 } },
+    })).toThrow(/family_policies/)
   })
 })

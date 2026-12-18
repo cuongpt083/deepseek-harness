@@ -14,13 +14,14 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-cache-keepwarm'
+import type {} from '@deepseek-ai/dsh-settings'
 
 import {
   ConfigSchema,
   assertKnownConfigKeys,
   resolveContextWastedConfig,
 } from './config.ts'
-import type { Config, ResolvedContextWastedConfig } from './config.ts'
+import type { Config, ContextWastedConfigInput, ResolvedContextWastedConfig } from './config.ts'
 import { ContextWastedError } from './error.ts'
 import { createWastedContextProjection } from './projection.ts'
 import { wastedDropProjection } from './wasted-drop.ts'
@@ -77,27 +78,43 @@ function isToolResultAt(session: Session, events: readonly SessionEvent[], seq: 
 export class ContextWastedService extends Service {
   static inject = ['sessions', 'sessionProjections']
 
-  static Config: z<Config> = ConfigSchema
+  static Config: z<ContextWastedConfigInput, Config> = ConfigSchema
 
-  /** Fully resolved configuration for this service instance. */
-  readonly config: ResolvedContextWastedConfig
+  private readonly live: Config
   private projection!: ProjectionHandle<WastedContextState>
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'contextWaste')
     assertKnownConfigKeys(config)
-    this.config = resolveContextWastedConfig(config)
+    this.live = config
+    resolveContextWastedConfig({
+      enabled: config.enabled,
+      maxIds: config.maxIds.get(),
+      cold_after_seconds: config.cold_after_seconds.get(),
+      drop_pair: config.drop_pair.get(),
+    })
+    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  }
+
+  /** Fully resolved configuration sampled from the live references. */
+  get config(): ResolvedContextWastedConfig {
+    return resolveContextWastedConfig({
+      enabled: this.live.enabled,
+      maxIds: this.live.maxIds.get(),
+      cold_after_seconds: this.live.cold_after_seconds.get(),
+      drop_pair: this.live.drop_pair.get(),
+    })
   }
 
   /** Whether the capability is enabled. */
   get enabled(): boolean {
-    return this.config.enabled
+    return this.live.enabled
   }
 
   /** Register projections and the pre-step cold-drop listener. */
   protected async [Service.init](): Promise<void> {
     this.projection = await this.ctx.sessionProjections.register(
-      createWastedContextProjection(this.config.maxIds),
+      createWastedContextProjection(() => this.live.maxIds.get()),
     )
     const releaseProjection = this.ctx.sessions.registerMessageProjection(wastedDropProjection)
     this.ctx.effect(() => releaseProjection)
@@ -119,7 +136,10 @@ export class ContextWastedService extends Service {
    * @returns current marked ids and dropped surface ids.
    */
   stateOf(session: Session): WastedContextState {
-    return this.projection.stateOf(session)
+    const state = this.projection.stateOf(session)
+    const maxIds = this.live.maxIds.get()
+    if (state.ids.length <= maxIds) return state
+    return { ...state, ids: state.ids.slice(state.ids.length - maxIds) }
   }
 
   /**

@@ -29,7 +29,7 @@ import * as toolJobs from '@deepseek-ai/dsh-tool-jobs'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import { MockAdapter, maxTokensResponse, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import GraphWorkflowService from '../src/index.ts'
-import type { Config } from '../src/index.ts'
+import type { GraphWorkflowConfigInput as Config } from '../src/index.ts'
 import {
   DISTILL_SYSTEM_PROMPT,
   buildDistillUserPrompt,

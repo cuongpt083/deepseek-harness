@@ -37,6 +37,9 @@
     },
     {
       "path": "../token-meter"
+    },
+    {
+      "path": "../../settings/settings"
     }
   ]
 }

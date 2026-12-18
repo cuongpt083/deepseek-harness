@@ -57,6 +57,8 @@ Quy tắc: một docstring hay tên hàm chỉ chứng minh "module khai báo X"
 | `13-ke-hoach-trien-khai-v1.md` | Kế hoạch triển khai v1 và v1.1: giai đoạn, đầu ra, phụ thuộc, tiêu chí, cổng kiểm |
 | `14-thiet-ke-p0.md` | Thiết kế P0: bố cục package, cấu hình, event/projection, spike keep-warm, thiết kế workflow/advisor và kế hoạch kiểm thử |
 | `15-thiet-ke-optimizer-v1.1.md` | Thiết kế P5.0: event + message projection cho optimizer, prompt-section freeze, token-meter/compaction và ràng buộc AC-96 |
+| `16-thiet-ke-ui-settings-coworker.md` | Thiết kế trang Coworker trong Settings: package client chuyên biệt, tab cấu hình, Host settings exposure và ranh giới activation |
+| `17-ke-hoach-trien-khai-ui-settings-coworker.md` | Kế hoạch triển khai `ui-settings-coworker`: phase, công việc, phụ thuộc, kiểm thử và quyết định mở |
 | `tools/gen_inventory.py` | Sinh phụ lục 08 |
 | `tools/check_cites.py` | Kiểm trích dẫn `file:line` có tag [V] |
 

@@ -20,6 +20,7 @@ import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-cache-keepwarm'
 import type {} from '@deepseek-ai/dsh-context-wasted'
 import type {} from '@deepseek-ai/dsh-token-meter'
+import type {} from '@deepseek-ai/dsh-settings'
 
 import {
   ConfigSchema,
@@ -27,7 +28,7 @@ import {
   assertKnownConfigKeys,
   resolveContextOptimizerConfig,
 } from './config.ts'
-import type { Config, ResolvedContextOptimizerConfig } from './config.ts'
+import type { Config, ContextOptimizerConfigInput, ResolvedContextOptimizerConfig } from './config.ts'
 import { optimizerDecisionProjection } from './decision.ts'
 import {
   EMPTY_SYSTEM_FREEZE_STATE,
@@ -255,6 +256,19 @@ function groupEntries(
   return { groups, leadingSystemCount, openTurnStart }
 }
 
+/** Read one resolved volatile configuration into the plain resolution input. */
+function readInput(config: Config): ContextOptimizerConfigInput {
+  return {
+    enabled: config.enabled.get(),
+    optimize: config.optimize.get(),
+    trim: config.trim.get(),
+    pruning: config.pruning.get(),
+    freeze_system_prompt: config.freeze_system_prompt.get(),
+    freeze_max_hold_minutes: config.freeze_max_hold_minutes.get(),
+    cache_ttl_seconds: config.cache_ttl_seconds.get(),
+  }
+}
+
 /** Ignore prior optimizer decisions while deriving the baseline surface. */
 const ignoreOptimizerProjection: SessionMessageProjection<'context/optimize'> = {
   type: 'context/optimize',
@@ -268,17 +282,23 @@ const ignoreOptimizerProjection: SessionMessageProjection<'context/optimize'> = 
 export class ContextOptimizerService extends Service {
   static inject = ['sessions', 'sessionProjections', 'systemPrompt', 'tokenMeter']
 
-  static Config: z<Config> = ConfigSchema
+  static Config: z<ContextOptimizerConfigInput, Config> = ConfigSchema
 
-  /** Fully resolved configuration for this service instance. */
-  readonly config: ResolvedContextOptimizerConfig
+  private readonly live: Config
   private projection!: ProjectionHandle<OptimizerProjectionState>
   private readonly runtimes = new WeakMap<Session, SessionRuntime>()
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'contextOptimizer')
     assertKnownConfigKeys(config)
-    this.config = resolveContextOptimizerConfig(config)
+    this.live = config
+    resolveContextOptimizerConfig(readInput(config))
+    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  }
+
+  /** Fully resolved configuration sampled from the live references. */
+  get config(): ResolvedContextOptimizerConfig {
+    return resolveContextOptimizerConfig(readInput(this.live))
   }
 
   /** Whether the optimizer service is enabled. */
@@ -288,6 +308,13 @@ export class ContextOptimizerService extends Service {
 
   /** Register projections and lifecycle listeners. */
   protected async [Service.init](): Promise<void> {
+    const owner = this.ctx.fiber
+    this.ctx.on('internal/config', (fiber, next) => {
+      const candidate: unknown = next()
+      if (fiber !== owner) return candidate
+      resolveContextOptimizerConfig(readInput(candidate as Config))
+      return candidate
+    }, { prepend: true })
     this.projection = await this.ctx.sessionProjections.register(contextOptimizerProjection)
     const releaseProjection = this.ctx.sessions.registerMessageProjection(optimizerDecisionProjection)
     this.ctx.effect(() => releaseProjection)

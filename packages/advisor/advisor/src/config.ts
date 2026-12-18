@@ -3,6 +3,7 @@
  * @module @deepseek-ai/dsh-advisor/config
  */
 
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { AdvisorError } from './error.ts'
 import type { AdvisorMode, AdvisorReviewPolicy } from './types.ts'
@@ -39,8 +40,8 @@ export interface AdvisorPolicyOverrides {
   goal_complete_gate?: boolean
 }
 
-/** Public advisor plugin configuration. */
-export interface Config {
+/** Plain advisor input accepted by the schema and resolution helper. */
+export interface AdvisorConfigInput {
   /** Preset name selecting an entry in `models`; empty disables the advisor. */
   preset?: string
   /** Named consulting model routes. */
@@ -131,6 +132,100 @@ export interface Config {
   evidence_manifest_max_paths?: number
 }
 
+/**
+ * Public advisor plugin configuration. Every field is live and read at each
+ * consult, policy evaluation, or evidence collection.
+ */
+export interface Config {
+  /** Preset name selecting an entry in `models`; empty disables the advisor. */
+  preset: Volatile<string>
+  /** Named consulting model routes. */
+  models: Volatile<Record<string, AdvisorModelConfig>>
+  /** Admission and review policy. */
+  review_policy: Volatile<AdvisorReviewPolicy>
+  /** Total consult ceiling; 0 removes the ceiling and turn limit. */
+  max_uses: Volatile<number>
+  /** Maximum consults per turn under legacy when `max_uses > 0`. */
+  max_per_turn: Volatile<number>
+  /** Working steps before the first consult nudge. */
+  first_consult_gap: Volatile<number>
+  /** Working steps between reconsults. */
+  reconsult_gap: Volatile<number>
+  /** Whether the structured ledger and gates are enabled. */
+  ledger: Volatile<boolean>
+  /** Distinct written files that trigger a mid-run checkpoint note. */
+  checkpoint_files: Volatile<number>
+  /** Whether irreversible actions pass through the commitment gate. */
+  commit_gate: Volatile<boolean>
+  /** Steps that add one total consult when the ceiling is active. */
+  refill_steps: Volatile<number>
+  /** Steps since the last consult that add one per-turn consult. */
+  turn_refill_steps: Volatile<number>
+  /** Per-model policy overrides keyed by glob over the executor model. */
+  executor_profiles: Volatile<Record<string, AdvisorPolicyOverrides>>
+  /** Maximum output tokens for one consult. */
+  max_tokens: Volatile<number>
+  /** Hard consult timeout in seconds. */
+  timeout_seconds: Volatile<number>
+  /** Whether unreviewed-change reminders are enabled. */
+  review_nudge: Volatile<boolean>
+  /** Discussion-before-answer gate mode. */
+  discussion_gate: Volatile<'off' | 'brainstorm' | 'always'>
+  /** Minimum draft characters before the discussion gate may fire. */
+  discussion_min_chars: Volatile<number>
+  /** Whether repeated failures are detected. */
+  stuck_detection: Volatile<boolean>
+  /** Whether the harness collects an evidence pack. */
+  evidence_pack: Volatile<boolean>
+  /** Whether output-template fields are requested from the reviewer. */
+  output_template: Volatile<boolean>
+  /** Whether an unmet done_when item also holds the completion gate. */
+  done_gate_done_when: Volatile<boolean>
+  /** Whether mid-run checkpoint notes are enabled. */
+  mid_run_checkpoints: Volatile<boolean>
+  /** Whether completing a goal requires an advisory review. */
+  goal_complete_gate: Volatile<boolean>
+  /** Consecutive model failures before the circuit breaker locks the model. */
+  consult_failure_threshold: Volatile<number>
+  /** Circuit-breaker lock duration in seconds. */
+  consult_model_lock_seconds: Volatile<number>
+  /** Maximum transcript characters sent to the reviewer. */
+  consult_transcript_max_chars: Volatile<number>
+  /** Tool result length above which transcript elision occurs. */
+  consult_tool_result_max_chars: Volatile<number>
+  /** Retained head characters of an elided tool result. */
+  consult_tool_result_head_chars: Volatile<number>
+  /** Retained tail characters of an elided tool result. */
+  consult_tool_result_tail_chars: Volatile<number>
+  /** Maximum tool argument characters in the transcript. */
+  consult_tool_args_max_chars: Volatile<number>
+  /** Minimum run characters below which context is considered thin. */
+  consult_insufficient_context_min_chars: Volatile<number>
+  /** Minimum evidence-bearing tool results below which context is considered thin. */
+  consult_insufficient_context_min_results: Volatile<number>
+  /** Total evidence pack character ceiling. */
+  evidence_total_max_chars: Volatile<number>
+  /** Git status character ceiling. */
+  evidence_git_status_max_chars: Volatile<number>
+  /** Per-file diff character ceiling. */
+  evidence_diff_file_max_chars: Volatile<number>
+  /** Maximum diff files considered. */
+  evidence_diff_file_count: Volatile<number>
+  /** Maximum executor-requested files. */
+  evidence_user_file_count: Volatile<number>
+  /** Per-requested-file character ceiling. */
+  evidence_user_file_max_chars: Volatile<number>
+  /** Total requested file character ceiling. */
+  evidence_user_files_total_max_chars: Volatile<number>
+  /** Per-command evidence timeout in seconds. */
+  evidence_command_timeout_seconds: Volatile<number>
+  /** Maximum recent verification commands included. */
+  evidence_verify_command_count: Volatile<number>
+  /** Trailing lines retained per verification command. */
+  evidence_verify_tail_lines: Volatile<number>
+  /** Manifest path ceiling before it becomes unknown. */
+  evidence_manifest_max_paths: Volatile<number>
+}
 /** Fully resolved advisor configuration used by the service runtime. */
 export interface ResolvedAdvisorConfig {
   readonly preset: string
@@ -180,7 +275,7 @@ export interface ResolvedAdvisorConfig {
 }
 
 /** Defaults for every advisor configuration field. */
-export const ADVISOR_CONFIG_DEFAULTS: Required<Omit<Config, 'models' | 'executor_profiles'>> = {
+export const ADVISOR_CONFIG_DEFAULTS: Required<Omit<AdvisorConfigInput, 'models' | 'executor_profiles'>> = {
   preset: '',
   review_policy: 'legacy',
   max_uses: 0,
@@ -256,53 +351,52 @@ const profileSchema = z.object({
 })
 
 /** Schemastery schema for advisor Config. */
-export const ConfigSchema: z<Config> = z.object({
-  preset: z.string().default(''),
-  models: z.dict(modelSchema).default({}),
-  review_policy: z.union(['legacy', 'evidence'] as const).default('legacy'),
-  max_uses: z.number().step(1).min(0).max(200).default(0),
-  max_per_turn: z.number().step(1).min(1).max(20).default(2),
-  first_consult_gap: z.number().step(1).min(1).default(2),
-  reconsult_gap: z.number().step(1).min(3).default(12),
-  ledger: z.boolean().default(true),
-  checkpoint_files: z.number().step(1).min(2).default(5),
-  commit_gate: z.boolean().default(true),
-  refill_steps: z.number().step(1).min(0).default(25),
-  turn_refill_steps: z.number().step(1).min(0).default(0),
-  executor_profiles: z.dict(profileSchema).default({}),
-  max_tokens: z.number().step(1).min(256).max(64_000).default(4096),
-  timeout_seconds: z.number().step(1).min(10).max(1800).default(180),
-  review_nudge: z.boolean().default(true),
-  discussion_gate: z.union(['off', 'brainstorm', 'always'] as const).default('brainstorm'),
-  discussion_min_chars: z.number().step(1).min(100).default(800),
-  stuck_detection: z.boolean().default(true),
-  evidence_pack: z.boolean().default(true),
-  output_template: z.boolean().default(false),
-  done_gate_done_when: z.boolean().default(false),
-  mid_run_checkpoints: z.boolean().default(true),
-  goal_complete_gate: z.boolean().default(true),
-  consult_failure_threshold: z.number().step(1).min(1).max(10).default(2),
-  consult_model_lock_seconds: z.number().step(1).min(1).max(86_400).default(1800),
-  consult_transcript_max_chars: z.number().step(1).min(1000).max(5_000_000).default(480_000),
-  consult_tool_result_max_chars: z.number().step(1).min(100).max(1_000_000).default(4000),
-  consult_tool_result_head_chars: z.number().step(1).min(0).default(2000),
-  consult_tool_result_tail_chars: z.number().step(1).min(0).default(1000),
-  consult_tool_args_max_chars: z.number().step(1).min(0).max(100_000).default(600),
-  consult_insufficient_context_min_chars: z.number().step(1).min(0).default(6000),
-  consult_insufficient_context_min_results: z.number().step(1).min(0).default(3),
-  evidence_total_max_chars: z.number().step(1).min(100).max(1_000_000).default(40_000),
-  evidence_git_status_max_chars: z.number().step(1).min(0).max(1_000_000).default(3000),
-  evidence_diff_file_max_chars: z.number().step(1).min(0).max(1_000_000).default(8000),
-  evidence_diff_file_count: z.number().step(1).min(0).max(500).default(12),
-  evidence_user_file_count: z.number().step(1).min(0).max(50).default(5),
-  evidence_user_file_max_chars: z.number().step(1).min(0).max(1_000_000).default(20_000),
-  evidence_user_files_total_max_chars: z.number().step(1).min(0).max(2_000_000).default(60_000),
-  evidence_command_timeout_seconds: z.number().step(1).min(1).max(120).default(6),
-  evidence_verify_command_count: z.number().step(1).min(0).max(20).default(4),
-  evidence_verify_tail_lines: z.number().step(1).min(0).max(1000).default(30),
-  evidence_manifest_max_paths: z.number().step(1).min(1).max(10_000).default(500),
+export const ConfigSchema: z<AdvisorConfigInput, Config> = z.object({
+  preset: z.string().default('').volatile(),
+  models: z.dict(modelSchema).default({}).volatile(),
+  review_policy: z.union(['legacy', 'evidence'] as const).default('legacy').volatile(),
+  max_uses: z.number().step(1).min(0).max(200).default(0).volatile(),
+  max_per_turn: z.number().step(1).min(1).max(20).default(2).volatile(),
+  first_consult_gap: z.number().step(1).min(1).default(2).volatile(),
+  reconsult_gap: z.number().step(1).min(3).default(12).volatile(),
+  ledger: z.boolean().default(true).volatile(),
+  checkpoint_files: z.number().step(1).min(2).default(5).volatile(),
+  commit_gate: z.boolean().default(true).volatile(),
+  refill_steps: z.number().step(1).min(0).default(25).volatile(),
+  turn_refill_steps: z.number().step(1).min(0).default(0).volatile(),
+  executor_profiles: z.dict(profileSchema).default({}).volatile(),
+  max_tokens: z.number().step(1).min(256).max(64_000).default(4096).volatile(),
+  timeout_seconds: z.number().step(1).min(10).max(1800).default(180).volatile(),
+  review_nudge: z.boolean().default(true).volatile(),
+  discussion_gate: z.union(['off', 'brainstorm', 'always'] as const).default('brainstorm').volatile(),
+  discussion_min_chars: z.number().step(1).min(100).default(800).volatile(),
+  stuck_detection: z.boolean().default(true).volatile(),
+  evidence_pack: z.boolean().default(true).volatile(),
+  output_template: z.boolean().default(false).volatile(),
+  done_gate_done_when: z.boolean().default(false).volatile(),
+  mid_run_checkpoints: z.boolean().default(true).volatile(),
+  goal_complete_gate: z.boolean().default(true).volatile(),
+  consult_failure_threshold: z.number().step(1).min(1).max(10).default(2).volatile(),
+  consult_model_lock_seconds: z.number().step(1).min(1).max(86_400).default(1800).volatile(),
+  consult_transcript_max_chars: z.number().step(1).min(1000).max(5_000_000).default(480_000).volatile(),
+  consult_tool_result_max_chars: z.number().step(1).min(100).max(1_000_000).default(4000).volatile(),
+  consult_tool_result_head_chars: z.number().step(1).min(0).default(2000).volatile(),
+  consult_tool_result_tail_chars: z.number().step(1).min(0).default(1000).volatile(),
+  consult_tool_args_max_chars: z.number().step(1).min(0).max(100_000).default(600).volatile(),
+  consult_insufficient_context_min_chars: z.number().step(1).min(0).default(6000).volatile(),
+  consult_insufficient_context_min_results: z.number().step(1).min(0).default(3).volatile(),
+  evidence_total_max_chars: z.number().step(1).min(100).max(1_000_000).default(40_000).volatile(),
+  evidence_git_status_max_chars: z.number().step(1).min(0).max(1_000_000).default(3000).volatile(),
+  evidence_diff_file_max_chars: z.number().step(1).min(0).max(1_000_000).default(8000).volatile(),
+  evidence_diff_file_count: z.number().step(1).min(0).max(500).default(12).volatile(),
+  evidence_user_file_count: z.number().step(1).min(0).max(50).default(5).volatile(),
+  evidence_user_file_max_chars: z.number().step(1).min(0).max(1_000_000).default(20_000).volatile(),
+  evidence_user_files_total_max_chars: z.number().step(1).min(0).max(2_000_000).default(60_000).volatile(),
+  evidence_command_timeout_seconds: z.number().step(1).min(1).max(120).default(6).volatile(),
+  evidence_verify_command_count: z.number().step(1).min(0).max(20).default(4).volatile(),
+  evidence_verify_tail_lines: z.number().step(1).min(0).max(1000).default(30).volatile(),
+  evidence_manifest_max_paths: z.number().step(1).min(1).max(10_000).default(500).volatile(),
 })
-
 function requireRange(name: string, value: number, min: number, max: number): number {
   if (!Number.isSafeInteger(value) || value < min || value > max) {
     throw new AdvisorError(`advisor: ${name} must be an integer in ${min}..${max}`, 'invalid_args')
@@ -315,7 +409,7 @@ function requireRange(name: string, value: number, min: number, max: number): nu
  * @param config - raw plugin configuration.
  * @returns the fully resolved configuration.
  */
-export function resolveAdvisorConfig(config: Config = {}): ResolvedAdvisorConfig {
+export function resolveAdvisorConfig(config: AdvisorConfigInput = {}): ResolvedAdvisorConfig {
   const d = ADVISOR_CONFIG_DEFAULTS
   const preset = config.preset ?? d.preset
   const rawModels = config.models ?? {}
@@ -489,12 +583,67 @@ function validatePolicyProfile(pattern: string, value: unknown): AdvisorPolicyOv
  * Validate the persisted config-key surface before defaults hide typos.
  * @param config - raw config object.
  */
-export function assertKnownConfigKeys(config: Config): void {
+export function assertKnownConfigKeys(config: object): void {
   const allowed = new Set([...Object.keys(ADVISOR_CONFIG_DEFAULTS), 'models', 'executor_profiles'])
   for (const key of Object.keys(config)) {
     if (!allowed.has(key)) {
       throw new AdvisorError(`advisor: unknown config key "${key}"`, 'invalid_args')
     }
+  }
+}
+
+
+/**
+ * Read one resolved volatile configuration into the plain resolution input.
+ * @param config - live volatile configuration.
+ * @returns plain input accepted by {@link resolveAdvisorConfig}.
+ */
+export function readAdvisorInput(config: Config): AdvisorConfigInput {
+  return {
+    preset: config.preset.get(),
+    models: config.models.get(),
+    review_policy: config.review_policy.get(),
+    max_uses: config.max_uses.get(),
+    max_per_turn: config.max_per_turn.get(),
+    first_consult_gap: config.first_consult_gap.get(),
+    reconsult_gap: config.reconsult_gap.get(),
+    ledger: config.ledger.get(),
+    checkpoint_files: config.checkpoint_files.get(),
+    commit_gate: config.commit_gate.get(),
+    refill_steps: config.refill_steps.get(),
+    turn_refill_steps: config.turn_refill_steps.get(),
+    executor_profiles: config.executor_profiles.get(),
+    max_tokens: config.max_tokens.get(),
+    timeout_seconds: config.timeout_seconds.get(),
+    review_nudge: config.review_nudge.get(),
+    discussion_gate: config.discussion_gate.get(),
+    discussion_min_chars: config.discussion_min_chars.get(),
+    stuck_detection: config.stuck_detection.get(),
+    evidence_pack: config.evidence_pack.get(),
+    output_template: config.output_template.get(),
+    done_gate_done_when: config.done_gate_done_when.get(),
+    mid_run_checkpoints: config.mid_run_checkpoints.get(),
+    goal_complete_gate: config.goal_complete_gate.get(),
+    consult_failure_threshold: config.consult_failure_threshold.get(),
+    consult_model_lock_seconds: config.consult_model_lock_seconds.get(),
+    consult_transcript_max_chars: config.consult_transcript_max_chars.get(),
+    consult_tool_result_max_chars: config.consult_tool_result_max_chars.get(),
+    consult_tool_result_head_chars: config.consult_tool_result_head_chars.get(),
+    consult_tool_result_tail_chars: config.consult_tool_result_tail_chars.get(),
+    consult_tool_args_max_chars: config.consult_tool_args_max_chars.get(),
+    consult_insufficient_context_min_chars: config.consult_insufficient_context_min_chars.get(),
+    consult_insufficient_context_min_results: config.consult_insufficient_context_min_results.get(),
+    evidence_total_max_chars: config.evidence_total_max_chars.get(),
+    evidence_git_status_max_chars: config.evidence_git_status_max_chars.get(),
+    evidence_diff_file_max_chars: config.evidence_diff_file_max_chars.get(),
+    evidence_diff_file_count: config.evidence_diff_file_count.get(),
+    evidence_user_file_count: config.evidence_user_file_count.get(),
+    evidence_user_file_max_chars: config.evidence_user_file_max_chars.get(),
+    evidence_user_files_total_max_chars: config.evidence_user_files_total_max_chars.get(),
+    evidence_command_timeout_seconds: config.evidence_command_timeout_seconds.get(),
+    evidence_verify_command_count: config.evidence_verify_command_count.get(),
+    evidence_verify_tail_lines: config.evidence_verify_tail_lines.get(),
+    evidence_manifest_max_paths: config.evidence_manifest_max_paths.get(),
   }
 }
 

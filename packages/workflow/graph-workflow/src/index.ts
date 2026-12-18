@@ -8,10 +8,12 @@
 
 import { isAbsolute } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import type {} from '@deepseek-ai/dsh-settings'
 
 export type * from './types.ts'
 export type {
@@ -39,8 +41,8 @@ export { GraphWorkflowError } from './error.ts'
 export type { DistillWorkflowErrorCode } from './error.ts'
 
 import { GraphWorkflowError } from './error.ts'
-import { DistillConfigSchema, resolveDistillConfig } from './distill-config.ts'
-import type { DistillConfig } from './distill-config.ts'
+import { DistillConfigSchema, readDistillInput, resolveDistillConfig } from './distill-config.ts'
+import type { DistillConfigInput, LiveDistillConfig } from './distill-config.ts'
 import { distillGraphWorkflow, installDistillCommand } from './distill-run.ts'
 import type { GraphWorkflowDistillRequest, GraphWorkflowDistillResult } from './distill.ts'
 import { GraphWorkflowRuntime, registryOptionsFor } from './driver.ts'
@@ -70,8 +72,8 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-/** Configuration for the graph workflow service; every field is validated at load. */
-export interface Config {
+/** Plain graph workflow input accepted by the schema and resolution helper. */
+export interface GraphWorkflowConfigInput {
   /** Whether the driver and tool are active (default false). */
   enabled?: boolean
   /** Relative bundle root under the Session workspace (default `workflows`). */
@@ -91,11 +93,39 @@ export interface Config {
   /** Workflow subdirectory inside a skill bundle (default `workflows`). */
   skillBundleSubdir?: string
   /** Distillation limits and command enablement. */
-  distill?: DistillConfig
+  distill?: DistillConfigInput
+}
+
+/**
+ * Public graph workflow plugin configuration. `enabled` controls tool and
+ * command registration at activation and applies after restart; every other
+ * field is live.
+ */
+export interface Config {
+  /** Whether the driver and tool are active (default false); applies after restart. */
+  enabled: boolean
+  /** Relative bundle root under the Session workspace (default `workflows`). */
+  workflowsRoot: Volatile<string>
+  /** Maximum injected step turns per run (1-10000, default 200). */
+  maxTurns: Volatile<number>
+  /** Maximum rejected model outputs before a step fails (0-20, default 3). */
+  maxRejections: Volatile<number>
+  /** Strict validation for generated bundles (default false). */
+  strict: Volatile<boolean>
+  /** Default `max_events` when a bundle omits it (1-100000, default 1000). */
+  defaultMaxEvents: Volatile<number>
+  /** Default `max_attempts` when a step omits it (1-100, default 10). */
+  defaultMaxAttempts: Volatile<number>
+  /** Step timeout ceiling in seconds; 0 means no deadline (0-86400, default 0). */
+  defaultStepTimeoutSeconds: Volatile<number>
+  /** Workflow subdirectory inside a skill bundle (default `workflows`). */
+  skillBundleSubdir: Volatile<string>
+  /** Distillation limits and command enablement. */
+  distill: LiveDistillConfig
 }
 
 /** Default values applied when a field is omitted from direct construction. */
-const DEFAULTS: Required<Config> = {
+const DEFAULTS: Required<GraphWorkflowConfigInput> = {
   enabled: false,
   workflowsRoot: 'workflows',
   maxTurns: 200,
@@ -126,7 +156,7 @@ function isRelativeBundleRoot(value: string): boolean {
 }
 
 /** Validate and resolve configuration at service construction. */
-function resolveConfig(config: Config): ResolvedGraphWorkflowConfig {
+function resolveConfig(config: GraphWorkflowConfigInput): ResolvedGraphWorkflowConfig {
   const workflowsRoot = config.workflowsRoot ?? DEFAULTS.workflowsRoot
   if (!isRelativeBundleRoot(workflowsRoot)) {
     throw new GraphWorkflowError(
@@ -160,38 +190,60 @@ function resolveConfig(config: Config): ResolvedGraphWorkflowConfig {
   }
 }
 
+/** Read one resolved live configuration into the plain resolution input. */
+function readInput(config: Config): GraphWorkflowConfigInput {
+  return {
+    enabled: config.enabled,
+    workflowsRoot: config.workflowsRoot.get(),
+    maxTurns: config.maxTurns.get(),
+    maxRejections: config.maxRejections.get(),
+    strict: config.strict.get(),
+    defaultMaxEvents: config.defaultMaxEvents.get(),
+    defaultMaxAttempts: config.defaultMaxAttempts.get(),
+    defaultStepTimeoutSeconds: config.defaultStepTimeoutSeconds.get(),
+    skillBundleSubdir: config.skillBundleSubdir.get(),
+    distill: readDistillInput(config.distill),
+  }
+}
+
 /**
  * Service owning graph workflow execution, scheduling, and durable projection.
  */
 export class GraphWorkflowService extends Service {
   static inject = ['sessionProjections']
 
-  static Config: z<Config> = z.object({
+  static Config: z<GraphWorkflowConfigInput, Config> = z.object({
     enabled: z.boolean().default(false),
-    workflowsRoot: z.string().default('workflows'),
-    maxTurns: z.number().step(1).min(1).max(10_000).default(200),
-    maxRejections: z.number().step(1).min(0).max(20).default(3),
-    strict: z.boolean().default(false),
-    defaultMaxEvents: z.number().step(1).min(1).max(100_000).default(1000),
-    defaultMaxAttempts: z.number().step(1).min(1).max(100).default(10),
-    defaultStepTimeoutSeconds: z.number().step(1).min(0).max(86_400).default(0),
-    skillBundleSubdir: z.string().default('workflows'),
+    workflowsRoot: z.string().default('workflows').volatile(),
+    maxTurns: z.number().step(1).min(1).max(10_000).default(200).volatile(),
+    maxRejections: z.number().step(1).min(0).max(20).default(3).volatile(),
+    strict: z.boolean().default(false).volatile(),
+    defaultMaxEvents: z.number().step(1).min(1).max(100_000).default(1000).volatile(),
+    defaultMaxAttempts: z.number().step(1).min(1).max(100).default(10).volatile(),
+    defaultStepTimeoutSeconds: z.number().step(1).min(0).max(86_400).default(0).volatile(),
+    skillBundleSubdir: z.string().default('workflows').volatile(),
     distill: DistillConfigSchema,
   })
 
-  /** Resolved configuration for this service instance. */
-  readonly config: ResolvedGraphWorkflowConfig
+  private readonly live: Config
   private runtime!: GraphWorkflowRuntime
   private projectionHandle!: ProjectionHandle<GraphWorkflowProjectionState>
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'graphWorkflows')
-    this.config = resolveConfig(config)
+    this.live = config
+    resolveConfig(readInput(config))
+    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  }
+
+  /** Fully resolved configuration sampled from the live references. */
+  get config(): ResolvedGraphWorkflowConfig {
+    return resolveConfig(readInput(this.live))
   }
 
   /** Whether workflow driving and the tool surface are enabled. */
   get enabled(): boolean {
-    return this.config.enabled
+    return this.live.enabled
   }
 
   /** Count of contained `workflow/*` listener failures. */
@@ -202,16 +254,23 @@ export class GraphWorkflowService extends Service {
   /** Register the projection and agent lifecycle listeners. */
   protected async [Service.init](): Promise<void> {
     const ctx = this.ctx
+    const owner = ctx.fiber
+    ctx.on('internal/config', (fiber, next) => {
+      const candidate: unknown = next()
+      if (fiber !== owner) return candidate
+      resolveConfig(readInput(candidate as Config))
+      return candidate
+    }, { prepend: true })
     this.projectionHandle = await ctx.sessionProjections.register(graphWorkflowProjection)
     this.runtime = new GraphWorkflowRuntime({
       ctx,
-      config: this.config,
+      config: () => this.config,
       projection: this.projectionHandle,
     })
-    if (this.config.enabled) installDistillCommand(ctx, this.config)
+    if (this.live.enabled) installDistillCommand(ctx, () => this.config)
     ctx.effect(() => () => { this.runtime.dispose() })
     ctx.on('agent/turn-stopping', async ({ agent, turn }) => {
-      if (!this.config.enabled) return
+      if (!this.live.enabled) return
       try {
         await this.runtime.handleTurnStopping(agent, turn)
       } catch (error: unknown) {
@@ -219,7 +278,7 @@ export class GraphWorkflowService extends Service {
       }
     })
     ctx.on('agent/pre-step', async ({ agent }, next) => {
-      if (!this.config.enabled) return next()
+      if (!this.live.enabled) return next()
       try {
         return await this.runtime.preStep(agent, next)
       } catch (error: unknown) {
@@ -317,7 +376,7 @@ export class GraphWorkflowService extends Service {
    * @returns the committed draft result and validation summary.
    */
   async distill(agent: Agent, request: GraphWorkflowDistillRequest): Promise<GraphWorkflowDistillResult> {
-    if (!this.config.enabled) {
+    if (!this.live.enabled) {
       throw new GraphWorkflowError('graph-workflow: workflow distillation is disabled', 'disabled')
     }
     return distillGraphWorkflow(this.ctx, this.config, agent, request)

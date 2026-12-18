@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
@@ -17,7 +18,7 @@ import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import { MockAdapter } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import ContextWastedService from '../../context-wasted/src/index.ts'
 import ContextOptimizerService from '../src/index.ts'
-import type { Config, ContextOptimizerStatus } from '../src/index.ts'
+import type { ContextOptimizerConfigInput as Config, ContextOptimizerStatus } from '../src/index.ts'
 import { DEFAULT_CACHE_TTL_SECONDS, assertKnownConfigKeys, resolveContextOptimizerConfig } from '../src/config.ts'
 import { optimizerDecisionProjection } from '../src/decision.ts'
 import {
@@ -74,6 +75,7 @@ async function setup(
 ): Promise<{
   ctx: Context
   agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
@@ -82,12 +84,12 @@ async function setup(
   ctx.llm.registerAdapter(['mock'], new MockAdapter([]))
   await ctx.plugin(AgentLoop, {})
   if (withWaste) await ctx.plugin(ContextWastedService, { enabled: true })
-  await ctx.plugin(ContextOptimizerService, config)
+  const serviceFiber = await ctx.plugin(ContextOptimizerService, config)
   const agent = await ctx.agentLoop.create(
     brandString<SessionId>(`optimizer-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'mock' },
   )
-  return { ctx, agent }
+  return { ctx, agent, serviceFiber }
 }
 
 function appendTurn(
@@ -187,7 +189,7 @@ describe('context optimizer configuration', () => {
     expect(() => resolveContextOptimizerConfig({ pruning: { hard_clear_ratio: -0.1 } })).toThrow(/hard_clear_ratio/)
     expect(() => resolveContextOptimizerConfig({ freeze_max_hold_minutes: 0 })).toThrow(/freeze_max_hold_minutes/)
     expect(() => resolveContextOptimizerConfig({ cache_ttl_seconds: 29 })).toThrow(/cache_ttl_seconds/)
-    expect(() => { assertKnownConfigKeys({ extra: true } as never) }).toThrow(/unknown config key/)
+    expect(() => { assertKnownConfigKeys({ extra: true }) }).toThrow(/unknown config key/)
     expect(() => { assertKnownConfigKeys({ trim: { enabled: true } }) }).not.toThrow()
     expect(() => resolveContextOptimizerConfig({ trim: { unknown: true } as never })).toThrow(/unknown trim config key/)
     expect(() => resolveContextOptimizerConfig({ pruning: { unknown: true } as never })).toThrow(/unknown pruning config key/)
@@ -609,5 +611,25 @@ describe('optimizer service cold decisions (AC-96)', () => {
     expect(status.enabled).toBe(true)
     expect(status.decisions).toBe(0)
     expect(agent.session.seq).toBe(before)
+  })
+})
+
+describe('context optimizer live settings', () => {
+  it('reads volatile policy fields live and rejects invalid nested updates', async () => {
+    const { ctx, agent, serviceFiber } = await setup({ enabled: false })
+    const config = serviceFiber.effectiveConfig as import('../src/config.ts').Config
+    expect(ctx.contextOptimizer.statusFor(agent.session)).toMatchObject({ enabled: false })
+    updateVolatile(config.enabled, createVolatile(true))
+    updateVolatile(config.optimize, createVolatile(true))
+    updateVolatile(config.trim, createVolatile({ enabled: true, max_turns: 8 }))
+    updateVolatile(config.cache_ttl_seconds, createVolatile(900))
+    serviceFiber.ctx.emit('loader/volatile-update', [['enabled'], ['optimize'], ['trim'], ['cache_ttl_seconds']])
+    expect(ctx.contextOptimizer.statusFor(agent.session)).toMatchObject({
+      enabled: true,
+      optimize: { enabled: true },
+      trim: { enabled: true },
+    })
+    expect(ctx.contextOptimizer.config.cache_ttl_seconds).toBe(900)
+    expect(() => serviceFiber.resolveConfig({ trim: { unknown: true } })).toThrow(/unknown trim config key/)
   })
 })

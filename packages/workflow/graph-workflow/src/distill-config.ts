@@ -3,11 +3,12 @@
  * @module @deepseek-ai/dsh-graph-workflow/distill-config
  */
 
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { GraphWorkflowError } from './error.ts'
 
-/** Public distillation configuration nested under the graph workflow config. */
-export interface DistillConfig {
+/** Plain distillation input accepted by the schema and resolution helper. */
+export interface DistillConfigInput {
   /** Maximum source sessions accepted by one distillation (1-100, default 10). */
   maxSessions?: number
   /** Maximum output tokens for one synthesis attempt (256-64000, default 16000). */
@@ -53,8 +54,42 @@ export interface ResolvedDistillConfig {
   readonly commandEnabled: boolean
 }
 
+/**
+ * Live distillation configuration nested under the graph workflow config.
+ * `commandEnabled` controls command registration at activation and applies
+ * after restart; every other field is read at each distillation use.
+ */
+export interface LiveDistillConfig {
+  /** Maximum source sessions accepted by one distillation (1-100, default 10). */
+  readonly maxSessions: Volatile<number>
+  /** Maximum output tokens for one synthesis attempt (256-64000, default 16000). */
+  readonly maxTokens: Volatile<number>
+  /** Hard deadline for one synthesis attempt in seconds (10-1800, default 180). */
+  readonly timeoutSeconds: Volatile<number>
+  /** Total transcript evidence budget in characters (1000-5000000, default 360000). */
+  readonly transcriptMaxChars: Volatile<number>
+  /** Minimum per-session evidence budget in characters (100-1000000, default 12000). */
+  readonly perSessionMinChars: Volatile<number>
+  /** Maximum characters retained for one tool-call argument string (0-1000000, default 800). */
+  readonly toolArgsMaxChars: Volatile<number>
+  /** Maximum characters retained for one tool result (100-1000000, default 2400). */
+  readonly toolResultMaxChars: Volatile<number>
+  /** Leading characters retained when a tool result is elided (0-1000000, default 1200). */
+  readonly toolResultHeadChars: Volatile<number>
+  /** Trailing characters retained when a tool result is elided (0-1000000, default 800). */
+  readonly toolResultTailChars: Volatile<number>
+  /** Maximum model attempts including one repair/truncation retry (1-4, default 2). */
+  readonly maxAttempts: Volatile<number>
+  /** Maximum draft slug and generated step-slug length in characters (3-64, default 48). */
+  readonly maxSlugLength: Volatile<number>
+  /** Maximum marked wasted ids folded from a source session (1-5000, default 500). */
+  readonly wastedIdsLimit: Volatile<number>
+  /** Whether the `/workflow save` human command is registered (default true); applies after restart. */
+  readonly commandEnabled: boolean
+}
+
 /** Defaults for every distillation configuration field. */
-export const DISTILL_DEFAULTS: Readonly<Required<DistillConfig>> = {
+export const DISTILL_DEFAULTS: Readonly<Required<DistillConfigInput>> = {
   maxSessions: 10,
   maxTokens: 16_000,
   timeoutSeconds: 180,
@@ -73,22 +108,45 @@ export const DISTILL_DEFAULTS: Readonly<Required<DistillConfig>> = {
 const intField = (min: number, max: number, fallback: number) =>
   z.number().step(1).min(min).max(max).default(fallback)
 
-/** Schemastery validation for {@link DistillConfig}. */
-export const DistillConfigSchema: z<DistillConfig> = z.object({
-  maxSessions: intField(1, 100, DISTILL_DEFAULTS.maxSessions),
-  maxTokens: intField(256, 64_000, DISTILL_DEFAULTS.maxTokens),
-  timeoutSeconds: intField(10, 1800, DISTILL_DEFAULTS.timeoutSeconds),
-  transcriptMaxChars: intField(1000, 5_000_000, DISTILL_DEFAULTS.transcriptMaxChars),
-  perSessionMinChars: intField(100, 1_000_000, DISTILL_DEFAULTS.perSessionMinChars),
-  toolArgsMaxChars: intField(0, 1_000_000, DISTILL_DEFAULTS.toolArgsMaxChars),
-  toolResultMaxChars: intField(100, 1_000_000, DISTILL_DEFAULTS.toolResultMaxChars),
-  toolResultHeadChars: intField(0, 1_000_000, DISTILL_DEFAULTS.toolResultHeadChars),
-  toolResultTailChars: intField(0, 1_000_000, DISTILL_DEFAULTS.toolResultTailChars),
-  maxAttempts: intField(1, 4, DISTILL_DEFAULTS.maxAttempts),
-  maxSlugLength: intField(3, 64, DISTILL_DEFAULTS.maxSlugLength),
-  wastedIdsLimit: intField(1, 5000, DISTILL_DEFAULTS.wastedIdsLimit),
+/** Schemastery validation for {@link LiveDistillConfig}; `commandEnabled` stays restart-required. */
+export const DistillConfigSchema: z<DistillConfigInput, LiveDistillConfig> = z.object({
+  maxSessions: intField(1, 100, DISTILL_DEFAULTS.maxSessions).volatile(),
+  maxTokens: intField(256, 64_000, DISTILL_DEFAULTS.maxTokens).volatile(),
+  timeoutSeconds: intField(10, 1800, DISTILL_DEFAULTS.timeoutSeconds).volatile(),
+  transcriptMaxChars: intField(1000, 5_000_000, DISTILL_DEFAULTS.transcriptMaxChars).volatile(),
+  perSessionMinChars: intField(100, 1_000_000, DISTILL_DEFAULTS.perSessionMinChars).volatile(),
+  toolArgsMaxChars: intField(0, 1_000_000, DISTILL_DEFAULTS.toolArgsMaxChars).volatile(),
+  toolResultMaxChars: intField(100, 1_000_000, DISTILL_DEFAULTS.toolResultMaxChars).volatile(),
+  toolResultHeadChars: intField(0, 1_000_000, DISTILL_DEFAULTS.toolResultHeadChars).volatile(),
+  toolResultTailChars: intField(0, 1_000_000, DISTILL_DEFAULTS.toolResultTailChars).volatile(),
+  maxAttempts: intField(1, 4, DISTILL_DEFAULTS.maxAttempts).volatile(),
+  maxSlugLength: intField(3, 64, DISTILL_DEFAULTS.maxSlugLength).volatile(),
+  wastedIdsLimit: intField(1, 5000, DISTILL_DEFAULTS.wastedIdsLimit).volatile(),
   commandEnabled: z.boolean().default(DISTILL_DEFAULTS.commandEnabled),
 })
+
+/**
+ * Read a resolved live distillation configuration into plain input.
+ * @param config - live volatile configuration.
+ * @returns plain input accepted by {@link resolveDistillConfig}.
+ */
+export function readDistillInput(config: LiveDistillConfig): DistillConfigInput {
+  return {
+    maxSessions: config.maxSessions.get(),
+    maxTokens: config.maxTokens.get(),
+    timeoutSeconds: config.timeoutSeconds.get(),
+    transcriptMaxChars: config.transcriptMaxChars.get(),
+    perSessionMinChars: config.perSessionMinChars.get(),
+    toolArgsMaxChars: config.toolArgsMaxChars.get(),
+    toolResultMaxChars: config.toolResultMaxChars.get(),
+    toolResultHeadChars: config.toolResultHeadChars.get(),
+    toolResultTailChars: config.toolResultTailChars.get(),
+    maxAttempts: config.maxAttempts.get(),
+    maxSlugLength: config.maxSlugLength.get(),
+    wastedIdsLimit: config.wastedIdsLimit.get(),
+    commandEnabled: config.commandEnabled,
+  }
+}
 
 function requireInteger(name: string, value: number, min: number, max: number): number {
   if (!Number.isSafeInteger(value) || value < min || value > max) {
@@ -106,7 +164,7 @@ function requireInteger(name: string, value: number, min: number, max: number): 
  * @returns the fully resolved configuration.
  * @throws GraphWorkflowError with `invalid_args` naming the offending field.
  */
-export function resolveDistillConfig(config: DistillConfig = {}): ResolvedDistillConfig {
+export function resolveDistillConfig(config: DistillConfigInput = {}): ResolvedDistillConfig {
   const d = DISTILL_DEFAULTS
   for (const key of Object.keys(config)) {
     if (!Object.hasOwn(d, key)) {

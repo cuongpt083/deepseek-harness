@@ -63,99 +63,103 @@ export interface Config {
 ## `@deepseek-ai/dsh-advisor`
 
 - `inject`: `sessions` · `sessionProjections` · `llm`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/advisor/advisor/src/config.ts`](../packages/advisor/advisor/src/config.ts)
 
 ```ts config-catalog
-/** Public advisor plugin configuration. */
+/**
+ * Public advisor plugin configuration. Every field is live and read at each
+ * consult, policy evaluation, or evidence collection.
+ */
 export interface Config {
   /** Preset name selecting an entry in `models`; empty disables the advisor. */
-  preset?: string
+  preset: Volatile<string>
   /** Named consulting model routes. */
-  models?: Record<string, AdvisorModelConfig>
+  models: Volatile<Record<string, AdvisorModelConfig>>
   /** Admission and review policy. */
-  review_policy?: AdvisorReviewPolicy
+  review_policy: Volatile<AdvisorReviewPolicy>
   /** Total consult ceiling; 0 removes the ceiling and turn limit. */
-  max_uses?: number
+  max_uses: Volatile<number>
   /** Maximum consults per turn under legacy when `max_uses > 0`. */
-  max_per_turn?: number
+  max_per_turn: Volatile<number>
   /** Working steps before the first consult nudge. */
-  first_consult_gap?: number
+  first_consult_gap: Volatile<number>
   /** Working steps between reconsults. */
-  reconsult_gap?: number
+  reconsult_gap: Volatile<number>
   /** Whether the structured ledger and gates are enabled. */
-  ledger?: boolean
+  ledger: Volatile<boolean>
   /** Distinct written files that trigger a mid-run checkpoint note. */
-  checkpoint_files?: number
+  checkpoint_files: Volatile<number>
   /** Whether irreversible actions pass through the commitment gate. */
-  commit_gate?: boolean
+  commit_gate: Volatile<boolean>
   /** Steps that add one total consult when the ceiling is active. */
-  refill_steps?: number
+  refill_steps: Volatile<number>
   /** Steps since the last consult that add one per-turn consult. */
-  turn_refill_steps?: number
+  turn_refill_steps: Volatile<number>
   /** Per-model policy overrides keyed by glob over the executor model. */
-  executor_profiles?: Record<string, AdvisorPolicyOverrides>
+  executor_profiles: Volatile<Record<string, AdvisorPolicyOverrides>>
   /** Maximum output tokens for one consult. */
-  max_tokens?: number
+  max_tokens: Volatile<number>
   /** Hard consult timeout in seconds. */
-  timeout_seconds?: number
+  timeout_seconds: Volatile<number>
   /** Whether unreviewed-change reminders are enabled. */
-  review_nudge?: boolean
+  review_nudge: Volatile<boolean>
   /** Discussion-before-answer gate mode. */
-  discussion_gate?: 'off' | 'brainstorm' | 'always'
+  discussion_gate: Volatile<'off' | 'brainstorm' | 'always'>
   /** Minimum draft characters before the discussion gate may fire. */
-  discussion_min_chars?: number
+  discussion_min_chars: Volatile<number>
   /** Whether repeated failures are detected. */
-  stuck_detection?: boolean
+  stuck_detection: Volatile<boolean>
   /** Whether the harness collects an evidence pack. */
-  evidence_pack?: boolean
+  evidence_pack: Volatile<boolean>
   /** Whether output-template fields are requested from the reviewer. */
-  output_template?: boolean
+  output_template: Volatile<boolean>
   /** Whether an unmet done_when item also holds the completion gate. */
-  done_gate_done_when?: boolean
+  done_gate_done_when: Volatile<boolean>
   /** Whether mid-run checkpoint notes are enabled. */
-  mid_run_checkpoints?: boolean
+  mid_run_checkpoints: Volatile<boolean>
   /** Whether completing a goal requires an advisory review. */
-  goal_complete_gate?: boolean
+  goal_complete_gate: Volatile<boolean>
   /** Consecutive model failures before the circuit breaker locks the model. */
-  consult_failure_threshold?: number
+  consult_failure_threshold: Volatile<number>
   /** Circuit-breaker lock duration in seconds. */
-  consult_model_lock_seconds?: number
+  consult_model_lock_seconds: Volatile<number>
   /** Maximum transcript characters sent to the reviewer. */
-  consult_transcript_max_chars?: number
+  consult_transcript_max_chars: Volatile<number>
   /** Tool result length above which transcript elision occurs. */
-  consult_tool_result_max_chars?: number
+  consult_tool_result_max_chars: Volatile<number>
   /** Retained head characters of an elided tool result. */
-  consult_tool_result_head_chars?: number
+  consult_tool_result_head_chars: Volatile<number>
   /** Retained tail characters of an elided tool result. */
-  consult_tool_result_tail_chars?: number
+  consult_tool_result_tail_chars: Volatile<number>
   /** Maximum tool argument characters in the transcript. */
-  consult_tool_args_max_chars?: number
+  consult_tool_args_max_chars: Volatile<number>
   /** Minimum run characters below which context is considered thin. */
-  consult_insufficient_context_min_chars?: number
+  consult_insufficient_context_min_chars: Volatile<number>
   /** Minimum evidence-bearing tool results below which context is considered thin. */
-  consult_insufficient_context_min_results?: number
+  consult_insufficient_context_min_results: Volatile<number>
   /** Total evidence pack character ceiling. */
-  evidence_total_max_chars?: number
+  evidence_total_max_chars: Volatile<number>
   /** Git status character ceiling. */
-  evidence_git_status_max_chars?: number
+  evidence_git_status_max_chars: Volatile<number>
   /** Per-file diff character ceiling. */
-  evidence_diff_file_max_chars?: number
+  evidence_diff_file_max_chars: Volatile<number>
   /** Maximum diff files considered. */
-  evidence_diff_file_count?: number
+  evidence_diff_file_count: Volatile<number>
   /** Maximum executor-requested files. */
-  evidence_user_file_count?: number
+  evidence_user_file_count: Volatile<number>
   /** Per-requested-file character ceiling. */
-  evidence_user_file_max_chars?: number
+  evidence_user_file_max_chars: Volatile<number>
   /** Total requested file character ceiling. */
-  evidence_user_files_total_max_chars?: number
+  evidence_user_files_total_max_chars: Volatile<number>
   /** Per-command evidence timeout in seconds. */
-  evidence_command_timeout_seconds?: number
+  evidence_command_timeout_seconds: Volatile<number>
   /** Maximum recent verification commands included. */
-  evidence_verify_command_count?: number
+  evidence_verify_command_count: Volatile<number>
   /** Trailing lines retained per verification command. */
-  evidence_verify_tail_lines?: number
+  evidence_verify_tail_lines: Volatile<number>
   /** Manifest path ceiling before it becomes unknown. */
-  evidence_manifest_max_paths?: number
+  evidence_manifest_max_paths: Volatile<number>
 }
 
 /** One configured consulting model route. */
@@ -707,35 +711,39 @@ export type Config = LocalConfig
 ## `@deepseek-ai/dsh-cache-keepwarm`
 
 - `inject`: `sessions` · `llm` · `tokenMeter` · `sessionProjections`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/llm/cache-keepwarm/src/config.ts`](../packages/llm/cache-keepwarm/src/config.ts)
 
 ```ts config-catalog
-/** Public cache keep-warm plugin configuration. */
+/**
+ * Public cache keep-warm plugin configuration. Every field except
+ * `command_enabled` is live; the command registration applies after restart.
+ */
 export interface Config {
   /** Whether the runner performs keep-warm requests (default false). */
-  enabled?: boolean
+  enabled: Volatile<boolean>
   /** Retention strategy: periodic short pings or one long-TTL kickstart. */
-  strategy?: KeepWarmStrategy
+  strategy: Volatile<KeepWarmStrategy>
   /** Maximum idle window in minutes (1-120, default 30). */
-  window_minutes?: number
+  window_minutes: Volatile<number>
   /** Maximum successful pings per session window (0-100, default 4). */
-  max_pings?: number
+  max_pings: Volatile<number>
   /** Seconds before expiry when a ping becomes due (0-3600, default 60). */
-  lead_seconds?: number
+  lead_seconds: Volatile<number>
   /** Runner tick interval in seconds (1-3600, default 15). */
-  tick_seconds?: number
+  tick_seconds: Volatile<number>
   /** Optional TTL override in seconds (30-86400) or null to use the family policy. */
-  ttl_override_seconds?: number | null
+  ttl_override_seconds: Volatile<number | null>
   /** Explicit route id to cache family mapping. */
-  route_families?: Record<string, CacheFamily>
+  route_families: Volatile<Record<string, CacheFamily>>
   /** Per-family policy overrides keyed by family enum. */
-  family_policies?: Record<string, FamilyPolicyConfig>
+  family_policies: Volatile<Record<string, FamilyPolicyConfig>>
   /** Consecutive failed pings before the failure backoff window opens (1-10, default 2). */
-  failure_threshold?: number
+  failure_threshold: Volatile<number>
   /** Failure backoff window in seconds (1-3600, default 120). */
-  failure_window_seconds?: number
-  /** Whether the `/cache-keepwarm` human command is registered (default true). */
-  command_enabled?: boolean
+  failure_window_seconds: Volatile<number>
+  /** Whether the `/cache-keepwarm` human command is registered (default true); applies after restart. */
+  command_enabled: boolean
 }
 
 /** Session retention strategy. */
@@ -1290,25 +1298,29 @@ export interface ToolResultPruneConfig {
 ## `@deepseek-ai/dsh-context-optimizer`
 
 - `inject`: `sessions` · `sessionProjections` · `systemPrompt` · `tokenMeter`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/context/context-optimizer/src/config.ts`](../packages/context/context-optimizer/src/config.ts)
 
 ```ts config-catalog
-/** Public context-optimizer plugin configuration. */
+/**
+ * Public context-optimizer plugin configuration. Every field is live: each
+ * model step and prompt assembly reads the current reference value.
+ */
 export interface Config {
   /** Whether the optimizer runs before model steps (default false). */
-  enabled?: boolean
+  enabled: Volatile<boolean>
   /** Whether cold-cache junk prune and deterministic rewrite are active (default false). */
-  optimize?: boolean
+  optimize: Volatile<boolean>
   /** History-trimming controls. */
-  trim?: TrimConfig
+  trim: Volatile<TrimConfig>
   /** Tool-result pruning coordination controls. */
-  pruning?: PruningConfig
+  pruning: Volatile<PruningConfig>
   /** Whether system-prompt drift is held while the prompt cache is warm (default false). */
-  freeze_system_prompt?: boolean
+  freeze_system_prompt: Volatile<boolean>
   /** Maximum time a drifted system prompt is held while warm, in minutes (1-1440, default 60). */
-  freeze_max_hold_minutes?: number
+  freeze_max_hold_minutes: Volatile<number>
   /** Cold-cache idle window override in seconds (30-86400), or null to use keep-warm route TTL then the 300s short-cache default. */
-  cache_ttl_seconds?: number | null
+  cache_ttl_seconds: Volatile<number | null>
 }
 
 /** History-trimming controls. */
@@ -1341,19 +1353,24 @@ export interface PruningConfig {
 ## `@deepseek-ai/dsh-context-wasted`
 
 - `inject`: `sessions` · `sessionProjections`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/context/context-wasted/src/config.ts`](../packages/context/context-wasted/src/config.ts)
 
 ```ts config-catalog
-/** Public wasted-context plugin configuration. */
+/**
+ * Public wasted-context plugin configuration. `enabled` controls tool
+ * registration at activation and stays restart-required; the other fields are
+ * live and read at each use.
+ */
 export interface Config {
-  /** Whether markings and cold-cache pair drops are active (default false). */
-  enabled?: boolean
+  /** Whether markings and cold-cache pair drops are active (default false); applies after restart. */
+  enabled: boolean
   /** Maximum remembered marked ids (1-500, default 500). */
-  maxIds?: number
+  maxIds: Volatile<number>
   /** Cold threshold in seconds when no keep-warm policy applies (30-86400, default 300). */
-  cold_after_seconds?: number
+  cold_after_seconds: Volatile<number>
   /** Whether cold-cache pair drop decisions are emitted (default true). */
-  drop_pair?: boolean
+  drop_pair: Volatile<boolean>
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-context-wasted -->
@@ -2683,61 +2700,70 @@ export interface Config {
 ## `@deepseek-ai/dsh-graph-workflow`
 
 - `inject`: `sessionProjections`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/workflow/graph-workflow/src/index.ts`](../packages/workflow/graph-workflow/src/index.ts)
 
 ```ts config-catalog
-/** Configuration for the graph workflow service; every field is validated at load. */
+/**
+ * Public graph workflow plugin configuration. `enabled` controls tool and
+ * command registration at activation and applies after restart; every other
+ * field is live.
+ */
 export interface Config {
-  /** Whether the driver and tool are active (default false). */
-  enabled?: boolean
+  /** Whether the driver and tool are active (default false); applies after restart. */
+  enabled: boolean
   /** Relative bundle root under the Session workspace (default `workflows`). */
-  workflowsRoot?: string
+  workflowsRoot: Volatile<string>
   /** Maximum injected step turns per run (1-10000, default 200). */
-  maxTurns?: number
+  maxTurns: Volatile<number>
   /** Maximum rejected model outputs before a step fails (0-20, default 3). */
-  maxRejections?: number
+  maxRejections: Volatile<number>
   /** Strict validation for generated bundles (default false). */
-  strict?: boolean
+  strict: Volatile<boolean>
   /** Default `max_events` when a bundle omits it (1-100000, default 1000). */
-  defaultMaxEvents?: number
+  defaultMaxEvents: Volatile<number>
   /** Default `max_attempts` when a step omits it (1-100, default 10). */
-  defaultMaxAttempts?: number
+  defaultMaxAttempts: Volatile<number>
   /** Step timeout ceiling in seconds; 0 means no deadline (0-86400, default 0). */
-  defaultStepTimeoutSeconds?: number
+  defaultStepTimeoutSeconds: Volatile<number>
   /** Workflow subdirectory inside a skill bundle (default `workflows`). */
-  skillBundleSubdir?: string
+  skillBundleSubdir: Volatile<string>
   /** Distillation limits and command enablement. */
-  distill?: DistillConfig
+  distill: LiveDistillConfig
 }
 
-/** Public distillation configuration nested under the graph workflow config. */
-export interface DistillConfig {
+/**
+ * Live distillation configuration nested under the graph workflow config.
+ * `commandEnabled` controls command registration at activation and applies
+ * after restart; every other field is read at each distillation use.
+ */
+export interface LiveDistillConfig {
   /** Maximum source sessions accepted by one distillation (1-100, default 10). */
-  maxSessions?: number
+  readonly maxSessions: Volatile<number>
   /** Maximum output tokens for one synthesis attempt (256-64000, default 16000). */
-  maxTokens?: number
+  readonly maxTokens: Volatile<number>
   /** Hard deadline for one synthesis attempt in seconds (10-1800, default 180). */
-  timeoutSeconds?: number
+  readonly timeoutSeconds: Volatile<number>
   /** Total transcript evidence budget in characters (1000-5000000, default 360000). */
-  transcriptMaxChars?: number
+  readonly transcriptMaxChars: Volatile<number>
   /** Minimum per-session evidence budget in characters (100-1000000, default 12000). */
-  perSessionMinChars?: number
+  readonly perSessionMinChars: Volatile<number>
   /** Maximum characters retained for one tool-call argument string (0-1000000, default 800). */
-  toolArgsMaxChars?: number
+  readonly toolArgsMaxChars: Volatile<number>
   /** Maximum characters retained for one tool result (100-1000000, default 2400). */
-  toolResultMaxChars?: number
+  readonly toolResultMaxChars: Volatile<number>
   /** Leading characters retained when a tool result is elided (0-1000000, default 1200). */
-  toolResultHeadChars?: number
+  readonly toolResultHeadChars: Volatile<number>
   /** Trailing characters retained when a tool result is elided (0-1000000, default 800). */
-  toolResultTailChars?: number
+  readonly toolResultTailChars: Volatile<number>
   /** Maximum model attempts including one repair/truncation retry (1-4, default 2). */
-  maxAttempts?: number
+  readonly maxAttempts: Volatile<number>
   /** Maximum draft slug and generated step-slug length in characters (3-64, default 48). */
-  maxSlugLength?: number
+  readonly maxSlugLength: Volatile<number>
   /** Maximum marked wasted ids folded from a source session (1-5000, default 500). */
-  wastedIdsLimit?: number
-  /** Whether the `/workflow save` human command is registered (default true). */
-  commandEnabled?: boolean
+  readonly wastedIdsLimit: Volatile<number>
+  /** Whether the `/workflow save` human command is registered (default true); applies after restart. */
+  readonly commandEnabled: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-graph-workflow -->
@@ -6186,17 +6212,21 @@ export interface Config {
 ## `@deepseek-ai/dsh-tool-graph-workflow`
 
 - `inject`: `tools` · `graphWorkflows`
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
 - `source`: [`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
 
 ```ts config-catalog
-/** Tool configuration. */
+/**
+ * Tool configuration. `toolName` and `distillToolName` register tools at
+ * activation and apply after restart; `maxResultChars` is read live at each call.
+ */
 export interface Config {
-  /** Model-facing workflow-run tool name (default `workflow_run`). */
+  /** Model-facing workflow-run tool name (default `workflow_run`); applies after restart. */
   toolName?: string
-  /** Model-facing workflow-distill tool name (default `workflow_distill`). */
+  /** Model-facing workflow-distill tool name (default `workflow_distill`); applies after restart. */
   distillToolName?: string
   /** Rendered result ceiling in characters (1-1000000, default 50000). */
-  maxResultChars?: number
+  maxResultChars: Volatile<number>
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-graph-workflow -->
@@ -7117,6 +7147,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-coworker` | — | [`packages/client/ui-settings-coworker/src/index.ts`](../packages/client/ui-settings-coworker/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-shell` | — | [`packages/client/ui-settings-shell/src/index.ts`](../packages/client/ui-settings-shell/src/index.ts) |
@@ -7241,6 +7272,7 @@ export interface Config {
 | `@deepseek-ai/dsh-client-test-runtime` | — | [`packages/test-support/client-runtime/src/index.ts`](../packages/test-support/client-runtime/src/index.ts) |
 | `@deepseek-ai/dsh-client-web` | — | [`packages/client/web/src/index.ts`](../packages/client/web/src/index.ts) |
 | `@deepseek-ai/dsh-cmdline` | — | [`packages/boot/cmdline/src/index.ts`](../packages/boot/cmdline/src/index.ts) |
+| `@deepseek-ai/dsh-coworker-bundle` | — | [`packages/bundle/coworker-bundle/src/index.ts`](../packages/bundle/coworker-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-deque` | — | [`packages/util/deque/src/index.ts`](../packages/util/deque/src/index.ts) |
 | `@deepseek-ai/dsh-error` | — | [`packages/util/error/src/index.ts`](../packages/util/error/src/index.ts) |
 | `@deepseek-ai/dsh-experimental-badge-skill-bundle` | — | [`packages/experimental/badge-skill-bundle/src/index.ts`](../packages/experimental/badge-skill-bundle/src/index.ts) |

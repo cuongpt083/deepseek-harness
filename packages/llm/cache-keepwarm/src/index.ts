@@ -7,6 +7,7 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-settings'
 import z from '@deepseek-ai/schemastery'
 import type { GenerateOptions, LlmCacheCapabilities, StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
 import type { Session } from '@deepseek-ai/dsh-session'
@@ -21,7 +22,7 @@ import {
   assertKnownConfigKeys,
   resolveCacheKeepWarmConfig,
 } from './config.ts'
-import type { Config, ResolvedCacheKeepWarmConfig } from './config.ts'
+import type { CacheKeepWarmConfigInput, Config, ResolvedCacheKeepWarmConfig } from './config.ts'
 import { captureKeepWarmRequest } from './capture.ts'
 import type { KeepWarmCapture } from './capture.ts'
 import {
@@ -127,6 +128,24 @@ function snapshotStatus(state: CacheKeepWarmRuntimeState): CacheKeepWarmStatus {
 }
 
 
+/** Read one resolved volatile configuration into the plain resolution input. */
+function readInput(config: Config): CacheKeepWarmConfigInput {
+  return {
+    enabled: config.enabled.get(),
+    strategy: config.strategy.get(),
+    window_minutes: config.window_minutes.get(),
+    max_pings: config.max_pings.get(),
+    lead_seconds: config.lead_seconds.get(),
+    tick_seconds: config.tick_seconds.get(),
+    ttl_override_seconds: config.ttl_override_seconds.get(),
+    route_families: config.route_families.get(),
+    family_policies: config.family_policies.get(),
+    failure_threshold: config.failure_threshold.get(),
+    failure_window_seconds: config.failure_window_seconds.get(),
+    command_enabled: config.command_enabled,
+  }
+}
+
 /**
  * Service owning cache keep-warm policy resolution, capture reconstruction,
  * runner lifecycle, and durable per-session overrides.
@@ -134,10 +153,9 @@ function snapshotStatus(state: CacheKeepWarmRuntimeState): CacheKeepWarmStatus {
 export class CacheKeepWarmService extends Service {
   static inject = ['sessions', 'llm', 'tokenMeter', 'sessionProjections']
 
-  static Config: z<Config> = ConfigSchema
+  static Config: z<CacheKeepWarmConfigInput, Config> = ConfigSchema
 
-  /** Fully resolved configuration for this service instance. */
-  readonly config: ResolvedCacheKeepWarmConfig
+  private readonly live: Config
   private readonly startedAt = Date.now()
   private projection!: ProjectionHandle<CacheKeepWarmOverrideState & { revision: number }>
   private readonly runtime = new WeakMap<Session, CacheKeepWarmRuntimeState>()
@@ -147,14 +165,33 @@ export class CacheKeepWarmService extends Service {
   private ticking = false
   private disposed = false
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'cacheKeepWarm')
     assertKnownConfigKeys(config)
-    this.config = resolveCacheKeepWarmConfig(config)
+    this.live = config
+    resolveCacheKeepWarmConfig(readInput(config))
+    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  }
+
+  /** Fully resolved configuration sampled from the live references. */
+  get config(): ResolvedCacheKeepWarmConfig {
+    return resolveCacheKeepWarmConfig(readInput(this.live))
+  }
+
+  /** Reject a volatile update whose resolved policy is invalid before it commits. */
+  private installConfigValidation(): void {
+    const owner = this.ctx.fiber
+    this.ctx.on('internal/config', (fiber, next) => {
+      const candidate: unknown = next()
+      if (fiber !== owner) return candidate
+      resolveCacheKeepWarmConfig(readInput(candidate as Config))
+      return candidate
+    }, { prepend: true })
   }
 
   /** Register projection, suppression tracking, command, and runner timer. */
   protected async [Service.init](): Promise<void> {
+    this.installConfigValidation()
     this.projection = await this.ctx.sessionProjections.register(cacheWarmProjection)
     this.installRealRequestTracking()
     if (this.config.command_enabled) this.installCommand()

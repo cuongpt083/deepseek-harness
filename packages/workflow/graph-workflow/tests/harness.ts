@@ -10,7 +10,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import GraphWorkflowService from '../src/index.ts'
-import type { Config } from '../src/index.ts'
+import type { GraphWorkflowConfigInput as Config } from '../src/index.ts'
 
 export type Script = ConstructorParameters<typeof MockAdapter>[0]
 
@@ -60,6 +60,7 @@ export interface LoopHarness {
   agent: Agent
   root: string
   service: GraphWorkflowService
+  serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }
 
 export async function loopHarness(
@@ -74,7 +75,7 @@ export async function loopHarness(
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
   await ctx.plugin(AgentLoop, {})
-  await ctx.plugin(GraphWorkflowService, {
+  const serviceFiber = await ctx.plugin(GraphWorkflowService, {
     enabled: true,
     workflowsRoot: 'workflows',
     maxTurns: 50,
@@ -88,7 +89,7 @@ export async function loopHarness(
   })
   const id = brandString<SessionId>(`graph-${Math.random().toString(36).slice(2)}`)
   const agent = await ctx.agentLoop.create(id, { provider: 'mock', model: 'mock' }, { cwd: root })
-  return { ctx, adapter, agent, root, service: ctx.graphWorkflows }
+  return { ctx, adapter, agent, root, service: ctx.graphWorkflows, serviceFiber }
 }
 
 export function jsonResponse(value: unknown): ReturnType<typeof textResponse> {

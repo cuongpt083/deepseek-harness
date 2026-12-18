@@ -125,11 +125,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Advisor service owning config, state reads, pure delegates, and consult flow.',
     methods: [
       {
-        signature: 'readonly config: ResolvedAdvisorConfig',
-        description: 'Fully resolved configuration for this service instance.',
-        parameters: [],
-      },
-      {
         signature: 'readonly bootId: string',
         description: 'Process-local boot id invalidating approvals across restarts.',
         parameters: [],
@@ -724,11 +719,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Service owning cache keep-warm policy resolution, capture reconstruction, runner lifecycle, and durable per-session overrides.',
     methods: [
       {
-        signature: 'readonly config: ResolvedCacheKeepWarmConfig',
-        description: 'Fully resolved configuration for this service instance.',
-        parameters: [],
-      },
-      {
         signature: 'stateOf(session: Session): CacheKeepWarmOverrideState & { revision: number }',
         description: 'Read projected per-session override state without appending events.',
         parameters: [{ name: 'session', description: 'Session whose override events are folded.' }],
@@ -1145,11 +1135,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Service owning cold-cache payload decisions, host and message projections, wasted-context drop handoff, and warm-cache system-prompt freezing.',
     methods: [
       {
-        signature: 'readonly config: ResolvedContextOptimizerConfig',
-        description: 'Fully resolved configuration for this service instance.',
-        parameters: [],
-      },
-      {
         signature: 'stateOf(session: Session): OptimizerProjectionState',
         description: 'Read projected optimizer state without appending events.',
         parameters: [{ name: 'session', description: 'Session whose optimizer events are folded.' }],
@@ -1168,11 +1153,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     summary: 'Service owning wasted-context marking, the host projection, the message projection, and cold-cache pair-drop decisions.',
     description: 'Service owning wasted-context marking, the host projection, the message projection, and cold-cache pair-drop decisions.',
     methods: [
-      {
-        signature: 'readonly config: ResolvedContextWastedConfig',
-        description: 'Fully resolved configuration for this service instance.',
-        parameters: [],
-      },
       {
         signature: 'stateOf(session: Session): WastedContextState',
         description: 'Read projected wasted-context state without appending events.',
@@ -2909,11 +2889,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     summary: 'Service owning graph workflow execution, scheduling, and durable projection.',
     description: 'Service owning graph workflow execution, scheduling, and durable projection.',
     methods: [
-      {
-        signature: 'readonly config: ResolvedGraphWorkflowConfig',
-        description: 'Resolved configuration for this service instance.',
-        parameters: [],
-      },
       {
         signature: 'status(target: Agent | Session): GraphWorkflowProjectionState',
         description: 'Read projected graph workflow state for a live Session or Agent without side effects.',
@@ -9623,10 +9598,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ExecutionEnvironmentSnapshot {\n    readonly shellImpl?: ShellImplementation;\n    readonly shellVersion?: string;\n    readonly sandboxMode?: SandboxMode;\n    readonly sandboxRunner?: SandboxRunner;\n    readonly sandboxEnforcement?: SandboxEnforcement;\n}',
   },
   {
-    name: 'FamilyPolicyConfig',
-    declaration: 'export interface FamilyPolicyConfig {\n    ttl_seconds?: number;\n    long_ttl_seconds?: number;\n    lead_seconds?: number;\n    ping_cap?: number;\n    guaranteed?: boolean;\n}',
-  },
-  {
     name: 'FeedbackCategory',
     declaration: 'export type FeedbackCategory = \'task-result\' | \'instruction-following\' | \'product-interaction\' | \'service-stability\' | \'resource-cost\' | \'security-privacy-permission\' | \'other\';',
   },
@@ -12379,40 +12350,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResolvedAlwaysRetryPolicy extends ResolvedRetryBackoff {\n    readonly mode: \'always\';\n}',
   },
   {
-    name: 'ResolvedCacheKeepWarmConfig',
-    declaration: 'export interface ResolvedCacheKeepWarmConfig {\n    readonly enabled: boolean;\n    readonly strategy: KeepWarmStrategy;\n    readonly window_minutes: number;\n    readonly max_pings: number;\n    readonly lead_seconds: number;\n    readonly tick_seconds: number;\n    readonly ttl_override_seconds: number | null;\n    readonly route_families: Readonly<Record<string, CacheFamily>>;\n    readonly family_policies: Readonly<Partial<Record<CacheFamily, Readonly<FamilyPolicyConfig>>>>;\n    readonly failure_threshold: number;\n    readonly failure_window_seconds: number;\n    readonly command_enabled: boolean;\n}',
-  },
-  {
     name: 'ResolvedConfig',
     declaration: 'export interface ResolvedConfig {\n    readonly thresholdChars: number;\n    readonly headChars: number;\n    readonly tailChars: number;\n}',
-  },
-  {
-    name: 'ResolvedContextOptimizerConfig',
-    declaration: 'export interface ResolvedContextOptimizerConfig {\n    readonly enabled: boolean;\n    readonly optimize: boolean;\n    readonly trim: ResolvedTrimConfig;\n    readonly pruning: ResolvedPruningConfig;\n    readonly freeze_system_prompt: boolean;\n    readonly freeze_max_hold_minutes: number;\n    readonly cache_ttl_seconds: number | null;\n}',
-  },
-  {
-    name: 'ResolvedContextWastedConfig',
-    declaration: 'export interface ResolvedContextWastedConfig {\n    readonly enabled: boolean;\n    readonly maxIds: number;\n    readonly cold_after_seconds: number;\n    readonly drop_pair: boolean;\n}',
   },
   {
     name: 'ResolvedCredential',
     declaration: 'export interface ResolvedCredential {\n    value: string;\n    source: string;\n}',
   },
   {
-    name: 'ResolvedDistillConfig',
-    declaration: 'export interface ResolvedDistillConfig {\n    readonly maxSessions: number;\n    readonly maxTokens: number;\n    readonly timeoutSeconds: number;\n    readonly transcriptMaxChars: number;\n    readonly perSessionMinChars: number;\n    readonly toolArgsMaxChars: number;\n    readonly toolResultMaxChars: number;\n    readonly toolResultHeadChars: number;\n    readonly toolResultTailChars: number;\n    readonly maxAttempts: number;\n    readonly maxSlugLength: number;\n    readonly wastedIdsLimit: number;\n    readonly commandEnabled: boolean;\n}',
-  },
-  {
-    name: 'ResolvedGraphWorkflowConfig',
-    declaration: 'export interface ResolvedGraphWorkflowConfig {\n    readonly enabled: boolean;\n    readonly workflowsRoot: string;\n    readonly maxTurns: number;\n    readonly maxRejections: number;\n    readonly strict: boolean;\n    readonly defaultMaxEvents: number;\n    readonly defaultMaxAttempts: number;\n    readonly defaultStepTimeoutSeconds: number;\n    readonly skillBundleSubdir: string;\n    readonly distill: ResolvedDistillConfig;\n}',
-  },
-  {
     name: 'ResolvedNormalRetryPolicy',
     declaration: 'export interface ResolvedNormalRetryPolicy extends ResolvedRetryBackoff {\n    readonly mode: \'normal\';\n    readonly maxRetries: number;\n    readonly retryableCodes: readonly string[];\n}',
-  },
-  {
-    name: 'ResolvedPruningConfig',
-    declaration: 'export interface ResolvedPruningConfig {\n    readonly enabled: boolean;\n    readonly keep_last_assistants: number;\n    readonly soft_trim_ratio: number;\n    readonly hard_clear_ratio: number;\n    readonly min_prunable_tool_chars: number;\n}',
   },
   {
     name: 'ResolvedRetryBackoff',
@@ -12425,10 +12372,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ResolvedSubagentStartRequest',
     declaration: 'export interface ResolvedSubagentStartRequest extends SubagentStartRequest {\n    readonly cwd: string;\n}',
-  },
-  {
-    name: 'ResolvedTrimConfig',
-    declaration: 'export interface ResolvedTrimConfig {\n    readonly enabled: boolean;\n    readonly max_turns: number;\n}',
   },
   {
     name: 'RestartReason',

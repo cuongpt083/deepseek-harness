@@ -100,7 +100,8 @@ export interface GraphWorkflowAcceptChangeRequest {
 /** Runtime dependencies constructed after the projection handle is ready. */
 export interface GraphWorkflowRuntimeDeps {
   ctx: Context
-  config: ResolvedGraphWorkflowConfig
+  /** Reads the current resolved configuration at each use. */
+  config: () => ResolvedGraphWorkflowConfig
   projection: ProjectionHandle<GraphWorkflowProjectionState>
 }
 
@@ -167,7 +168,7 @@ function isHumanPrompt(message: UserMessage): boolean {
  */
 export class GraphWorkflowRuntime {
   private readonly ctx: Context
-  private readonly config: ResolvedGraphWorkflowConfig
+  private readonly configSource: () => ResolvedGraphWorkflowConfig
   private readonly projection: ProjectionHandle<GraphWorkflowProjectionState>
   private readonly queues = new WeakMap<Agent, Promise<void>>()
   private readonly activeJobs = new Map<string, (outcome: JobOutcome) => void>()
@@ -177,8 +178,13 @@ export class GraphWorkflowRuntime {
 
   constructor(deps: GraphWorkflowRuntimeDeps) {
     this.ctx = deps.ctx
-    this.config = deps.config
+    this.configSource = deps.config
     this.projection = deps.projection
+  }
+
+  /** Current resolved configuration sampled at each use. */
+  private get config(): ResolvedGraphWorkflowConfig {
+    return this.configSource()
   }
 
   /**

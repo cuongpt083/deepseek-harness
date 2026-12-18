@@ -28,6 +28,9 @@
     },
     {
       "path": "../graph-workflow"
+    },
+    {
+      "path": "../../settings/settings"
     }
   ]
 }

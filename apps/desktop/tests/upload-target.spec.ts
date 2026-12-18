@@ -68,6 +68,24 @@ describe('desktop upload command', () => {
       expect(tagDesktopRelease).not.toHaveBeenCalled()
     }
   })
+  it('accepts the Linux x64 AppImage target for upload and purge', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    vi.mocked(loadDesktopPackageEnvironment).mockReturnValue(productionEnvironment)
+    vi.mocked(createDesktopUploadPlan).mockResolvedValue({
+      environment: 'production', target: 'linux-x64', version: '1.2.3',
+      publicUrl: 'https://download.deepseek.com/desktop/dsh-latest-linux-x64.AppImage',
+      bucket: 'fixture-bucket', secretIdEnvName: 'DOWNLOAD_PROD_COS_SECRET_ID',
+      secretKeyEnvName: 'DOWNLOAD_PROD_COS_SECRET_KEY', artifacts: [], commit: '0'.repeat(40), dirty: false,
+    })
+    vi.mocked(uploadDesktopRelease).mockResolvedValue('fixture-records')
+    vi.mocked(tagDesktopRelease).mockReturnValue({ status: 'created', tag: 'desktop-v1.2.3' })
+    await uploadDesktopTarget(['linux-x64', '--latest'])
+    expect(loadDesktopPackageEnvironment).toHaveBeenCalledWith('linux')
+    expect(createDesktopUploadPlan).toHaveBeenCalledWith('linux-x64', { environment: productionEnvironment, latest: true })
+    expect(purgeDesktopInstaller).toHaveBeenCalledWith(expect.objectContaining({
+      publicUrl: 'https://download.deepseek.com/desktop/dsh-latest-linux-x64.AppImage',
+    }))
+  })
 })
 
 const productionEnvironment = {

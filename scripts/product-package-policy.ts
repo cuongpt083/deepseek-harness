@@ -46,6 +46,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/connector/feishu': { category: 'optional', reason: 'Separately installed app plugin: the Feishu CLI, its skills, and the account operations of a user-authorized Feishu account.' },
   'packages/connector/tencent-meeting': { category: 'optional', reason: 'Separately installed app plugin that requires tmeet and a user-authorized Tencent Meeting account.' },
   'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
+  'packages/bundle/coworker-bundle': { category: 'optional', reason: 'Optional coworker bundle installed explicitly into a profile; no shipped profile selects it.' },
+  'packages/client/ui-settings-coworker': { category: 'optional', reason: 'Coworker settings page mounted only by the optional coworker bundle.' },
   'packages/advisor/tool-advisor': { category: 'optional', reason: 'Model-facing advisor tool registered with the advisor service.' },
   'packages/advisor/advisor-driver': { category: 'optional', reason: 'Agent-lifecycle driver bound to the advisor service.' },
   'packages/llm/cache-keepwarm': { category: 'optional', reason: 'Prompt-cache keep-warm service mounted through a disabled base bundle row and enabled explicitly by a profile patch.' },

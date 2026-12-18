@@ -1799,6 +1799,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/cosmokit':
+        specifier: link:../../../vendor/cosmokit
+        version: link:../../../vendor/cosmokit
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
@@ -3156,12 +3159,6 @@ importers:
       '@deepseek-ai/cordis-plugin-timer':
         specifier: workspace:~
         version: link:../../../vendor/timer
-      '@deepseek-ai/dsh-advisor':
-        specifier: workspace:*
-        version: link:../../advisor/advisor
-      '@deepseek-ai/dsh-advisor-driver':
-        specifier: workspace:*
-        version: link:../../advisor/advisor-driver
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
@@ -3195,9 +3192,6 @@ importers:
       '@deepseek-ai/dsh-bash-sandbox':
         specifier: workspace:*
         version: link:../../shell/bash-sandbox
-      '@deepseek-ai/dsh-cache-keepwarm':
-        specifier: workspace:*
-        version: link:../../llm/cache-keepwarm
       '@deepseek-ai/dsh-cli-account':
         specifier: workspace:*
         version: link:../../connector/cli-account
@@ -3225,12 +3219,6 @@ importers:
       '@deepseek-ai/dsh-config-editor':
         specifier: workspace:*
         version: link:../../boot/config-editor
-      '@deepseek-ai/dsh-context-optimizer':
-        specifier: workspace:*
-        version: link:../../context/context-optimizer
-      '@deepseek-ai/dsh-context-wasted':
-        specifier: workspace:*
-        version: link:../../context/context-wasted
       '@deepseek-ai/dsh-credentials-local':
         specifier: workspace:*
         version: link:../../credentials/credentials-local
@@ -3258,9 +3246,6 @@ importers:
       '@deepseek-ai/dsh-goal-round-driver':
         specifier: workspace:*
         version: link:../../goal/goal-round-driver
-      '@deepseek-ai/dsh-graph-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/graph-workflow
       '@deepseek-ai/dsh-hmr':
         specifier: workspace:*
         version: link:../../boot/hmr
@@ -3393,9 +3378,6 @@ importers:
       '@deepseek-ai/dsh-token-meter':
         specifier: workspace:*
         version: link:../../llm/token-meter
-      '@deepseek-ai/dsh-tool-advisor':
-        specifier: workspace:*
-        version: link:../../advisor/tool-advisor
       '@deepseek-ai/dsh-tool-agent-team':
         specifier: workspace:*
         version: link:../../team/tool-agent-team
@@ -3405,9 +3387,6 @@ importers:
       '@deepseek-ai/dsh-tool-call-timeout-policy':
         specifier: workspace:*
         version: link:../../guard/timeout-policy
-      '@deepseek-ai/dsh-tool-context-wasted':
-        specifier: workspace:*
-        version: link:../../context/tool-context-wasted
       '@deepseek-ai/dsh-tool-fs':
         specifier: workspace:*
         version: link:../../fs/tool-fs
@@ -3417,9 +3396,6 @@ importers:
       '@deepseek-ai/dsh-tool-goal':
         specifier: workspace:*
         version: link:../../goal/tool-goal
-      '@deepseek-ai/dsh-tool-graph-workflow':
-        specifier: workspace:*
-        version: link:../../workflow/tool-graph-workflow
       '@deepseek-ai/dsh-tool-jobs':
         specifier: workspace:*
         version: link:../../jobs/tool-jobs
@@ -3492,6 +3468,43 @@ importers:
       '@deepseek-ai/dsh-working-directory-context':
         specifier: workspace:*
         version: link:../../context/working-directory-context
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
+  packages/bundle/coworker-bundle:
+    dependencies:
+      '@deepseek-ai/dsh-advisor':
+        specifier: workspace:*
+        version: link:../../advisor/advisor
+      '@deepseek-ai/dsh-advisor-driver':
+        specifier: workspace:*
+        version: link:../../advisor/advisor-driver
+      '@deepseek-ai/dsh-cache-keepwarm':
+        specifier: workspace:*
+        version: link:../../llm/cache-keepwarm
+      '@deepseek-ai/dsh-client-ui-settings-coworker':
+        specifier: workspace:*
+        version: link:../../client/ui-settings-coworker
+      '@deepseek-ai/dsh-context-optimizer':
+        specifier: workspace:*
+        version: link:../../context/context-optimizer
+      '@deepseek-ai/dsh-context-wasted':
+        specifier: workspace:*
+        version: link:../../context/context-wasted
+      '@deepseek-ai/dsh-graph-workflow':
+        specifier: workspace:*
+        version: link:../../workflow/graph-workflow
+      '@deepseek-ai/dsh-tool-advisor':
+        specifier: workspace:*
+        version: link:../../advisor/tool-advisor
+      '@deepseek-ai/dsh-tool-context-wasted':
+        specifier: workspace:*
+        version: link:../../context/tool-context-wasted
+      '@deepseek-ai/dsh-tool-graph-workflow':
+        specifier: workspace:*
+        version: link:../../workflow/tool-graph-workflow
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -7606,6 +7619,54 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  packages/client/ui-settings-coworker:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-api-remotes':
+        specifier: workspace:*
+        version: link:../../api/remotes
+      '@deepseek-ai/dsh-client-locale':
+        specifier: workspace:*
+        version: link:../locale
+      '@deepseek-ai/dsh-client-store':
+        specifier: workspace:*
+        version: link:../store
+      '@deepseek-ai/dsh-client-test-runtime':
+        specifier: workspace:*
+        version: link:../../test-support/client-runtime
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../ui-primitives
+      '@deepseek-ai/dsh-client-ui-renderer':
+        specifier: workspace:*
+        version: link:../ui-renderer
+      '@deepseek-ai/dsh-client-ui-settings':
+        specifier: workspace:*
+        version: link:../ui-settings
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../ui-slots
+      '@deepseek-ai/dsh-settings':
+        specifier: workspace:*
+        version: link:../../settings/settings
+      '@deepseek-ai/dsh-util-values':
+        specifier: workspace:*
+        version: link:../../util/values
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.2))(@types/react@19.3.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
   packages/client/ui-settings-general:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -10561,6 +10622,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/cosmokit':
+        specifier: link:../../../vendor/cosmokit
+        version: link:../../../vendor/cosmokit
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
@@ -10619,6 +10683,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/cosmokit':
+        specifier: link:../../../vendor/cosmokit
+        version: link:../../../vendor/cosmokit
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
@@ -18724,6 +18791,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/cosmokit':
+        specifier: link:../../../vendor/cosmokit
+        version: link:../../../vendor/cosmokit
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent
@@ -24882,6 +24952,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/cosmokit':
+        specifier: link:../../../vendor/cosmokit
+        version: link:../../../vendor/cosmokit
       '@deepseek-ai/dsh-advisor':
         specifier: workspace:*
         version: link:../../advisor/advisor
@@ -24982,6 +25055,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
+      '@deepseek-ai/cosmokit':
+        specifier: link:../../../vendor/cosmokit
+        version: link:../../../vendor/cosmokit
       '@deepseek-ai/dsh-agent':
         specifier: workspace:*
         version: link:../../core/agent

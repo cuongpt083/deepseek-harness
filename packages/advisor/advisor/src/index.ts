@@ -13,6 +13,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import type {} from '@deepseek-ai/dsh-settings'
 import type { ContentBlock, LlmRequestPurpose, ReasoningEffortId, RequestMessage } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-working-directory'
@@ -20,9 +21,10 @@ import type {} from '@deepseek-ai/dsh-working-directory'
 import {
   ConfigSchema,
   assertKnownConfigKeys,
+  readAdvisorInput,
   resolveAdvisorConfig,
 } from './config.ts'
-import type { Config, ResolvedAdvisorConfig } from './config.ts'
+import type { AdvisorConfigInput, Config, ResolvedAdvisorConfig } from './config.ts'
 import { AdvisorConsultId, AdvisorError } from './error.ts'
 import {
   buildConsultPrompt,
@@ -204,10 +206,9 @@ function normalizeReview(raw: AdvisorReviewRecord, bootId: string): AdvisorRevie
 export class AdvisorService extends Service {
   static inject = ['sessions', 'sessionProjections', 'llm']
 
-  static Config: z<Config> = ConfigSchema
+  static Config: z<AdvisorConfigInput, Config> = ConfigSchema
 
-  /** Fully resolved configuration for this service instance. */
-  readonly config: ResolvedAdvisorConfig
+  private readonly live: Config
   /** Process-local boot id invalidating approvals across restarts. */
   readonly bootId: string
   private projection!: ProjectionHandle<AdvisorProjectionState>
@@ -216,15 +217,29 @@ export class AdvisorService extends Service {
   private readonly sessionScopes = new Map<string, Set<string>>()
   private readonly circuit = new Map<string, CircuitState>()
 
-  constructor(ctx: Context, config: Config = {}) {
+  constructor(ctx: Context, config: Config) {
     super(ctx, 'advisor')
     assertKnownConfigKeys(config)
-    this.config = resolveAdvisorConfig(config)
+    this.live = config
+    resolveAdvisorConfig(readAdvisorInput(config))
     this.bootId = randomUUID()
+    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })
+  }
+
+  /** Fully resolved configuration sampled from the live references. */
+  get config(): ResolvedAdvisorConfig {
+    return resolveAdvisorConfig(readAdvisorInput(this.live))
   }
 
   /** Register the durable projection and the tool-note message projection. */
   protected async [Service.init](): Promise<void> {
+    const owner = this.ctx.fiber
+    this.ctx.on('internal/config', (fiber, next) => {
+      const candidate: unknown = next()
+      if (fiber !== owner) return candidate
+      resolveAdvisorConfig(readAdvisorInput(candidate as Config))
+      return candidate
+    }, { prepend: true })
     this.projection = await this.ctx.sessionProjections.register(advisorProjection)
     const releaseProjection = this.ctx.sessions.registerMessageProjection(advisorToolNoteProjection)
     this.ctx.effect(() => releaseProjection)

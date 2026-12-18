@@ -1,0 +1,72 @@
+# The optional coworker bundle: advisor, graph workflows, cache keep-warm,
+# wasted-context marking, context optimization, and the Coworker settings page.
+# Install it into a profile with `dsh plugin --profile <name> add
+# @deepseek-ai/dsh-coworker-bundle`; no shipped profile selects it by default.
+- insert:
+    - id: graph-workflow
+      name: '@deepseek-ai/dsh-graph-workflow'
+      config:
+        enabled: false
+        workflowsRoot: workflows
+        maxTurns: 200
+        maxRejections: 3
+        strict: false
+
+    - id: tool-graph-workflow
+      name: '@deepseek-ai/dsh-tool-graph-workflow'
+      config:
+        toolName: workflow_run
+        maxResultChars: 50000
+
+    - id: advisor
+      name: '@deepseek-ai/dsh-advisor'
+      config:
+        preset: ''
+
+    - id: tool-advisor
+      name: '@deepseek-ai/dsh-tool-advisor'
+      config:
+        toolName: advisor
+
+    - id: advisor-driver
+      name: '@deepseek-ai/dsh-advisor-driver'
+      config: {}
+
+    - id: cache-keepwarm
+      name: '@deepseek-ai/dsh-cache-keepwarm'
+      config:
+        enabled: false
+        strategy: ping
+        window_minutes: 30
+
+    - id: context-wasted
+      name: '@deepseek-ai/dsh-context-wasted'
+      config:
+        enabled: false
+        maxIds: 500
+
+    - id: tool-context-wasted
+      name: '@deepseek-ai/dsh-tool-context-wasted'
+      config:
+        toolName: mark_context_wasted
+
+    - id: context-optimizer
+      name: '@deepseek-ai/dsh-context-optimizer'
+      config:
+        enabled: false
+        optimize: false
+        trim:
+          enabled: false
+          max_turns: 20
+        pruning:
+          enabled: false
+          keep_last_assistants: 3
+          soft_trim_ratio: 0.3
+          hard_clear_ratio: 0.5
+          min_prunable_tool_chars: 50000
+        freeze_system_prompt: false
+        freeze_max_hold_minutes: 60
+        cache_ttl_seconds: null
+
+    - id: ui-settings-coworker
+      name: '@deepseek-ai/dsh-client-ui-settings-coworker'

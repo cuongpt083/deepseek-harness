@@ -1,0 +1,59 @@
+{
+  "name": "@deepseek-ai/dsh-coworker-bundle",
+  "description": "Optional coworker capabilities bundle: advisor, graph workflows, cache keep-warm, wasted-context marking, context optimization, and the Coworker settings page",
+  "version": "0.3.0-rc.3",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "packages/bundle/coworker-bundle"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "cordis.patch.yml",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-advisor": "workspace:*",
+    "@deepseek-ai/dsh-advisor-driver": "workspace:*",
+    "@deepseek-ai/dsh-cache-keepwarm": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-settings-coworker": "workspace:*",
+    "@deepseek-ai/dsh-context-optimizer": "workspace:*",
+    "@deepseek-ai/dsh-context-wasted": "workspace:*",
+    "@deepseek-ai/dsh-graph-workflow": "workspace:*",
+    "@deepseek-ai/dsh-tool-advisor": "workspace:*",
+    "@deepseek-ai/dsh-tool-context-wasted": "workspace:*",
+    "@deepseek-ai/dsh-tool-graph-workflow": "workspace:*"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "workspace:~"
+  }
+}

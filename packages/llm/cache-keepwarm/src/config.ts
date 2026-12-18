@@ -3,6 +3,7 @@
  * @module @deepseek-ai/dsh-cache-keepwarm/config
  */
 
+import type { Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import type { CacheFamily, KeepWarmStrategy } from './policy.ts'
@@ -21,8 +22,8 @@ export interface FamilyPolicyConfig {
   guaranteed?: boolean
 }
 
-/** Public cache keep-warm plugin configuration. */
-export interface Config {
+/** Plain cache keep-warm input accepted by the schema and resolution helper. */
+export interface CacheKeepWarmConfigInput {
   /** Whether the runner performs keep-warm requests (default false). */
   enabled?: boolean
   /** Retention strategy: periodic short pings or one long-TTL kickstart. */
@@ -49,6 +50,37 @@ export interface Config {
   command_enabled?: boolean
 }
 
+/**
+ * Public cache keep-warm plugin configuration. Every field except
+ * `command_enabled` is live; the command registration applies after restart.
+ */
+export interface Config {
+  /** Whether the runner performs keep-warm requests (default false). */
+  enabled: Volatile<boolean>
+  /** Retention strategy: periodic short pings or one long-TTL kickstart. */
+  strategy: Volatile<KeepWarmStrategy>
+  /** Maximum idle window in minutes (1-120, default 30). */
+  window_minutes: Volatile<number>
+  /** Maximum successful pings per session window (0-100, default 4). */
+  max_pings: Volatile<number>
+  /** Seconds before expiry when a ping becomes due (0-3600, default 60). */
+  lead_seconds: Volatile<number>
+  /** Runner tick interval in seconds (1-3600, default 15). */
+  tick_seconds: Volatile<number>
+  /** Optional TTL override in seconds (30-86400) or null to use the family policy. */
+  ttl_override_seconds: Volatile<number | null>
+  /** Explicit route id to cache family mapping. */
+  route_families: Volatile<Record<string, CacheFamily>>
+  /** Per-family policy overrides keyed by family enum. */
+  family_policies: Volatile<Record<string, FamilyPolicyConfig>>
+  /** Consecutive failed pings before the failure backoff window opens (1-10, default 2). */
+  failure_threshold: Volatile<number>
+  /** Failure backoff window in seconds (1-3600, default 120). */
+  failure_window_seconds: Volatile<number>
+  /** Whether the `/cache-keepwarm` human command is registered (default true); applies after restart. */
+  command_enabled: boolean
+}
+
 /** Fully resolved cache keep-warm configuration. */
 export interface ResolvedCacheKeepWarmConfig {
   readonly enabled: boolean
@@ -66,7 +98,7 @@ export interface ResolvedCacheKeepWarmConfig {
 }
 
 /** Defaults for every cache keep-warm configuration field. */
-export const CACHE_KEEPWARM_DEFAULTS: Required<Config> = {
+export const CACHE_KEEPWARM_DEFAULTS: Required<CacheKeepWarmConfigInput> = {
   enabled: false,
   strategy: 'ping',
   window_minutes: 30,
@@ -91,19 +123,19 @@ const familyPolicySchema = z.object({
   guaranteed: z.boolean(),
 })
 
-/** Schemastery validation for {@link Config}. */
-export const ConfigSchema: z<Config> = z.object({
-  enabled: z.boolean().default(false),
-  strategy: z.union(['ping', 'ttl1h'] as const).default('ping'),
-  window_minutes: z.number().step(1).min(1).max(120).default(30),
-  max_pings: z.number().step(1).min(0).max(100).default(4),
-  lead_seconds: z.number().step(1).min(0).max(3600).default(60),
-  tick_seconds: z.number().step(1).min(1).max(3600).default(15),
-  ttl_override_seconds: z.union([z.number().step(1).min(30).max(86_400), z.const(null)]).default(null),
-  route_families: z.dict(z.union(FAMILIES)).default({}),
-  family_policies: z.dict(familyPolicySchema).default({}),
-  failure_threshold: z.number().step(1).min(1).max(10).default(2),
-  failure_window_seconds: z.number().step(1).min(1).max(3600).default(120),
+/** Schemastery validation for {@link Config}; `command_enabled` stays restart-required. */
+export const ConfigSchema: z<CacheKeepWarmConfigInput, Config> = z.object({
+  enabled: z.boolean().default(false).volatile(),
+  strategy: z.union(['ping', 'ttl1h'] as const).default('ping').volatile(),
+  window_minutes: z.number().step(1).min(1).max(120).default(30).volatile(),
+  max_pings: z.number().step(1).min(0).max(100).default(4).volatile(),
+  lead_seconds: z.number().step(1).min(0).max(3600).default(60).volatile(),
+  tick_seconds: z.number().step(1).min(1).max(3600).default(15).volatile(),
+  ttl_override_seconds: z.union([z.number().step(1).min(30).max(86_400), z.const(null)]).default(null).volatile(),
+  route_families: z.dict(z.union(FAMILIES)).default({}).volatile(),
+  family_policies: z.dict(familyPolicySchema).default({}).volatile(),
+  failure_threshold: z.number().step(1).min(1).max(10).default(2).volatile(),
+  failure_window_seconds: z.number().step(1).min(1).max(3600).default(120).volatile(),
   command_enabled: z.boolean().default(true),
 })
 
@@ -145,7 +177,7 @@ function validateFamilyPolicy(family: string, value: FamilyPolicyConfig): Family
  * @param config - raw plugin configuration.
  * @returns the fully resolved configuration.
  */
-export function resolveCacheKeepWarmConfig(config: Config = {}): ResolvedCacheKeepWarmConfig {
+export function resolveCacheKeepWarmConfig(config: CacheKeepWarmConfigInput = {}): ResolvedCacheKeepWarmConfig {
   const d = CACHE_KEEPWARM_DEFAULTS
   const routeFamilies: Record<string, CacheFamily> = {}
   for (const [route, family] of Object.entries(config.route_families ?? {})) {
@@ -184,7 +216,7 @@ export function resolveCacheKeepWarmConfig(config: Config = {}): ResolvedCacheKe
  * Reject unknown configuration keys before defaults hide typos.
  * @param config - raw config object.
  */
-export function assertKnownConfigKeys(config: Config): void {
+export function assertKnownConfigKeys(config: object): void {
   const allowed = new Set(Object.keys(CACHE_KEEPWARM_DEFAULTS))
   for (const key of Object.keys(config)) {
     if (!allowed.has(key)) {

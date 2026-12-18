@@ -49,8 +49,8 @@ async function fixture(
   await writeFile(join(repositoryRoot, 'package.json'), `${JSON.stringify({ version })}\n`)
   await writeFile(join(appRoot, 'package.json'), `${JSON.stringify({ version })}\n`)
 
-  const [os, arch] = target.split('-') as ['mac' | 'win', 'arm64' | 'x64']
-  const base = `deepseek-harness-${version}-${os}-${arch}`
+  const [os, arch] = target.split('-') as ['mac' | 'win' | 'linux', 'arm64' | 'x64']
+  const base = os === 'linux' ? `deepseek-harness-${version}-linux-x86_64` : `deepseek-harness-${version}-${os}-${arch}`
   const origin = environment === 'test'
     ? TEST_ORIGIN
     : 'https://download.deepseek.com'
@@ -61,9 +61,21 @@ async function fixture(
     version,
     environment,
     publicUrl: `${origin}/dsh-desk/${environment === 'test' ? `${RELEASE_ID}/` : ''}feeds/${target}/`,
+    commit: 'c'.repeat(40),
+    dirty: false,
   })}\n`)
 
-  if (os === 'mac') {
+  if (os === 'linux') {
+    const appImage = 'Linux AppImage fixture'
+    await writeFile(join(artifactsRoot, `${base}.AppImage`), appImage)
+    await writeFile(join(artifactsRoot, desktopUpdateMetadataFilename(version, 'linux', channel)), `${JSON.stringify({
+      version,
+      path: `${base}.AppImage`,
+      files: [{ url: `${base}.AppImage`, size: Buffer.byteLength(appImage), sha512: digest(appImage) }],
+      packages: { x64: { path: 'stale.7z' } },
+    })}\n`)
+  }
+  else if (os === 'mac') {
     const zip = 'signed macOS ZIP fixture'
     await writeFile(join(artifactsRoot, `${base}.zip`), zip)
     await writeFile(join(artifactsRoot, `${base}.zip.blockmap`), 'blockmap')
@@ -120,7 +132,7 @@ describe('desktop upload plan', () => {
   it('uploads only the selected latest installer to each deployment using the existing COS transport', async () => {
     const published = []
     for (const environment of ['production', 'test'] as const) {
-      for (const target of ['mac-arm64', 'mac-x64', 'win-x64'] as const) {
+      for (const target of ['mac-arm64', 'mac-x64', 'win-x64', 'linux-x64'] as const) {
         const paths = await fixture(target, '1.2.3', environment, 'stable')
         const plan = await createDesktopUploadPlan(target, { ...paths, latest: true })
         const loopback = await startCosLoopback()
@@ -135,7 +147,7 @@ describe('desktop upload plan', () => {
           expect(request.method).toBe('PUT')
           expect(request.path).toBe(`/${artifact.key}`)
           expect(request.body).toEqual(await readFile(artifact.path))
-          expect(request.headers['content-disposition']).toBe(`attachment; filename="deepseek-harness-1.2.3-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}"`)
+          expect(request.headers['content-disposition']).toBe(`attachment; filename="${target === 'linux-x64' ? 'deepseek-harness-1.2.3-linux-x86_64.AppImage' : `deepseek-harness-1.2.3-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}`}"`)
           expect(JSON.parse(await readFile(join(directory, 'result.json'), 'utf8'))).toMatchObject({
             success: true, confirmedPuts: 1, publicReadback: 'not-performed',
           })
@@ -355,6 +367,33 @@ describe('desktop upload plan', () => {
       }],
     })}\n`)
     await expect(createDesktopUploadPlan('mac-arm64', paths)).rejects.toThrow(/mac-arm64\.zip/u)
+  })
+
+  it.each(['test', 'production'] as const)('plans the Linux x64 AppImage for %s channels and fixed downloads', async (environment) => {
+    for (const channel of ['nightly', 'stable', 'develop'] as const) {
+      const paths = await fixture('linux-x64', '1.2.3', environment, channel)
+      const plan = await createDesktopUploadPlan('linux-x64', paths)
+      expect(plan.artifacts.map(artifact => artifact.key)).toEqual([
+        `dsh-desk/${environment === 'test' ? `${RELEASE_ID}/` : ''}bin/linux-x64${channel === 'nightly' ? '' : `/${channel}`}/deepseek-harness-1.2.3-linux-x86_64.AppImage`,
+        `dsh-desk/${environment === 'test' ? `${RELEASE_ID}/` : ''}feeds/linux-x64/${channel}-linux.yml`,
+      ])
+      const feed = plan.artifacts.find(artifact => artifact.channelMetadata)!
+      expect(load(feed.contents!)).not.toHaveProperty('packages')
+      expect(load(feed.contents!)).toMatchObject({
+        files: [{ url: `${new URL(plan.publicUrl).origin}/${plan.artifacts[0]!.key}` }],
+      })
+    }
+    const latest = await createDesktopUploadPlan('linux-x64', {
+      ...await fixture('linux-x64', '1.2.3', environment, 'stable'), latest: true,
+    })
+    expect(latest.artifacts).toHaveLength(1)
+    expect(latest.artifacts[0]).toMatchObject({
+      filename: 'dsh-latest-linux-x64.AppImage',
+      key: 'desktop/dsh-latest-linux-x64.AppImage',
+      contentType: 'application/octet-stream',
+      contentDisposition: 'attachment; filename="deepseek-harness-1.2.3-linux-x86_64.AppImage"',
+    })
+    expect(latest.publicUrl).toBe(`${environment === 'test' ? TEST_ORIGIN : 'https://download.deepseek.com'}/desktop/dsh-latest-linux-x64.AppImage`)
   })
 
   it('decouples target publication channels from the packaged channel marker', async () => {
