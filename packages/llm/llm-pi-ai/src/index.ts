@@ -30,7 +30,7 @@ import type { PiAiRowRoutes } from './registry.ts'
 import type { PiAiRequestHeaderContext } from './types.ts'
 
 export { PiAiAdapter } from './adapter.ts'
-export type { PiAiAdapterOptions } from './adapter.ts'
+export type { PiAiAdapterOptions, PiAiAuthInjection } from './adapter.ts'
 export type { PiAiRequestHeaderContext } from './types.ts'
 export { Config } from './config.ts'
 export type {

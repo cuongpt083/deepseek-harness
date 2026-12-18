@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/llm/llm-patcher/README.md
+/:
+  en: df8fe01fe2e5e362
+  zh: 0ca0f79fda9a0895
+/deepseek-ai-dsh-llm-patcher:
+  en: c56843fb00057eb2
+  zh: 0a0dfc035a865db8
+/deepseek-ai-dsh-llm-patcher/summary:
+  en: 4fc82f72ce716e98
+  zh: 6736931d77269533
+/deepseek-ai-dsh-llm-patcher/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 7700fa5814f0cfc3
+/deepseek-ai-dsh-llm-patcher/use-this-package:
+  en: 05f89fd650bb9b5f
+  zh: caccc71f286bd23b
+/deepseek-ai-dsh-llm-patcher/use-this-package/transform-rules:
+  en: 3c3c36ee291efed2
+  zh: b0485aa7f1c4d92f
+/deepseek-ai-dsh-llm-patcher/use-this-package/proxy-behavior:
+  en: e921380b1facfa38
+  zh: f8dad4dc7ef43089
+/deepseek-ai-dsh-llm-patcher/understand-the-implementation:
+  en: 6af90ba4e63dca21
+  zh: de10491e6a7ad630
+/deepseek-ai-dsh-llm-patcher/further-exploration:
+  en: b3b05e104e1186e9
+  zh: f18d6ee4874fc8f5
+/deepseek-ai-dsh-llm-patcher/model-experience:
+  en: c17105f5fec207d4
+  zh: 7126702673949ead
+/deepseek-ai-dsh-llm-patcher/model-experience/kv-cache-effect:
+  en: 3098878403ea8f16
+  zh: 1f4575d691414997
+/deepseek-ai-dsh-llm-patcher/known-limitations-and-deferred-work:
+  en: fabc6c032ef06c95
+  zh: ca3dc082cdc95b60
+/deepseek-ai-dsh-llm-patcher/known-limitations-and-deferred-work/dev-note:
+  en: 14fb9b56fef9faba
+  zh: e7cc770e94782a88

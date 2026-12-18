@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/llm/llm-anthropic-oauth/README.md
+/:
+  en: 0118628824902ee2
+  zh: b945f183a0da9b85
+/deepseek-ai-dsh-llm-anthropic-oauth:
+  en: 2a52720c96dfca25
+  zh: 05de6d50fb6a4aa8
+/deepseek-ai-dsh-llm-anthropic-oauth/summary:
+  en: d8115d370d20e0c2
+  zh: 0e62f2c249cd788d
+/deepseek-ai-dsh-llm-anthropic-oauth/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 63fd4fdd874e939c
+/deepseek-ai-dsh-llm-anthropic-oauth/use-this-package:
+  en: 339b280e1c4f5d8d
+  zh: a4a2d2912936bc26
+/deepseek-ai-dsh-llm-anthropic-oauth/understand-the-implementation:
+  en: 62b3665e4618b068
+  zh: 2ae559b64ecf3b15
+/deepseek-ai-dsh-llm-anthropic-oauth/further-exploration:
+  en: bda8b9c14348cc37
+  zh: 7ee7eb68cb0e4297
+/deepseek-ai-dsh-llm-anthropic-oauth/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-llm-anthropic-oauth/model-experience/anthropic-messages-request:
+  en: 55a584f7c42dc966
+  zh: b38d47f58b505343
+/deepseek-ai-dsh-llm-anthropic-oauth/model-experience/anthropic-messages-request/what-the-model-sees:
+  en: f520403dc4b0cc33
+  zh: d7e2eeec43ba1a01
+/deepseek-ai-dsh-llm-anthropic-oauth/model-experience/anthropic-messages-request/token-effect:
+  en: 3316707632847768
+  zh: 08b638f9dda64351
+/deepseek-ai-dsh-llm-anthropic-oauth/model-experience/anthropic-messages-request/kv-cache-effect:
+  en: bfdcd6a0ad59327d
+  zh: 1b6520d4308b56d9
+/deepseek-ai-dsh-llm-anthropic-oauth/known-limitations-and-deferred-work:
+  en: a98d42fd694859a1
+  zh: 4b72039d1695f149
+/deepseek-ai-dsh-llm-anthropic-oauth/known-limitations-and-deferred-work/dev-note:
+  en: 0144f39e6b86bf68
+  zh: c8e3c1ed337ee8c1

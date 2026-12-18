@@ -530,6 +530,55 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'anthropicOAuth',
+    summary: 'Anthropic OAuth provider service and settings controller.',
+    description: 'Anthropic OAuth provider service and settings controller.',
+    methods: [
+      {
+        signature: '@Remote async status(): Promise<AnthropicOAuthStatusView>',
+        description: 'Read current provider status.',
+        parameters: [],
+        returns: 'client-safe status snapshot.',
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) async *watch(signal: AbortSignal): AsyncIterable<AnthropicOAuthStatusView>',
+        description: 'Subscribe to provider status changes, starting with the current snapshot.',
+        parameters: [{ name: 'signal', description: 'subscription lifetime.' }],
+        returns: 'status snapshots.',
+      },
+      {
+        signature: '@Remote async startSignIn(): Promise<AnthropicOAuthStatusView>',
+        description: 'Start an interactive OAuth sign-in attempt.',
+        parameters: [],
+        returns: 'status with the active attempt.',
+      },
+      {
+        signature: '@Remote async submitSignInCode(input: string): Promise<AnthropicOAuthStatusView>',
+        description: 'Submit a pasted authorization code or callback URL for the active sign-in attempt.',
+        parameters: [{ name: 'input', description: 'pasted code or URL.' }],
+        returns: 'status after submission.',
+      },
+      {
+        signature: '@Remote async cancelSignIn(): Promise<AnthropicOAuthStatusView>',
+        description: 'Cancel the active sign-in attempt.',
+        parameters: [],
+        returns: 'status after cancellation.',
+      },
+      {
+        signature: '@Remote async signOut(): Promise<AnthropicOAuthStatusView>',
+        description: 'Sign out by removing the stored OAuth grant.',
+        parameters: [],
+        returns: 'status after sign-out.',
+      },
+      {
+        signature: '@Remote async refreshModels(): Promise<AnthropicOAuthStatusView>',
+        description: 'Refresh the online model catalog and publish changed models.',
+        parameters: [],
+        returns: 'status with refreshed models.',
+      },
+    ],
+  },
+  {
     key: 'appCastOverlays',
     summary: 'Hosts independent overlay sources in registration order.',
     description: 'Hosts independent overlay sources in registration order.',
@@ -8109,6 +8158,30 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AnonymousTranslationSpec',
     declaration: 'export interface AnonymousTranslationSpec extends TranslationSpecFields {\n    readonly provider: AnonymousTranslationProvider;\n}',
+  },
+  {
+    name: 'AnthropicOAuthModelView',
+    declaration: 'export interface AnthropicOAuthModelView {\n    readonly id: string;\n    readonly label: string;\n    readonly description: string;\n    readonly contextWindow: number;\n}',
+  },
+  {
+    name: 'AnthropicOAuthPatcherView',
+    declaration: 'export interface AnthropicOAuthPatcherView {\n    readonly enabled: boolean;\n    readonly running: boolean;\n    readonly port: number;\n    readonly targetBaseUrl: string;\n    readonly toolPolicy: string;\n    readonly maxTools: number;\n    readonly ruleCount: number;\n}',
+  },
+  {
+    name: 'AnthropicOAuthPromptView',
+    declaration: 'export interface AnthropicOAuthPromptView {\n    readonly kind: \'text\' | \'secret\';\n    readonly message: string;\n    readonly placeholder?: string;\n}',
+  },
+  {
+    name: 'AnthropicOAuthSignInPhase',
+    declaration: 'export type AnthropicOAuthSignInPhase = \'starting\' | \'waiting\' | \'exchanging\' | \'succeeded\' | \'failed\' | \'cancelled\';',
+  },
+  {
+    name: 'AnthropicOAuthSignInView',
+    declaration: 'export interface AnthropicOAuthSignInView {\n    readonly id: string;\n    readonly phase: AnthropicOAuthSignInPhase;\n    readonly url?: string;\n    readonly message?: string;\n    readonly prompt?: AnthropicOAuthPromptView;\n    readonly error?: string;\n}',
+  },
+  {
+    name: 'AnthropicOAuthStatusView',
+    declaration: 'export interface AnthropicOAuthStatusView {\n    readonly signedIn: boolean;\n    readonly expiresAt?: number;\n    readonly state: \'signed-out\' | \'signed-in\' | \'reauth-required\';\n    readonly signIn?: AnthropicOAuthSignInView;\n    readonly patcher: AnthropicOAuthPatcherView;\n    readonly models: readonly AnthropicOAuthModelView[];\n    readonly modelSource?: \'remote\' | \'cache\' | \'stale\' | \'fallback\';\n}',
   },
   {
     name: 'AnyConnectorAccountView',

@@ -1047,6 +1047,60 @@ declare abstract class LlmAdapter {
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxanthropicoauth--anthropicoauthprovider"></a>
+
+### `ctx.anthropicOAuth` — `AnthropicOAuthProvider`
+
+Anthropic OAuth provider service and settings controller.
+
+```ts cordis-catalog
+/**
+ * Read current provider status.
+ * @returns client-safe status snapshot.
+ */
+@Remote async status(): Promise<AnthropicOAuthStatusView>
+
+/**
+ * Subscribe to provider status changes, starting with the current snapshot.
+ * @param signal - subscription lifetime.
+ * @returns status snapshots.
+ */
+@Remote({ mode: 'stream' }) async *watch(signal: AbortSignal): AsyncIterable<AnthropicOAuthStatusView>
+
+/**
+ * Start an interactive OAuth sign-in attempt.
+ * @returns status with the active attempt.
+ */
+@Remote async startSignIn(): Promise<AnthropicOAuthStatusView>
+
+/**
+ * Submit a pasted authorization code or callback URL for the active sign-in attempt.
+ * @param input - pasted code or URL.
+ * @returns status after submission.
+ */
+@Remote async submitSignInCode(input: string): Promise<AnthropicOAuthStatusView>
+
+/**
+ * Cancel the active sign-in attempt.
+ * @returns status after cancellation.
+ */
+@Remote async cancelSignIn(): Promise<AnthropicOAuthStatusView>
+
+/**
+ * Sign out by removing the stored OAuth grant.
+ * @returns status after sign-out.
+ */
+@Remote async signOut(): Promise<AnthropicOAuthStatusView>
+
+/**
+ * Refresh the online model catalog and publish changed models.
+ * @returns status with refreshed models.
+ */
+@Remote async refreshModels(): Promise<AnthropicOAuthStatusView>
+```
+
+Source: [`packages/llm/llm-anthropic-oauth/src/index.ts`](../../packages/llm/llm-anthropic-oauth/src/index.ts)
+
 <a id="ctxdeepseekllmapiextensions--deepseekllmapiextensionregistry"></a>
 
 ### `ctx.deepseekLlmApiExtensions` — `DeepSeekLlmApiExtensionRegistry`

@@ -3322,6 +3322,58 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-linear -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-llm-anthropic-oauth -->
+<a id="deepseek-aidsh-llm-anthropic-oauth"></a>
+
+## `@deepseek-ai/dsh-llm-anthropic-oauth`
+
+- `inject`: `llm` · `credentials` · `authorization`
+- `refs`: [`ToolPolicy`](../packages/llm/llm-patcher/src/index.ts) · `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/llm/llm-anthropic-oauth/src/config.ts`](../packages/llm/llm-anthropic-oauth/src/config.ts)
+
+```ts config-catalog
+/** Provider configuration. */
+export interface Config {
+  /** Optional outbound HTTP(S) proxy for token exchange, model discovery, and patcher upstream traffic. */
+  proxy: Volatile<string | undefined>
+  /** Anthropic OAuth patcher proxy settings. */
+  patcher: PatcherSettingsConfig
+}
+
+/** Nested patcher settings with live fields. */
+export interface PatcherSettingsConfig {
+  /** Whether requests route through the local patcher proxy. */
+  enabled: Volatile<boolean>
+  /** Loopback port for the patcher proxy. */
+  port: Volatile<number>
+  /** Upstream Anthropic Messages base URL the proxy forwards to. */
+  targetBaseUrl: Volatile<string>
+  /** Claude Code version reported in headers and attribution. */
+  claudeCodeVersion: Volatile<string>
+  /** Billing attribution template injected as a system block; empty restores the shipped template. */
+  attributionTemplate: Volatile<string>
+  /** Claude Code identity sentence injected into the system prompt; empty restores the shipped anchor. */
+  identityText: Volatile<string>
+  /** Whether to add a per-proxy Claude Code session id header. */
+  addSessionId: Volatile<boolean>
+  /** Tool curtailment policy: passthrough, allowlist, or tool_search. */
+  toolPolicy: Volatile<ToolPolicy>
+  /** MCP tool allow patterns; empty allows all MCP tools under tool_search. */
+  mcpAllow: Volatile<string[]>
+  /** Native tool allow patterns. */
+  nativeAllow: Volatile<string[]>
+  /** Tool name deny patterns; deny takes precedence over allowlists. */
+  deny: Volatile<string[]>
+  /** Cap on deferred MCP tools; zero disables the cap. */
+  maxTools: Volatile<number>
+  /** Stored patcher rule overrides and custom rules. */
+  rules: Volatile<unknown[]>
+  /** Configured MCP server names used to split mcp_<server>_<tool> wire names. */
+  mcpServerNames: Volatile<string[]>
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-llm-anthropic-oauth -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-llm-deepseek-account -->
 <a id="deepseek-aidsh-llm-deepseek-account"></a>
 
@@ -7081,6 +7133,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-session-status` | `remoteAccess` · `sessions` · `sessionPersistence` · `typert` | [`packages/client/ui-session-status/src/index.ts`](../packages/client/ui-session-status/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings` | — | [`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-agent-loop` | — | [`packages/client/ui-settings-agent-loop/src/index.ts`](../packages/client/ui-settings-agent-loop/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-settings-anthropic-oauth` | — | [`packages/client/ui-settings-anthropic-oauth/src/index.ts`](../packages/client/ui-settings-anthropic-oauth/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-coworker` | — | [`packages/client/ui-settings-coworker/src/index.ts`](../packages/client/ui-settings-coworker/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-general` | — | [`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-settings-session-log` | — | [`packages/client/ui-settings-session-log/src/index.ts`](../packages/client/ui-settings-session-log/src/index.ts) |
@@ -7232,6 +7285,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@deepseek-ai/dsh-lazy-require` | — | [`packages/util/lazy-require/src/index.ts`](../packages/util/lazy-require/src/index.ts) |
 | `@deepseek-ai/dsh-llm-deepseek` | — | [`packages/llm/llm-deepseek/src/index.ts`](../packages/llm/llm-deepseek/src/index.ts) |
 | `@deepseek-ai/dsh-llm-mock-server` | — | [`packages/test-support/llm-mock-server/src/index.ts`](../packages/test-support/llm-mock-server/src/index.ts) |
+| `@deepseek-ai/dsh-llm-patcher` | — | [`packages/llm/llm-patcher/src/index.ts`](../packages/llm/llm-patcher/src/index.ts) |
 | `@deepseek-ai/dsh-loader-smoke` | — | [`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts) |
 | `@deepseek-ai/dsh-native-command` | — | [`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts) |
 | `@deepseek-ai/dsh-office-frame-forwarding-bundle` | — | [`packages/experimental/office-frame-forwarding-bundle/src/index.ts`](../packages/experimental/office-frame-forwarding-bundle/src/index.ts) |

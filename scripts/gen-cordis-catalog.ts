@@ -117,6 +117,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   webApp: 'web-server.md',
   llm: 'llm-streaming.md',
   piAiProviders: 'llm-streaming.md',
+  anthropicOAuth: 'llm-streaming.md',
   lsp: 'lsp.md',
   messageFeedback: 'feedback.md',
   sessionFeedback: 'feedback.md',
@@ -1375,6 +1376,7 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
 /** Project types deliberately documented outside the subsystems catalog. */
 export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   RemoteConfigSnapshot: 'packages/boot/remote-config/README.md',
+  AnthropicOAuthStatusView: 'Anthropic OAuth status and sign-in view is owned by packages/llm/llm-anthropic-oauth/README.md and src/types.ts',
   AnyConnectorAccountView: 'generic connector account view is owned by packages/client/ui-connector-account/README.md',
   ConnectorAccountRegistration: 'Plugins page account registration is owned by packages/client/ui-connector-account/README.md',
   ConnectorAccountsView: 'registered account stream item is owned by packages/client/ui-connector-account/README.md',

@@ -1,0 +1,54 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../../credentials/credentials"
+    },
+    {
+      "path": "../../credentials/authorization"
+    },
+    {
+      "path": "../../util/error"
+    },
+    {
+      "path": "../../util/http-proxy"
+    },
+    {
+      "path": "../llm"
+    },
+    {
+      "path": "../llm-patcher"
+    },
+    {
+      "path": "../llm-pi-ai"
+    },
+    {
+      "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../settings/settings"
+    },
+    {
+      "path": "../../../vendor/loader"
+    },
+    {
+      "path": "../../attachment/attachment"
+    },
+    {
+      "path": "../../fs/fs"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/ui-settings-anthropic-oauth/README.md
+/:
+  en: bbe5b6a04539c68c
+  zh: 18530afc3656a9c3
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth:
+  en: 2d84a1f8d1484f3a
+  zh: 4b87d41657931ad4
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/summary:
+  en: 9876a15363c50d8d
+  zh: 6a726f01a959efdb
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 63fd4fdd874e939c
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/use-this-package:
+  en: 41b2b7a6b8e79687
+  zh: 16aa5abfa0fc1d38
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/understand-the-implementation:
+  en: 2a4d03b0e25a7797
+  zh: c06dc2fe7cc937ea
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/further-exploration:
+  en: d2865a5825dd8231
+  zh: 39f1d14756680279
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/model-experience:
+  en: 515acd2cc305aa9c
+  zh: 3d9e637772798247
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/model-experience/kv-cache-effect:
+  en: 3c7bc8794e617016
+  zh: cb4d8115df1547b6
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/known-limitations-and-deferred-work:
+  en: 4e2cd1334dda033f
+  zh: 2416c9ddbc285814
+/deepseek-ai-dsh-client-ui-settings-anthropic-oauth/known-limitations-and-deferred-work/dev-note:
+  en: 8cb4051d2f0cd5be
+  zh: 99f6863c729ae83a

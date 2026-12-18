@@ -139,6 +139,11 @@
     - id: llm-pi-ai
       name: '@deepseek-ai/dsh-llm-pi-ai'
 
+    # Anthropic subscription OAuth provider with the local patcher proxy. Dormant
+    # until the user signs in; the proxy binds only when a request needs it.
+    - id: llm-anthropic-oauth
+      name: '@deepseek-ai/dsh-llm-anthropic-oauth'
+
     - id: session-persistence-jsonl
       name: '@deepseek-ai/dsh-session-persistence-jsonl'
       config:

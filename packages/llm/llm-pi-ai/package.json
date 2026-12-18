@@ -25,12 +25,17 @@
     "./src/*": "./src/*",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json",
-    "./provider/locale/*.json": "./locale/provider/*.json"
+    "./provider/locale/*.json": "./locale/provider/*.json",
+    "./config": {
+      "types": "./lib/types/config.d.ts",
+      "default": "./lib/config.js"
+    }
   },
   "files": [
     "locale/*.json",
     "locale/provider/*.json",
     "lib/index.js",
+    "lib/config.js",
     "lib/provider-row.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",

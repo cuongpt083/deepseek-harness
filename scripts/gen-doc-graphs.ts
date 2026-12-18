@@ -1242,6 +1242,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     mode: 'service',
     note: 'Publishes the owner share-management operations as one Typert Remote namespace that the owner client face calls; every method delegates to the same operations the same-origin routes used.',
   },
+  {
+    key: 'anthropicOAuth',
+    pkg: 'llm-anthropic-oauth',
+    title: 'Anthropic OAuth provider Remote',
+    mode: 'service',
+    note: 'Owns the Anthropic subscription OAuth token lifecycle, model catalog, local patcher proxy, and the anthropicOAuth Remote status and sign-in surface.',
+  },
 ]
 
 function generatedHeader(title: string, command = 'pnpm run gen-doc-graphs'): string[] {
