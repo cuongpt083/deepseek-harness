@@ -117,9 +117,9 @@ Một phiên chỉ có tối đa một run đang gắn (binding). Binding nằm 
 
 ## 8. Hợp đồng ngoài
 
-- Công cụ: có hai công cụ cho workflow (chạy và distill). Tên và hành vi: [H], chưa đọc lại trong phiên này.
+- Công cụ: `workflow_run` (chạy/điều khiển) và `workflow_distill` (distill draft). Người dùng cũng có thể gọi `/workflow save <slug> [--raw] [--from ref1,ref2] [--focus <hint>]` chạy nền. [V]
 - WebUI đọc qua HTTP; khởi chạy qua WebSocket. [H] chưa đọc lại trong phiên này.
-- Distill: sinh bundle `<slug>-draft`, không ghi đè, không tự đăng ký. [H] theo docstring.
+- Distill: sinh bundle `<slug>-draft`, không ghi đè, không tự đăng ký, không tự chạy; raw hoặc LLM auto có fallback raw, ghi chú `DISTILL_NOTES.md`, không thêm Session event. [V]
 
 ## 9. Mâu thuẫn và khoảng trống
 

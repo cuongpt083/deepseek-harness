@@ -23,6 +23,7 @@ import {
   GraphWorkflowError,
   GraphRunId,
 } from './error.ts'
+import type { ResolvedDistillConfig } from './distill-config.ts'
 import {
   completeStep,
   focusSteps,
@@ -71,6 +72,7 @@ export interface ResolvedGraphWorkflowConfig {
   readonly defaultMaxAttempts: number
   readonly defaultStepTimeoutSeconds: number
   readonly skillBundleSubdir: string
+  readonly distill: ResolvedDistillConfig
 }
 
 /** Request to start a graph workflow run. */

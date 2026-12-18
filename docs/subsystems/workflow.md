@@ -134,7 +134,9 @@ The record protocol allows one start per run, positive unique member sequences, 
 
 ## Graph workflows
 
-The [graph workflow package](../../packages/workflow/graph-workflow/README.md) is a sibling capability at `ctx.graphWorkflows`, separate from `ctx.workflowEngine`: it runs data-driven markdown bundles instead of model-written JavaScript. [dsh-tool-graph-workflow](../../packages/workflow/tool-graph-workflow/README.md) exposes the `workflow_run` tool only while `ctx.graphWorkflows.enabled` is true. Bundles live under `workflows/<slug>` in the Session workspace or in a skill's `workflows/<slug>` directory and declare a `start` step plus per-step frontmatter, `## Next` edges, and an `## Output` JSON Schema subset.
+The [graph workflow package](../../packages/workflow/graph-workflow/README.md) is a sibling capability at `ctx.graphWorkflows`, separate from `ctx.workflowEngine`: it runs data-driven markdown bundles instead of model-written JavaScript. [dsh-tool-graph-workflow](../../packages/workflow/tool-graph-workflow/README.md) exposes the `workflow_run` and `workflow_distill` tools only while `ctx.graphWorkflows.enabled` is true. Bundles live under `workflows/<slug>` in the Session workspace or in a skill's `workflows/<slug>` directory and declare a `start` step plus per-step frontmatter, `## Next` edges, and an `## Output` JSON Schema subset.
+
+`ctx.graphWorkflows.distill` and `/workflow save <slug> [--raw] [--from ref1,ref2] [--focus <hint>]` distill one or more sessions into `<slug>-draft`. Auto mode resolves the requesting session's explicit non-`off` advisor preset override, then the global `advisor.preset`, calls `ctx.advisor.callAuxiliaryModel` under the shared per-model circuit breaker with one truncation or repair retry, and falls back to deterministic raw segmentation when no preset is configured or synthesis fails. Explicit source sessions are allowed only when their cwd matches the caller or they share a workspace membership with the caller, and `distill.maxSessions` caps the selection. Publication writes `workflow.md`, `steps/*.md`, and `DISTILL_NOTES.md` through `ctx.fs` under the calling session's sandbox policy, rejects an existing draft, and never binds or starts a run. Distillation records no Session events. `/workflow save` runs the same operation as a background `workflow-distill` job when `ctx.commands`, `ctx.jobs`, and a job controller are mounted.
 
 Run transitions are ordinary log-only Session events at the same Session format version: `graph-workflow/run-start`, `step-start`, `step-done`, `step-failed`, `step-rejected`, `run-resumed`, `run-paused`, `graph-change-accepted`, `human-answer`, `human-opened`, `premature-human-output`, and `run-ended`. The host-only `graphWorkflow` projection folds them at any log cut, so no `run.json` or `trace.jsonl` files exist. The driver advances on `agent/turn-stopping`, reads the last JSON block, checks the `graph_hash` pin, and injects steps as `user/message` events whose `graph-workflow` source carries the run, step, attempt, and event kind; retried engine errors are injected verbatim. Human answers arriving before a human step opens are queued and consumed once. The service also emits the existing `workflow/start`, `workflow/log`, and `workflow/end` observer events with contained listener failures counted in `listenerErrors`.
 
@@ -154,8 +156,15 @@ Graph workflow failures carry a machine-routable code and prefix the model-visib
 | `graph_changed` | `graph_changed: workflow graph changed since run start (expected <hash>, current <hash or invalid>)` |
 | `invalid_user_quote` | `invalid_user_quote: user answer does not contain the required quote "<quote>"` |
 | `step_rejected` | `step_rejected: <cause>` |
+| `distill_bad_slug` | `distill_bad_slug: slug must be kebab-case matching [a-z0-9-], starting with a letter or digit, at most <max> characters` |
+| `distill_exists` | `distill_exists: draft already exists: <path> — pick another slug or delete it first` |
+| `distill_empty` | `distill_empty: no distillable phases found (no genuine user turns with work in selected sessions)` |
+| `distill_source_not_found` | `distill_source_not_found: session "<id>" not found: <reason>` or `distill_source_not_found: session query is unavailable for cross-session distillation` |
+| `distill_source_forbidden` | `distill_source_forbidden: session "<id>" is outside the calling session's workspace or cwd` |
+| `distill_invalid_envelope` | `distill_invalid_envelope: <errors>` |
+| `distill_write_failed` | `distill_write_failed: <reason>` |
 
-A step whose retry ceiling is exhausted closes as failed with the exact reason `engine rejected output`. Registry refusals use `bad_ref`, `not_found`, and `bundle_invalid` with the same code-prefix format.
+A step whose retry ceiling is exhausted closes as failed with the exact reason `engine rejected output`. Registry refusals use `bad_ref`, `not_found`, and `bundle_invalid` with the same code-prefix format. Distillation-specific failures use `DistillWorkflowErrorCode` with the same code prefix, while invalid distillation arguments and configuration use the existing `invalid_args` graph code.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -233,6 +242,14 @@ async list(agent: Agent): Promise<GraphWorkflowListing[]>
  * @returns resolved bundle directory and validated bundle.
  */
 async resolve(agent: Agent, ref: string): Promise<{ ref: string; dir: string; slug: string; bundle: GraphWorkflowBundle }>
+
+/**
+ * Distill one or more source sessions into a validated `<slug>-draft` bundle.
+ * @param agent - calling live Agent owning the workspace and permission policy.
+ * @param request - slug, source selection, focus, mode, and cancellation.
+ * @returns the committed draft result and validation summary.
+ */
+async distill(agent: Agent, request: GraphWorkflowDistillRequest): Promise<GraphWorkflowDistillResult>
 
 /**
  * Parse and validate a ref without filesystem access.

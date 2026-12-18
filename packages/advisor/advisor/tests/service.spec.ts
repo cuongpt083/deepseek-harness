@@ -8,7 +8,7 @@ import AdvisorService from '../src/index.ts'
 import type { Config } from '../src/config.ts'
 import { resolveAdvisorConfig } from '../src/config.ts'
 import { buildReviewerSystemPrompt } from '../src/consult.ts'
-import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+import { MockAdapter, maxTokensResponse, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 
 function response(text: string, json?: unknown): ReturnType<typeof textResponse> {
   return textResponse(json === undefined ? text : `${text}\n\`\`\`json\n${JSON.stringify(json)}\n\`\`\``)
@@ -160,5 +160,71 @@ describe('advisor service consult', () => {
     const second = await ctx.advisor.consult(agent, { userRequested: true })
     expect(second.ok).toBe(false)
     expect(second.code).toBe('max_uses_exceeded')
+  })
+
+  it('runs auxiliary model calls with its own budgets and reports success, truncation, timeout, and abort', async () => {
+    const { ctx, adapter, agent } = await setup([
+      response('auxiliary answer'),
+      maxTokensResponse('partial answer'),
+      'hang',
+      'hang',
+    ])
+    const request = {
+      provider: 'mock',
+      model: 'strong-model',
+      maxTokens: 128,
+      timeoutSeconds: 5,
+      system: 'aux system',
+      messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: 'aux user' }] }],
+      sessionId: brandString<SessionId>('aux:call'),
+    }
+    const ok = await ctx.advisor.callAuxiliaryModel(request)
+    expect(ok).toEqual({ ok: true, text: 'auxiliary answer' })
+    expect(adapter.requests[0]).toMatchObject({
+      provider: 'mock',
+      model: 'strong-model',
+      maxTokens: 128,
+      system: 'aux system',
+      purpose: 'advisor',
+      sessionId: 'aux:call',
+    })
+    const truncated = await ctx.advisor.callAuxiliaryModel(request)
+    expect(truncated).toMatchObject({ ok: false, failureCode: 'truncated', text: 'partial answer' })
+    const timedOut = await ctx.advisor.callAuxiliaryModel({ ...request, timeoutSeconds: 0.05 })
+    expect(timedOut).toMatchObject({ ok: false, failureCode: 'timeout' })
+    const controller = new AbortController()
+    const pending = ctx.advisor.callAuxiliaryModel({ ...request, sessionId: brandString<SessionId>('aux:abort'), signal: controller.signal })
+    setTimeout(() => { controller.abort(new Error('caller cancelled')) }, 20)
+    const aborted = await pending
+    expect(aborted).toMatchObject({ ok: false, failureCode: 'aborted' })
+    expect(agent.session.snapshotEvents().some(event => event.type.startsWith('advisor/'))).toBe(false)
+  })
+
+  it('shares the auxiliary circuit breaker with advisor consults and locks after repeated failures (AC-17)', async () => {
+    const { ctx, adapter, agent } = await setup([
+      response(''),
+      response(''),
+      response('should not be consumed'),
+    ], { consult_failure_threshold: 2 })
+    const request = {
+      provider: 'mock',
+      model: 'strong-model',
+      maxTokens: 128,
+      timeoutSeconds: 5,
+      system: 'aux system',
+      messages: [{ role: 'user' as const, content: [{ type: 'text' as const, text: 'aux user' }] }],
+      sessionId: brandString<SessionId>('aux:breaker'),
+    }
+    expect(await ctx.advisor.callAuxiliaryModel(request)).toMatchObject({ ok: false, failureCode: 'empty' })
+    expect(await ctx.advisor.callAuxiliaryModel(request)).toMatchObject({ ok: false, failureCode: 'empty' })
+    const open = await ctx.advisor.callAuxiliaryModel(request)
+    expect(open).toMatchObject({ ok: false, failureCode: 'breaker_open' })
+    expect(open.breakerRemainingSeconds).toBeGreaterThan(0)
+    expect(open.error).toContain('circuit breaker open')
+    expect(adapter.requests).toHaveLength(2)
+    const consult = await ctx.advisor.consult(agent, { userRequested: true })
+    expect(consult.ok).toBe(false)
+    expect(consult.code).toBe('advisor_unavailable')
+    expect(adapter.requests).toHaveLength(2)
   })
 })

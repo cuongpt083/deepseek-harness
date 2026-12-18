@@ -13,7 +13,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
-import type { ContentBlock, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, LlmRequestPurpose, ReasoningEffortId, RequestMessage } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-working-directory'
 
@@ -124,6 +124,44 @@ export interface AdvisorConsultOutcome {
 export interface AdvisorSourceFields {
   kind: 'advisor'
   marker?: string
+}
+
+/** One auxiliary model request guarded by the shared advisor circuit breaker. */
+export interface AdvisorAuxiliaryCallRequest {
+  /** Provider route selected for the request. */
+  provider: string
+  /** Model id selected for the request. */
+  model: string
+  /** Optional adapter-owned reasoning effort. */
+  reasoningEffort?: string
+  /** Maximum output tokens for the request. */
+  maxTokens: number
+  /** Hard request timeout in seconds. */
+  timeoutSeconds: number
+  /** System prompt text for the one-shot call. */
+  system: string
+  /** Ordered request messages sent to the model. */
+  messages: readonly RequestMessage[]
+  /** Session identity stamped on the request for routing and replay separation. */
+  sessionId: SessionId
+  /** Optional declared auxiliary purpose; defaults to `advisor`. */
+  purpose?: LlmRequestPurpose
+  /** Optional caller cancellation signal. */
+  signal?: AbortSignal
+}
+
+/** Outcome of one auxiliary model call guarded by the shared circuit breaker. */
+export interface AdvisorAuxiliaryCallOutcome {
+  /** Whether the model returned complete non-empty text. */
+  ok: boolean
+  /** Complete response text when successful, or partial text when truncated. */
+  text: string
+  /** Stable failure classification when the call did not succeed. */
+  failureCode?: string
+  /** Human-readable failure text when the call did not succeed. */
+  error?: string
+  /** Remaining breaker lock time in seconds when the breaker is open. */
+  breakerRemainingSeconds?: number
 }
 
 interface CircuitState {
@@ -563,15 +601,20 @@ export class AdvisorService extends Service {
     }
   }
 
-  /** Check the circuit breaker for one model key. */
-  private circuitLocked(key: string, now: number): boolean {
+  /** Remaining breaker lock time in milliseconds for one model key. */
+  private circuitRemaining(key: string, now: number): number {
     const state = this.circuit.get(key)
-    if (state === undefined) return false
-    if (state.lockedUntil === 0) return false
-    if (now < state.lockedUntil) return true
+    if (state === undefined) return 0
+    if (state.lockedUntil === 0) return 0
+    if (now < state.lockedUntil) return state.lockedUntil - now
     state.lockedUntil = 0
     state.failures = 0
-    return false
+    return 0
+  }
+
+  /** Check the circuit breaker for one model key. */
+  private circuitLocked(key: string, now: number): boolean {
+    return this.circuitRemaining(key, now) > 0
   }
 
   /** Record a successful model call and clear its breaker. */
@@ -589,31 +632,53 @@ export class AdvisorService extends Service {
     this.circuit.set(key, state)
   }
 
-  /** Call the reviewer model once and return complete text or a failure classification. */
-  private async callReviewer(
-    session: Session,
-    reviewer: { provider: string; model: string; reasoningEffort?: string },
-    system: string,
-    user: string,
-    signal?: AbortSignal,
-  ): Promise<{ ok: true; text: string } | { ok: false; failureCode: string; error: string }> {
-    const timeoutSignal = AbortSignal.timeout(this.config.timeout_seconds * 1000)
-    const combined = signal === undefined ? timeoutSignal : AbortSignal.any([signal, timeoutSignal])
+  /**
+   * Run one auxiliary model call under the shared per-model circuit breaker.
+   * The breaker locks after `consult_failure_threshold` consecutive failures,
+   * clears on success, and is shared with advisor consults and workflow
+   * distillation. Timeout, exception, missing finish, finish error, empty
+   * content, and truncated output all settle as classified failures.
+   * @param request - provider/model, prompt messages, budgets, identity, and cancellation.
+   * @returns complete text or a classified failure with breaker details.
+   */
+  async callAuxiliaryModel(request: AdvisorAuxiliaryCallRequest): Promise<AdvisorAuxiliaryCallOutcome> {
+    const modelKey = `${request.provider}/${request.model}`
+    const lockedFor = this.circuitRemaining(modelKey, Date.now())
+    if (lockedFor > 0) {
+      const remaining = Math.max(1, Math.ceil(lockedFor / 60_000))
+      return {
+        ok: false,
+        text: '',
+        failureCode: 'breaker_open',
+        error: `model ${modelKey} circuit breaker open (${remaining}m remaining)`,
+        breakerRemainingSeconds: Math.ceil(lockedFor / 1000),
+      }
+    }
+    const timeoutSignal = AbortSignal.timeout(request.timeoutSeconds * 1000)
+    const combined = request.signal === undefined ? timeoutSignal : AbortSignal.any([request.signal, timeoutSignal])
     let text = ''
     let finishKind: string | undefined
     let finished = false
+    const fail = (
+      failureCode: string,
+      error: string,
+      options: { text?: string; record?: boolean } = {},
+    ): AdvisorAuxiliaryCallOutcome => {
+      if (options.record !== false) this.circuitFailure(modelKey, Date.now())
+      return { ok: false, text: options.text ?? '', failureCode, error }
+    }
     try {
       const chunks = this.ctx.llm.stream({
-        provider: reviewer.provider,
-        model: reviewer.model,
-        ...reviewer.reasoningEffort === undefined
+        provider: request.provider,
+        model: request.model,
+        ...request.reasoningEffort === undefined
           ? {}
-          : { reasoningEffort: brandString<ReasoningEffortId>(reviewer.reasoningEffort) },
-        maxTokens: this.config.max_tokens,
-        system,
-        messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
-        sessionId: SessionId(`advisor:${session.id}`),
-        purpose: 'advisor',
+          : { reasoningEffort: brandString<ReasoningEffortId>(request.reasoningEffort) },
+        maxTokens: request.maxTokens,
+        system: request.system,
+        messages: [...request.messages],
+        sessionId: request.sessionId,
+        purpose: request.purpose ?? 'advisor',
         signal: combined,
       })
       for await (const chunk of chunks) {
@@ -624,21 +689,61 @@ export class AdvisorService extends Service {
         }
       }
     } catch (error: unknown) {
+      if (request.signal?.aborted === true) {
+        return { ok: false, text, failureCode: 'aborted', error: renderThrown(error) }
+      }
       const timedOut = timeoutSignal.aborted
+      return fail(timedOut ? 'timeout' : 'exception', renderThrown(error))
+    }
+    if (!finished) return fail('finish_missing', 'model emitted no terminal finish')
+    if (finishKind === 'error' || finishKind === 'aborted') {
+      if (request.signal?.aborted === true) {
+        return { ok: false, text, failureCode: 'aborted', error: 'model call aborted' }
+      }
+      if (timeoutSignal.aborted) return fail('timeout', 'model call exceeded its timeout')
+      return fail('finish_error', `model ended with ${finishKind}`)
+    }
+    if (text.trim().length === 0) return fail('empty', 'model returned empty content')
+    if (finishKind === 'max-tokens') {
+      this.circuitSuccess(modelKey)
       return {
         ok: false,
-        failureCode: timedOut ? 'timeout' : 'exception',
-        error: renderThrown(error),
+        text,
+        failureCode: 'truncated',
+        error: 'model output truncated (finish_reason=length)',
       }
     }
-    if (!finished) return { ok: false, failureCode: 'finish_missing', error: 'reviewer emitted no terminal finish' }
-    if (finishKind === 'error' || finishKind === 'aborted') {
-      return { ok: false, failureCode: 'finish_error', error: `reviewer ended with ${finishKind}` }
-    }
-    if (text.trim().length === 0) {
-      return { ok: false, failureCode: 'empty', error: 'reviewer returned empty content' }
-    }
+    this.circuitSuccess(modelKey)
     return { ok: true, text }
+  }
+
+  /** Call the reviewer model once and return complete text or a failure classification. */
+  private async callReviewer(
+    session: Session,
+    reviewer: { provider: string; model: string; reasoningEffort?: string },
+    system: string,
+    user: string,
+    signal?: AbortSignal,
+  ): Promise<{ ok: true; text: string } | { ok: false; failureCode: string; error: string }> {
+    const result = await this.callAuxiliaryModel({
+      provider: reviewer.provider,
+      model: reviewer.model,
+      ...reviewer.reasoningEffort === undefined ? {} : { reasoningEffort: reviewer.reasoningEffort },
+      maxTokens: this.config.max_tokens,
+      timeoutSeconds: this.config.timeout_seconds,
+      system,
+      messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
+      sessionId: SessionId(`advisor:${session.id}`),
+      purpose: 'advisor',
+      ...signal === undefined ? {} : { signal },
+    })
+    if (result.ok) return { ok: true, text: result.text }
+    if (result.failureCode === 'truncated') return { ok: true, text: result.text }
+    return {
+      ok: false,
+      failureCode: result.failureCode ?? 'exception',
+      error: result.error ?? 'model call failed',
+    }
   }
 
   /** Build the final successful payload text per the advisor response contract. */
@@ -846,7 +951,6 @@ export class AdvisorService extends Service {
       })
       const call = await this.callReviewer(session, reviewer, prompt.system, prompt.user, request.signal)
       if (!call.ok) {
-        this.circuitFailure(modelKey, Date.now())
         session.append('advisor/consult-result', {
           consultId,
           ok: false,
@@ -856,7 +960,6 @@ export class AdvisorService extends Service {
         })
         return this.refused('advisor_error', `(${call.failureCode}: ${call.error})`)
       }
-      this.circuitSuccess(modelKey)
       let manifestAfter: AdvisorManifest = 'unknown'
       const coveredFiles = pack.coveredFiles
       if (useEvidencePolicy) {

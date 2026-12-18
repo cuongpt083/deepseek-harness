@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/advisor.md
 /advisor:
-  en: 4e3da6e1421458e2
-  zh: 041550e0a0443e78
+  en: be502627c62d40ce
+  zh: d5bbc450444f63ae
 /advisor/error-text:
   en: 749fcd091032872b
   zh: e3cad6810ae574da

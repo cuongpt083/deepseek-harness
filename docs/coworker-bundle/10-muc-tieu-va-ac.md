@@ -113,7 +113,7 @@ Mục tiêu: một lượt tư vấn từ mô hình mạnh hơn, có ngân sách
 
 Mục tiêu: engine máy trạng thái thuần điều khiển run theo bundle; mô hình chỉ làm một bước và báo kết quả trong một khối JSON; có resume, ghim đồ thị, cổng người dùng. Workflow đồ thị là một năng lực riêng, không thay thế workflow dạng script của `dsh` (quan hệ giữa hai bên thuộc phiên khả thi).
 
-> Phạm vi P0: AC-40..AC-53 trừ AC-50 (distill hoãn theo D10).
+> Phạm vi P0: AC-40..AC-53; AC-50 được triển khai sau P5 theo quyết định port đầy đủ raw + LLM auto.
 
 - **AC-40 Kiểm bundle.** Mỗi lỗi chặn và mỗi cảnh báo ở 03 §3 có một test; chế độ strict biến thiếu schema `decision` hoặc cạnh ngoài `enum` thành lỗi. [V 03 §3]
 - **AC-41 Lỗi trước khi đổi trạng thái.** Mỗi lỗi ở 03 §5.2 xảy ra trước khi trạng thái đổi; run giữ nguyên và thử lại được. [V 03 §5.2]
@@ -125,7 +125,7 @@ Mục tiêu: engine máy trạng thái thuần điều khiển run theo bundle; 
 - **AC-47 Thử lại và hết lượt.** Lỗi engine tăng số lần thử và tiêm lại đúng thông điệp lỗi; hết ngưỡng thử lại thì bước hoàn tất với `fail` ("engine rejected output") và số lần thử về 0; `attempts + 1 > max_attempts` → run `failed` "không hội tụ". [V 03 §5.1, §6.1; D-09 W04 cho định nghĩa kết cục sau `fail`]
 - **AC-48 Không treo.** Với mọi đồ thị hợp lệ (kể cả có chu trình), run luôn đạt trạng thái cuối hoặc bị hủy vì `max_events` với lý do ghi rõ. Kiểm bằng bộ đồ thị sinh ngẫu nhiên. [D-09 W09; V 03 §4 cho `max_events`]
 - **AC-49 Registry.** Ref là `<slug>` hoặc `skill:<skill>/<slug>`; ref không hợp lệ hoặc có thư mục ẩn bị từ chối; bản workspace thắng bản đóng gói; bundle lỗi vẫn được liệt kê kèm thông báo; một phiên chỉ có tối đa một run đang gắn. [V 03 §6, §7]
-- **AC-50 Distill — hoãn (v1.1/không thuộc v1 theo D10).** Distill sinh bundle `<slug>-draft`, không ghi đè bundle đã có, không tự đăng ký, không tự chạy. [H 03 §8: theo docstring, chưa đọc thân]
+- **AC-50 Distill.** Distill sinh bundle `<slug>-draft`, không ghi đè bundle đã có, không tự đăng ký, không tự chạy; `workflow_distill` và `/workflow save` hỗ trợ raw tất định cùng LLM auto dùng preset advisor, circuit breaker dùng chung, quyền đọc session theo workspace/cwd và ghi qua `ctx.fs` theo sandbox của session. [V 03 §8; thiết kế port trong `workflow_distill` + `/workflow save`]
 - **AC-51 Lỗi listener được chứa.** Listener lỗi không đổi trạng thái run, được ghi log, và tăng một bộ đếm quan sát được. (Hành vi gốc: lỗi bị nuốt [V 03 §7].) [D-09 W03]
 - **AC-52 Ghi lý do chọn đích.** Đích do mô hình chọn và lý do (`reason`) được ghi vào nhật ký run; đích ngoài tập cạnh bị từ chối nguyên văn. [V 03 §5.2 cho từ chối; D-09 W06 cho ghi nhật ký]
 - **AC-53 Run id duy nhất.** Hai run bắt đầu đồng thời có id khác nhau. (Hành vi gốc: không đảm bảo [H 03 §7].) [A]
@@ -160,7 +160,7 @@ Chương 05 phần lớn là [H]; chỉ các AC dưới đây dựa trên khẳn
 
 ## 8. Quyết định cần chốt trước khi dựng
 
-Các quyết định mở của bản khảo sát đã được chốt trong `12` và `13`: D16 (AC-18, giữ hành vi gốc), D17 (AC-28, mặc định 2/12), D18 (AC-29, `max_uses=0` bỏ trần lượt), D19 (AC-60..AC-73 N/A), D2 (AC-31, AC-80..AC-82 N/A; AC-83 gộp AC-92), D10 (AC-50 hoãn), D4 (AC-96 v1.1), D12 (WebUI/đa tiến trình N/A). P0.1–P0.8 chốt chi tiết hiện thực trong `14-thiet-ke-p0.md`; AC-53 được chấp nhận (run id duy nhất).
+Các quyết định mở của bản khảo sát đã được chốt trong `12` và `13`: D16 (AC-18, giữ hành vi gốc), D17 (AC-28, mặc định 2/12), D18 (AC-29, `max_uses=0` bỏ trần lượt), D19 (AC-60..AC-73 N/A), D2 (AC-31, AC-80..AC-82 N/A; AC-83 gộp AC-92), D10 (AC-50 hoãn nhưng đã triển khai qua port đầy đủ raw + LLM auto), D4 (AC-96 v1.1), D12 (WebUI/đa tiến trình N/A). P0.1–P0.8 chốt chi tiết hiện thực trong `14-thiet-ke-p0.md`; AC-53 được chấp nhận (run id duy nhất).
 
 ## 9. Truy vết `09` → AC
 

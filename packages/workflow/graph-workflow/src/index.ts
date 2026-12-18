@@ -24,10 +24,25 @@ export type {
 export type { GraphStepCompletion, GraphStepCompletionResult } from './engine.ts'
 export type { ExtractedJson, StepPromptInput } from './prompt.ts'
 export type { GraphBundleRef, GraphRegistryOptions, GraphWorkflowListing, ResolvedGraphWorkflow } from './registry.ts'
+export type * from './distill-config.ts'
+export type {
+  DistillEntry,
+  DistillPhase,
+  DistillResultMode,
+  DistillSource,
+  GraphWorkflowDistillRequest,
+  GraphWorkflowDistillResult,
+  GraphWorkflowDistillValidation,
+} from './distill.ts'
 export type { GraphProjectionCursor } from './projection.ts'
 export { GraphWorkflowError } from './error.ts'
+export type { DistillWorkflowErrorCode } from './error.ts'
 
 import { GraphWorkflowError } from './error.ts'
+import { DistillConfigSchema, resolveDistillConfig } from './distill-config.ts'
+import type { DistillConfig } from './distill-config.ts'
+import { distillGraphWorkflow, installDistillCommand } from './distill-run.ts'
+import type { GraphWorkflowDistillRequest, GraphWorkflowDistillResult } from './distill.ts'
 import { GraphWorkflowRuntime, registryOptionsFor } from './driver.ts'
 import type {
   GraphWorkflowAcceptChangeRequest,
@@ -75,6 +90,8 @@ export interface Config {
   defaultStepTimeoutSeconds?: number
   /** Workflow subdirectory inside a skill bundle (default `workflows`). */
   skillBundleSubdir?: string
+  /** Distillation limits and command enablement. */
+  distill?: DistillConfig
 }
 
 /** Default values applied when a field is omitted from direct construction. */
@@ -88,6 +105,7 @@ const DEFAULTS: Required<Config> = {
   defaultMaxAttempts: 10,
   defaultStepTimeoutSeconds: 0,
   skillBundleSubdir: 'workflows',
+  distill: resolveDistillConfig(),
 }
 
 /** Validate one integer field against its inclusive range. */
@@ -138,6 +156,7 @@ function resolveConfig(config: Config): ResolvedGraphWorkflowConfig {
       86_400,
     ),
     skillBundleSubdir,
+    distill: resolveDistillConfig(config.distill),
   }
 }
 
@@ -157,6 +176,7 @@ export class GraphWorkflowService extends Service {
     defaultMaxAttempts: z.number().step(1).min(1).max(100).default(10),
     defaultStepTimeoutSeconds: z.number().step(1).min(0).max(86_400).default(0),
     skillBundleSubdir: z.string().default('workflows'),
+    distill: DistillConfigSchema,
   })
 
   /** Resolved configuration for this service instance. */
@@ -188,6 +208,7 @@ export class GraphWorkflowService extends Service {
       config: this.config,
       projection: this.projectionHandle,
     })
+    if (this.config.enabled) installDistillCommand(ctx, this.config)
     ctx.effect(() => () => { this.runtime.dispose() })
     ctx.on('agent/turn-stopping', async ({ agent, turn }) => {
       if (!this.config.enabled) return
@@ -287,6 +308,19 @@ export class GraphWorkflowService extends Service {
    */
   async resolve(agent: Agent, ref: string): Promise<{ ref: string; dir: string; slug: string; bundle: GraphWorkflowBundle }> {
     return resolveGraphWorkflow(ref, this.registryOptions(agent))
+  }
+
+  /**
+   * Distill one or more source sessions into a validated `<slug>-draft` bundle.
+   * @param agent - calling live Agent owning the workspace and permission policy.
+   * @param request - slug, source selection, focus, mode, and cancellation.
+   * @returns the committed draft result and validation summary.
+   */
+  async distill(agent: Agent, request: GraphWorkflowDistillRequest): Promise<GraphWorkflowDistillResult> {
+    if (!this.config.enabled) {
+      throw new GraphWorkflowError('graph-workflow: workflow distillation is disabled', 'disabled')
+    }
+    return distillGraphWorkflow(this.ctx, this.config, agent, request)
   }
 
   /**

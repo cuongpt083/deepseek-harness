@@ -585,6 +585,42 @@
       }
     },
     {
+      "name": "workflow_distill",
+      "description": "Distill THIS session (or multiple selected sessions in the same workspace) into an optimized, strict-validated draft Agent Workflow at `workflows/<slug>-draft` using the advisor model preset (falling back to deterministic transcript segmentation when unavailable).\n\nUse when the user asks to save this run as a workflow (\"save this as a workflow\" / \"lưu thành quy trình\"). The draft is never written over an existing bundle and never starts a run automatically. Afterwards, review DISTILL_NOTES.md and the draft with the user before running it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Short kebab-case name for the draft (e.g. \"weekly-report\"); the draft ref is <slug>-draft."
+          },
+          "sessions": {
+            "type": "array",
+            "description": "Optional session ids or current/this/self to synthesize together; omit to distill THIS session.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "focus": {
+            "type": "string",
+            "description": "Optional scope or goal hint for the synthesizer (what to keep, parameterize, or drop)."
+          },
+          "mode": {
+            "type": "string",
+            "description": "auto (default) synthesizes with the advisor model preset and falls back to raw; raw is deterministic transcript segmentation.",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "raw"
+            ]
+          }
+        },
+        "required": [
+          "slug"
+        ]
+      }
+    },
+    {
       "name": "workflow_run",
       "description": "Control a graph workflow bound to this Session.\n\n- start: begin a workflow bundle. ref is required; the optional input is passed verbatim to every step.\n- status: report the bound run's projection without changing it.\n- resume: reset waiting, retry, and turn counters for the bound run; ref must match the active bundle.\n- cancel: end the bound run with the supplied reason (default \"cancelled by user\").\n- accept_graph_change: re-pin the bundle on disk after a graph_changed rejection and continue.\n- human_answer: queue the user's answer for a human step (carried by input or reason); answers arriving before the step opens are kept for exactly one step.\n\nSteps are injected as user messages. Report each step's result as a final JSON object matching the schema shown in its prompt.",
       "parameters": {

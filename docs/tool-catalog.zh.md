@@ -56,7 +56,7 @@
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`、`owning Agent session` | `tool/call`、`todo/write`、`tool/result` | - | todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为检查清单。`allowParallelInProgress` 是没有默认值的必填项，因此本目录明确选择 `true`，对应描述允许同时存在多个 `in_progress` 项。选择 `false` 的部署会获得同一工具，但描述会要求只能有 1 个活动任务。 |
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | 在 Web 和 Desktop 上通过变更请求与工作树组合包启用；其他 profile 可以选择独立组合包。`enter_worktree` 把 Session 移入名称在它所在检出的池中选中的工作树，没有同名工作树时在现有写权限下从固定的本地提交创建新分支与检出目录。`exit_worktree` 把 Session 送回它来自的检出目录；分支与检出目录保留。 |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`、`ctx.workflowEngine`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents the script children)` | `tool/call`、`tool/result` | - | - |
-| `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`、`ctx.graphWorkflows`、`a calling Agent` | `tool/call`、`tool/result` | - | bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。 |
+| `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_distill`、`workflow_run` | `ctx.tools`、`ctx.graphWorkflows`、`a calling Agent` | `tool/call`、`tool/result` | - | bundle 行默认禁用；仅当 `graphWorkflows.enabled` 为 true 时注册工具。 |
 | `@deepseek-ai/dsh-tool-advisor` | `advisor` | `ctx.tools`、`ctx.advisor`、`a calling Agent` | `tool/call`、`advisor/consult-prompt and advisor/consult-result for calls that reach the model`、`tool/result` | - | 即使未配置 preset 工具也保持注册并返回 advisor_disabled，不调用模型。bundle 行默认禁用，通过 profile patch 一起启用。 |
 | `@deepseek-ai/dsh-tool-context-wasted` | `mark_context_wasted` | `ctx.tools`、`ctx.contextWaste`、`a calling Agent` | `tool/call`、`context/wasted`、`tool/result` | - | 仅当 `contextWaste.enabled` 为 true 时注册工具；bundle 行默认禁用，通过 profile patch 启用。 |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
@@ -3098,6 +3098,49 @@ todo_write 是会话所有的状态；UI 将最新的 todo/write 事件渲染为
 <a id="deepseek-aidsh-tool-graph-workflow"></a>
 
 ## `@deepseek-ai/dsh-tool-graph-workflow`
+
+### `workflow_distill`
+
+把本 Session（或同一工作区中选定的多个 Session）蒸馏为 `workflows/<slug>-draft` 下经过严格校验的优化 draft Agent Workflow，使用顾问模型 preset（不可用时回退到确定性 transcript 分段）。
+
+当用户要求把本次运行保存为工作流（"save this as a workflow" / "lưu thành quy trình"）时使用。draft 从不覆盖已有 bundle，也从不自动启动运行。之后请与用户一起审阅 `DISTILL_NOTES.md` 与 draft，再运行它。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "Short kebab-case name for the draft (e.g. \"weekly-report\"); the draft ref is <slug>-draft."
+    },
+    "sessions": {
+      "type": "array",
+      "description": "Optional session ids or current/this/self to synthesize together; omit to distill THIS session.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "focus": {
+      "type": "string",
+      "description": "Optional scope or goal hint for the synthesizer (what to keep, parameterize, or drop)."
+    },
+    "mode": {
+      "type": "string",
+      "description": "auto (default) synthesizes with the advisor model preset and falls back to raw; raw is deterministic transcript segmentation.",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "raw"
+      ]
+    }
+  },
+  "required": [
+    "slug"
+  ]
+}
+```
+
+来源：[`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
 
 ### `workflow_run`
 

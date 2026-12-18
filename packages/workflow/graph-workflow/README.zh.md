@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-graph-workflow` 运行数据驱动的图工作流：markdown bundle 声明步骤、汇合、决策、人工关卡和结束状态，本服务负责解析、校验、`graph_hash` 固定、工作区与技能查找、持久 Session 事件以及 agent 生命周期驱动。运行状态由 session 事件重建而非工作区文件，因此每个已完成步骤都能跨越崩溃切点保留，恢复不会重跑 `done` 步骤。服务注册为 `ctx.graphWorkflows`，且仅在 `enabled` 为 true 时启用。
+`dsh-graph-workflow` 运行数据驱动的图工作流：markdown bundle 声明步骤、汇合、决策、人工关卡和结束状态，本服务负责解析、校验、`graph_hash` 固定、工作区与技能查找、持久 Session 事件、agent 生命周期驱动，以及带 `/workflow save` 的 draft 蒸馏。运行状态由 session 事件重建而非工作区文件，因此每个已完成步骤都能跨越崩溃切点保留，恢复不会重跑 `done` 步骤。服务注册为 `ctx.graphWorkflows`，且仅在 `enabled` 为 true 时启用。
 
 ## 目录
 
@@ -41,11 +41,15 @@ kind: "package-reference"
 
 驱动监听 `agent/turn-stopping`，从本轮 assistant 文本读取最后一个 JSON 块，校验 schema 与路由，应用纯引擎转换，追加持久事件并 steer 下一步。`agent.inject()` 把步骤上下文送入后续请求而不关闭本轮；`agent/pre-step` 只观察已认领的用户回答并在 human 关卡打开时记录 `human-answer`。步骤重试会原样重新注入引擎错误，直到耗尽 `maxRejections`，随后步骤以 `engine rejected output` 失败。达到 `maxTurns` 时暂停等待恢复。
 
+### 蒸馏与 `/workflow save`
+
+`ctx.graphWorkflows.distill(agent, { slug, sessions?, focus?, mode?, signal? })` 与面向模型的 `workflow_distill` 工具把一个或多个源 Session 蒸馏为 `workflowsRoot` 下的 `<slug>-draft`。省略 `sessions` 时使用调用方；显式引用接受 `current`、`this`、`self` 以及其他 header cwd 与调用方相同或与调用方共享工作区的 Session id。`mode: 'raw'` 按真实用户轮次渲染确定性阶段；`mode: 'auto'` 先解析调用方显式非 `off` 顾问 preset 覆盖，再回退到全局 `advisor.preset`，在共享按模型熔断器下调用 `ctx.advisor.callAuxiliaryModel`，允许一次截断或修复重试；未配置 preset 或合成失败时回退到 raw 分段。draft 在发布前校验，从不覆盖已有 `<slug>-draft`，从不注册或启动运行，也不记录新的 Session 事件。发布通过 `ctx.fs` 在调用 Session 的沙箱策略下写入 `workflow.md`、`steps/*.md` 与 `DISTILL_NOTES.md`。挂载 `ctx.commands`、`ctx.jobs` 与作业控制器时，`/workflow save <slug> [--raw] [--from ref1,ref2] [--focus <hint>]` 将同一操作作为后台 `workflow-distill` 作业运行。
+
 ### 配置
 
 | 字段 | 默认 | 含义 |
 |---|---|---|
-| `enabled` | `false` | 启用驱动与 `workflow_run` 工具。 |
+| `enabled` | `false` | 启用驱动、`workflow_run` 与 `workflow_distill` 工具以及 `/workflow save`。 |
 | `workflowsRoot` | `workflows` | bundle 的工作区相对根目录；不得为空、绝对路径或包含 `..`。 |
 | `maxTurns` | `200` | 每次运行注入步骤公告的最大次数，超过后暂停 `max_turns`。 |
 | `maxRejections` | `3` | 每个步骤允许的被拒绝模型输出次数，超过后失败关闭。 |
@@ -54,6 +58,7 @@ kind: "package-reference"
 | `defaultMaxAttempts` | `10` | 步骤省略 `max_attempts` 时使用的尝试上限。 |
 | `defaultStepTimeoutSeconds` | `0` | 安全超时字段；`0` 表示无每步截止时间。 |
 | `skillBundleSubdir` | `workflows` | 技能内保存其 bundle 子目录的目录名。 |
+| `distill` | 默认值 | 嵌套蒸馏限制（`maxSessions`、`maxTokens`、`timeoutSeconds`、transcript/tool-result 预算、`maxAttempts`、`maxSlugLength`、`wastedIdsLimit`）与 `commandEnabled`；配置目录列出每个字段及范围。 |
 
 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-graph-workflow)是每个接受字段及其范围的完整来源。
 
@@ -84,6 +89,9 @@ kind: "package-reference"
 | [`src/registry.ts`](src/registry.ts) | 引用解析、工作区/技能解析、损坏 bundle 列表、运行 id 生成 |
 | [`src/projection.ts`](src/projection.ts) | `graph-workflow/*` 事件的仅宿主折叠 |
 | [`src/driver.ts`](src/driver.ts) | turn-stopping 驱动、提示投递、重试、human 关卡、作业 |
+| [`src/distill-config.ts`](src/distill-config.ts) | 嵌套蒸馏配置 schema、默认值与加载时校验 |
+| [`src/distill.ts`](src/distill.ts) | 纯 slug、分段、raw 渲染、证据序列化、envelope 校验与提示词构建 |
+| [`src/distill-run.ts`](src/distill-run.ts) | Session 源授权、带回退的 LLM 合成、感知沙箱的 draft 发布与 `/workflow save` 作业命令 |
 | [`src/prompt.ts`](src/prompt.ts) | 稳定步骤提示渲染、JSON 提取、引用规范化 |
 
 </details>
@@ -121,7 +129,6 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Distill 延后** — v1 不从运行生成 `<slug>-draft` bundle（AC-50）。
 - **无 WebUI 或多进程运行控制** — 仅提供宿主侧工具/服务调用；浏览器 UI 和跨进程协调不在 v1 范围。
 - **不执行每步截止时间** — `defaultStepTimeoutSeconds` 作为默认 `0` 的配置被接受，但不强制墙钟步骤截止。
 - **工作区与技能文件位于本地** — bundle 读取使用宿主文件系统；不解析远程执行宿主的 bundle 目录。
@@ -133,6 +140,6 @@ kind: "package-reference"
 <details>
 <summary>维护者工作上下文——点击展开</summary>
 
-延后方向：distill bundle 生成；WebUI 运行视图；每步超时强制；远程执行宿主 bundle。
+延后方向：WebUI 运行视图；每步超时强制；远程执行宿主 bundle。
 
 </details>

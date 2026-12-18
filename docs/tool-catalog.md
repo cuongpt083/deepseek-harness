@@ -52,7 +52,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@deepseek-ai/dsh-experimental-tool-worktree` | `enter_worktree`, `exit_worktree` | `ctx.tools`, `ctx.worktrees`, `a calling Agent` | `tool/call`, `Git branch and checkout`, `workspace-root/change`, `tool/result` | - | Enabled through the Change requests & worktrees bundle on Web and Desktop; other profiles can select the standalone bundle. `enter_worktree` moves the Session into the worktree a name selects in the pool of the checkout it works in, creating a new branch and checkout from a pinned local commit under existing write permissions when none has that name. `exit_worktree` returns the Session to the checkout it came from; the branch and checkout remain. |
 | `@deepseek-ai/dsh-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
-| `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_run` | `ctx.tools`, `ctx.graphWorkflows`, `a calling Agent` | `tool/call`, `tool/result` | - | The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true. |
+| `@deepseek-ai/dsh-tool-graph-workflow` | `workflow_distill`, `workflow_run` | `ctx.tools`, `ctx.graphWorkflows`, `a calling Agent` | `tool/call`, `tool/result` | - | The bundle rows are disabled by default; the tool registers only while `graphWorkflows.enabled` is true. |
 | `@deepseek-ai/dsh-tool-advisor` | `advisor` | `ctx.tools`, `ctx.advisor`, `a calling Agent` | `tool/call`, `advisor/consult-prompt and advisor/consult-result for calls that reach the model`, `tool/result` | - | The tool stays registered even when no preset is configured and returns advisor_disabled without calling a model. Bundle rows are disabled by default and enabled together by a profile patch. |
 | `@deepseek-ai/dsh-tool-context-wasted` | `mark_context_wasted` | `ctx.tools`, `ctx.contextWaste`, `a calling Agent` | `tool/call`, `context/wasted`, `tool/result` | - | The tool registers only while `contextWaste.enabled` is true; bundle rows are disabled by default and enabled by a profile patch. |
 | `@deepseek-ai/dsh-tool-workspace-dependencies` | `load_workspace_dependencies` | `ctx.tools` | `tool/call`, `tool/result` | - | - |
@@ -3091,6 +3091,49 @@ Source: [`packages/workflow/tool-workflow/src/index.ts`](../packages/workflow/to
 <a id="deepseek-aidsh-tool-graph-workflow"></a>
 
 ## `@deepseek-ai/dsh-tool-graph-workflow`
+
+### `workflow_distill`
+
+Distill THIS session (or multiple selected sessions in the same workspace) into an optimized, strict-validated draft Agent Workflow at `workflows/<slug>-draft` using the advisor model preset (falling back to deterministic transcript segmentation when unavailable).
+
+Use when the user asks to save this run as a workflow ("save this as a workflow" / "lưu thành quy trình"). The draft is never written over an existing bundle and never starts a run automatically. Afterwards, review DISTILL_NOTES.md and the draft with the user before running it.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string",
+      "description": "Short kebab-case name for the draft (e.g. \"weekly-report\"); the draft ref is <slug>-draft."
+    },
+    "sessions": {
+      "type": "array",
+      "description": "Optional session ids or current/this/self to synthesize together; omit to distill THIS session.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "focus": {
+      "type": "string",
+      "description": "Optional scope or goal hint for the synthesizer (what to keep, parameterize, or drop)."
+    },
+    "mode": {
+      "type": "string",
+      "description": "auto (default) synthesizes with the advisor model preset and falls back to raw; raw is deterministic transcript segmentation.",
+      "default": "auto",
+      "enum": [
+        "auto",
+        "raw"
+      ]
+    }
+  },
+  "required": [
+    "slug"
+  ]
+}
+```
+
+Source: [`packages/workflow/tool-graph-workflow/src/index.ts`](../packages/workflow/tool-graph-workflow/src/index.ts)
 
 ### `workflow_run`
 

@@ -243,6 +243,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'true when an approved review covers the action.',
       },
       {
+        signature: 'async callAuxiliaryModel(request: AdvisorAuxiliaryCallRequest): Promise<AdvisorAuxiliaryCallOutcome>',
+        description: 'Run one auxiliary model call under the shared per-model circuit breaker. The breaker locks after `consult_failure_threshold` consecutive failures, clears on success, and is shared with advisor consults and workflow distillation. Timeout, exception, missing finish, finish error, empty content, and truncated output all settle as classified failures.',
+        parameters: [{ name: 'request', description: 'provider/model, prompt messages, budgets, identity, and cancellation.' }],
+        returns: 'complete text or a classified failure with breaker details.',
+      },
+      {
         signature: 'async consult(agent: Agent, request: AdvisorConsultRequest = {}): Promise<AdvisorConsultOutcome>',
         description: 'Run one complete advisor consult: admission, evidence, prompt logging, model call with circuit breaker, ledger/review post-processing, and result.',
         parameters: [{ name: 'agent', description: 'calling live Agent.' }, { name: 'request', description: 'optional focus, files, signal, and explicit-request flag.' }],
@@ -2955,6 +2961,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Resolve one bundle ref for a live Agent.',
         parameters: [{ name: 'agent', description: 'Agent supplying the workspace and skill scope.' }, { name: 'ref', description: 'workflow ref.' }],
         returns: 'resolved bundle directory and validated bundle.',
+      },
+      {
+        signature: 'async distill(agent: Agent, request: GraphWorkflowDistillRequest): Promise<GraphWorkflowDistillResult>',
+        description: 'Distill one or more source sessions into a validated `<slug>-draft` bundle.',
+        parameters: [{ name: 'agent', description: 'calling live Agent owning the workspace and permission policy.' }, { name: 'request', description: 'slug, source selection, focus, mode, and cancellation.' }],
+        returns: 'the committed draft result and validation summary.',
       },
       {
         signature: 'parseRef(ref: string): GraphBundleRef',
@@ -7955,6 +7967,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AdvisorActionClass = \'destructive\' | \'publication\' | \'unsupported_commit_form\' | \'local_commit\' | \'other\';',
   },
   {
+    name: 'AdvisorAuxiliaryCallOutcome',
+    declaration: 'export interface AdvisorAuxiliaryCallOutcome {\n    ok: boolean;\n    text: string;\n    failureCode?: string;\n    error?: string;\n    breakerRemainingSeconds?: number;\n}',
+  },
+  {
+    name: 'AdvisorAuxiliaryCallRequest',
+    declaration: 'export interface AdvisorAuxiliaryCallRequest {\n    provider: string;\n    model: string;\n    reasoningEffort?: string;\n    maxTokens: number;\n    timeoutSeconds: number;\n    system: string;\n    messages: readonly RequestMessage[];\n    sessionId: SessionId;\n    purpose?: LlmRequestPurpose;\n    signal?: AbortSignal;\n}',
+  },
+  {
     name: 'AdvisorCheckpointSpec',
     declaration: 'export type AdvisorCheckpointSpec = {\n    kind: \'before_write\';\n    arg: string;\n} | {\n    kind: \'after_exec\';\n    arg: string;\n} | {\n    kind: \'after_steps\';\n    arg: number;\n};',
   },
@@ -9315,6 +9335,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface DirectoryRegistrationHandle {\n    (): void;\n    replace(entries: readonly LlmConfigurableProvider[]): void;\n}',
   },
   {
+    name: 'DistillResultMode',
+    declaration: 'export type DistillResultMode = \'raw\' | \'llm\' | \'raw_fallback\';',
+  },
+  {
     name: 'DocumentRenderer',
     declaration: 'export type DocumentRenderer = \'libreoffice\' | \'poppler\';',
   },
@@ -10249,6 +10273,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'GraphWorkflowBundle',
     declaration: 'export interface GraphWorkflowBundle extends GraphDefinition {\n    errors: string[];\n    warnings: string[];\n}',
+  },
+  {
+    name: 'GraphWorkflowDistillRequest',
+    declaration: 'export interface GraphWorkflowDistillRequest {\n    slug: string;\n    sessions?: readonly string[];\n    focus?: string;\n    mode?: \'auto\' | \'raw\';\n    signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'GraphWorkflowDistillResult',
+    declaration: 'export interface GraphWorkflowDistillResult {\n    readonly ref: string;\n    readonly slug: string;\n    readonly dir: string;\n    readonly steps: number;\n    readonly phases: number;\n    readonly mode: DistillResultMode;\n    readonly model?: string;\n    readonly sources: readonly string[];\n    readonly notesPath: string;\n    readonly fallbackReason?: string;\n    readonly droppedMessages: number;\n    readonly droppedWasted: number;\n    readonly validation: GraphWorkflowDistillValidation;\n}',
+  },
+  {
+    name: 'GraphWorkflowDistillValidation',
+    declaration: 'export interface GraphWorkflowDistillValidation {\n    readonly ok: boolean;\n    readonly errors: readonly string[];\n    readonly warnings: readonly string[];\n}',
   },
   {
     name: 'GraphWorkflowListing',
@@ -12363,8 +12399,12 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ResolvedCredential {\n    value: string;\n    source: string;\n}',
   },
   {
+    name: 'ResolvedDistillConfig',
+    declaration: 'export interface ResolvedDistillConfig {\n    readonly maxSessions: number;\n    readonly maxTokens: number;\n    readonly timeoutSeconds: number;\n    readonly transcriptMaxChars: number;\n    readonly perSessionMinChars: number;\n    readonly toolArgsMaxChars: number;\n    readonly toolResultMaxChars: number;\n    readonly toolResultHeadChars: number;\n    readonly toolResultTailChars: number;\n    readonly maxAttempts: number;\n    readonly maxSlugLength: number;\n    readonly wastedIdsLimit: number;\n    readonly commandEnabled: boolean;\n}',
+  },
+  {
     name: 'ResolvedGraphWorkflowConfig',
-    declaration: 'export interface ResolvedGraphWorkflowConfig {\n    readonly enabled: boolean;\n    readonly workflowsRoot: string;\n    readonly maxTurns: number;\n    readonly maxRejections: number;\n    readonly strict: boolean;\n    readonly defaultMaxEvents: number;\n    readonly defaultMaxAttempts: number;\n    readonly defaultStepTimeoutSeconds: number;\n    readonly skillBundleSubdir: string;\n}',
+    declaration: 'export interface ResolvedGraphWorkflowConfig {\n    readonly enabled: boolean;\n    readonly workflowsRoot: string;\n    readonly maxTurns: number;\n    readonly maxRejections: number;\n    readonly strict: boolean;\n    readonly defaultMaxEvents: number;\n    readonly defaultMaxAttempts: number;\n    readonly defaultStepTimeoutSeconds: number;\n    readonly skillBundleSubdir: string;\n    readonly distill: ResolvedDistillConfig;\n}',
   },
   {
     name: 'ResolvedNormalRetryPolicy',

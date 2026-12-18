@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/workflow/tool-graph-workflow/README.md
 /:
-  en: dde3ef3211edc1e6
-  zh: 50e5e8872b2d32b1
+  en: ad749f5a4b5ce206
+  zh: c3444cbade30f29f
 /deepseek-ai-dsh-tool-graph-workflow:
   en: e924ab1a12994165
   zh: 61820ff16fcc1f2c
 /deepseek-ai-dsh-tool-graph-workflow/summary:
-  en: cfa5757d94ae3e75
-  zh: ab56ab238a262a3d
+  en: 0f76f4e70d82e909
+  zh: 594073b2f27b71f5
 /deepseek-ai-dsh-tool-graph-workflow/table-of-contents:
   en: d152484eb41ac6b4
   zh: 9f0336825ccdaacd
@@ -20,18 +20,21 @@
 /deepseek-ai-dsh-tool-graph-workflow/use-this-package/calling-the-tool:
   en: 7d9ec6ca9e67bb87
   zh: 1c5788125194d5ed
+/deepseek-ai-dsh-tool-graph-workflow/use-this-package/calling-the-distill-tool:
+  en: 2e513c99f7ab5bdf
+  zh: a2b6a8fff161e8e9
 /deepseek-ai-dsh-tool-graph-workflow/use-this-package/config:
-  en: a06dc310c1f8061c
-  zh: eb0ca427b2245a75
+  en: 8182d0abb681e55e
+  zh: ce42d26080316380
 /deepseek-ai-dsh-tool-graph-workflow/understand-the-implementation:
   en: 42b15ac6321706aa
   zh: 7ae097f3abcc5d9c
 /deepseek-ai-dsh-tool-graph-workflow/understand-the-implementation/design-concept:
-  en: 0befc073b8c1407f
-  zh: 4d28a210501fe9bb
+  en: f427769f70fe8511
+  zh: a649b5c50ac0decf
 /deepseek-ai-dsh-tool-graph-workflow/understand-the-implementation/source-map:
-  en: 6cea51a1894bc9fb
-  zh: b3a3fba2fae82f29
+  en: faa0e390de8cebfd
+  zh: e518d10c12d4e8d1
 /deepseek-ai-dsh-tool-graph-workflow/further-exploration:
   en: 0e8cf5fa7c97bb30
   zh: fc9e918c8dcff6e2
@@ -50,9 +53,21 @@
 /deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-run-tool/kv-cache-effect:
   en: 904a9e6bdf249835
   zh: f0e7dff93c99e93c
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-distill-tool:
+  en: f2a5c1e0675a5a45
+  zh: 147bbbf9668ac2f1
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-distill-tool/what-the-model-sees:
+  en: ce6661d8edd11ce9
+  zh: ead4fa46632a969b
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-distill-tool/token-effect:
+  en: 66439f633ee8a9f4
+  zh: bebb6824c53eb60c
+/deepseek-ai-dsh-tool-graph-workflow/model-experience/workflow-distill-tool/kv-cache-effect:
+  en: 483e507f37155a22
+  zh: 57163225cdb70c52
 /deepseek-ai-dsh-tool-graph-workflow/known-limitations-and-deferred-work:
-  en: 47e11a546063c97d
-  zh: 285980265aa38bbc
+  en: d64269c47b96ce6a
+  zh: 8d2c1954218a7d71
 /deepseek-ai-dsh-tool-graph-workflow/known-limitations-and-deferred-work/dev-note:
-  en: fdda19eb97e41031
-  zh: bc444985fcbec38d
+  en: b28c2f3c436762ad
+  zh: ba80ef88640de083

@@ -8,6 +8,8 @@
 
 仅宿主的 `advisor` 投影在任何日志切点折叠这些事件，读取时应用重启规则且不追加事件：由其他进程启动 id 批准的评审读取为未批准，并带精确原因 `restart: a new review is required`，同时保留覆盖范围；其他启动 id 的用户授权被丢弃。驱动从 `tool/call` 事件观察工作步骤与已写文件，在 `tools/pre-execute` 阻止 `before_write` 检查点与提交关卡动作，在 `tools/post-execute` 记录 `after_exec` 与运行中注记，按与参数无关的签名检测重复失败，并在 `agent/turn-stopping` 通过 `advisor/gate` 加 `agent.steer()` 阻止回合完成。证据命令通过 `ctx.subprocess` 在 session 沙箱策略下运行，并用 `evidence_unavailable` 标记失败或超时。
 
+`ctx.advisor.callAuxiliaryModel` 在顾问调用与工作流蒸馏共享的按 `provider/model` 熔断器下运行一次性辅助模型请求。其结果分类为 `timeout`、`exception`、`finish_missing`、`finish_error`、`empty`、`truncated`、`breaker_open` 与 `aborted`；超时、异常、缺少终止、终止错误与空内容会增加熔断计数，而完整文本、截断与调用方中止不会。
+
 ## 错误文本
 
 顾问工具返回的每次拒绝都格式化为 `<code>: <message>`，存在附加详情时在其后追加一个空格与详情。固定消息如下：
@@ -183,6 +185,17 @@ consumeUserApproval(target: Session | Agent, approvalId: string, callKey: string
  * @returns true when an approved review covers the action.
  */
 reviewCovers( state: AdvisorProjectionState, manifest: AdvisorManifest, candidate: Record<string, string> | 'unknown' | null, actionClass: AdvisorActionClass, ): boolean
+
+/**
+ * Run one auxiliary model call under the shared per-model circuit breaker.
+ * The breaker locks after `consult_failure_threshold` consecutive failures,
+ * clears on success, and is shared with advisor consults and workflow
+ * distillation. Timeout, exception, missing finish, finish error, empty
+ * content, and truncated output all settle as classified failures.
+ * @param request - provider/model, prompt messages, budgets, identity, and cancellation.
+ * @returns complete text or a classified failure with breaker details.
+ */
+async callAuxiliaryModel(request: AdvisorAuxiliaryCallRequest): Promise<AdvisorAuxiliaryCallOutcome>
 
 /**
  * Run one complete advisor consult: admission, evidence, prompt logging,

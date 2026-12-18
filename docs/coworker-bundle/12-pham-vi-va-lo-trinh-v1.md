@@ -15,7 +15,7 @@ Tài liệu này ghi các quyết định phạm vi và lộ trình cho bản d�
 | D7 | Keep-warm là một service/package mới cho agent-session (bản gốc có thêm bản thứ hai cho LLM proxy trong `nanobot/llm_proxy/context.py`; proxy ngoài phạm vi theo D19 nên v1 chỉ làm bản agent-session) |
 | D8 | `mark_context_wasted` giữ trong v1, kèm luật bỏ cặp call/result khi cache nguội (một phần của optimizer, xem AC-94) |
 | D9 | Baseline đọc mã NGTutorBot theo HEAD `f3339c0b` |
-| D10 | Distill workflow hoãn sang v1.1 (đang [H], không có AC đủ chắc); run id duy nhất được chấp nhận |
+| D10 | Distill workflow từng hoãn sang v1.1; đã được port đầy đủ raw + LLM auto trên `dsh` (`workflow_distill`, `/workflow save`), run id duy nhất được chấp nhận |
 | D11 | Workflow đồ thị là seam anh em của `ctx.workflowEngine` (không đặt trong `ctx.workflowEngine`), tái dùng từ vựng `workflow/*` và `ctx.jobs` |
 | D12 | WebUI và lưu trạng thái đa tiến trình ra khỏi v1 |
 | D13 | (Hoãn cùng LLM proxy theo D19) P08: chu kỳ ngân sách dùng block đều 4 giờ thay cho block 5 giờ; block căn theo múi giờ cấu hình |
@@ -32,11 +32,11 @@ Không còn mục đề xuất mở nào cho v1. Các mục gắn với LLM prox
 
 | Năng lực | Nội dung v1 | AC |
 |---|---|---|
-| Workflow đồ thị | Engine máy trạng thái thuần, format bundle, driver (session event + projection), registry, tool | AC-40..AC-53 (trừ distill) |
+| Workflow đồ thị | Engine máy trạng thái thuần, format bundle, driver (session event + projection), registry, tool | AC-40..AC-53 (gồm distill) |
 | Advisor | Chính sách nhịp, admit, sổ ghi, cổng hoàn tất, cổng cam kết, công cụ `advisor`, gói bằng chứng, nhận diện lặp lỗi, checkpoint | AC-10..AC-32, trừ mục bằng chứng "đề xuất ghi chờ duyệt" và `file_write_staged`; AC-18 theo D16 (restart phải duyệt lại), AC-28 theo D17 (mặc định 2/12), AC-29 theo D18 (`max_uses=0` bỏ luôn trần lượt) |
 | Context/keep-warm | Theo §3: keep-warm service cho agent-session, `mark_context_wasted`, nối cấu hình compaction/token-meter/`cacheRetention` | AC-90..AC-95 |
 
-Ngoài v1: LLM proxy (AC-60..AC-73, P01–P17, hoãn không thời hạn theo D19), phần còn lại chương 05, chương 11, WebUI, đa tiến trình, distill, optimizer đầy đủ (v1.1), `compaction_override`, `reuse_live_call_context`.
+Ngoài v1: LLM proxy (AC-60..AC-73, P01–P17, hoãn không thời hạn theo D19), phần còn lại chương 05, chương 11, WebUI, đa tiến trình, optimizer đầy đủ (v1.1), `compaction_override`, `reuse_live_call_context`.
 
 ## 3. Context/keep-warm: hành vi đã [V] tại HEAD `f3339c0b`
 

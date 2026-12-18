@@ -134,7 +134,9 @@ interface WorkflowRun {
 
 ## 图工作流
 
-[图工作流包](../../packages/workflow/graph-workflow/README.zh.md)是位于 `ctx.graphWorkflows` 的同级能力，与 `ctx.workflowEngine` 分离：它运行数据驱动的 markdown bundle，而不是模型编写的 JavaScript。[dsh-tool-graph-workflow](../../packages/workflow/tool-graph-workflow/README.zh.md) 仅在 `ctx.graphWorkflows.enabled` 为 true 时暴露 `workflow_run` 工具。bundle 位于 Session 工作区的 `workflows/<slug>` 或技能的 `workflows/<slug>` 目录，声明 `start` 步骤以及每步 frontmatter、`## Next` 边和 `## Output` JSON Schema 子集。
+[图工作流包](../../packages/workflow/graph-workflow/README.zh.md)是位于 `ctx.graphWorkflows` 的同级能力，与 `ctx.workflowEngine` 分离：它运行数据驱动的 markdown bundle，而不是模型编写的 JavaScript。[dsh-tool-graph-workflow](../../packages/workflow/tool-graph-workflow/README.zh.md) 仅在 `ctx.graphWorkflows.enabled` 为 true 时暴露 `workflow_run` 与 `workflow_distill` 工具。bundle 位于 Session 工作区的 `workflows/<slug>` 或技能的 `workflows/<slug>` 目录，声明 `start` 步骤以及每步 frontmatter、`## Next` 边和 `## Output` JSON Schema 子集。
+
+`ctx.graphWorkflows.distill` 与 `/workflow save <slug> [--raw] [--from ref1,ref2] [--focus <hint>]` 把一个或多个 Session 蒸馏为 `<slug>-draft`。auto 模式先解析请求 Session 的显式非 `off` 顾问 preset 覆盖，再回退到全局 `advisor.preset`，在共享的按模型熔断器下调用 `ctx.advisor.callAuxiliaryModel`，允许一次截断或修复重试；未配置 preset 或合成失败时回退到确定性 raw 分段。显式源 Session 仅在其 cwd 与调用方相同或与调用方共享工作区成员关系时被允许，且 `distill.maxSessions` 限制选择数量。发布通过 `ctx.fs` 在调用 Session 的沙箱策略下写入 `workflow.md`、`steps/*.md` 与 `DISTILL_NOTES.md`，拒绝已有 draft，且从不绑定或启动运行。蒸馏不记录 Session 事件。挂载 `ctx.commands`、`ctx.jobs` 与作业控制器时，`/workflow save` 将同一操作作为后台 `workflow-distill` 作业运行。
 
 运行转换是在同一 Session 格式版本下的普通仅日志 Session 事件：`graph-workflow/run-start`、`step-start`、`step-done`、`step-failed`、`step-rejected`、`run-resumed`、`run-paused`、`graph-change-accepted`、`human-answer`、`human-opened`、`premature-human-output` 与 `run-ended`。仅宿主 `graphWorkflow` 投影在任意日志切点折叠它们，因此不再存在 `run.json` 或 `trace.jsonl` 文件。驱动在 `agent/turn-stopping` 推进，读取最后一个 JSON 块，检查 `graph_hash` 固定值，并把步骤作为 `user/message` 事件注入，其 `graph-workflow` 来源携带 run、step、attempt 与事件种类；重试引擎错误原样注入。在 human 步骤打开前到达的用户回答会排队并只消费一次。服务还发出既有的 `workflow/start`、`workflow/log` 与 `workflow/end` 观察事件，监听器失败被包容并计入 `listenerErrors`。
 
@@ -154,8 +156,15 @@ interface WorkflowRun {
 | `graph_changed` | `graph_changed: workflow graph changed since run start (expected <hash>, current <hash or invalid>)` |
 | `invalid_user_quote` | `invalid_user_quote: user answer does not contain the required quote "<quote>"` |
 | `step_rejected` | `step_rejected: <cause>` |
+| `distill_bad_slug` | `distill_bad_slug: slug must be kebab-case matching [a-z0-9-], starting with a letter or digit, at most <max> characters` |
+| `distill_exists` | `distill_exists: draft already exists: <path> — pick another slug or delete it first` |
+| `distill_empty` | `distill_empty: no distillable phases found (no genuine user turns with work in selected sessions)` |
+| `distill_source_not_found` | `distill_source_not_found: session "<id>" not found: <reason>` 或 `distill_source_not_found: session query is unavailable for cross-session distillation` |
+| `distill_source_forbidden` | `distill_source_forbidden: session "<id>" is outside the calling session's workspace or cwd` |
+| `distill_invalid_envelope` | `distill_invalid_envelope: <errors>` |
+| `distill_write_failed` | `distill_write_failed: <reason>` |
 
-重试次数耗尽的步骤以精确原因 `engine rejected output` 关闭为失败。注册表拒绝使用 `bad_ref`、`not_found` 与 `bundle_invalid`，并采用同样的错误码前缀格式。
+重试次数耗尽的步骤以精确原因 `engine rejected output` 关闭为失败。注册表拒绝使用 `bad_ref`、`not_found` 与 `bundle_invalid`，并采用同样的错误码前缀格式。蒸馏特有失败使用 `DistillWorkflowErrorCode` 并采用同样的错误码前缀，而无效的蒸馏参数与配置使用现有的图错误码 `invalid_args`。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -233,6 +242,14 @@ async list(agent: Agent): Promise<GraphWorkflowListing[]>
  * @returns resolved bundle directory and validated bundle.
  */
 async resolve(agent: Agent, ref: string): Promise<{ ref: string; dir: string; slug: string; bundle: GraphWorkflowBundle }>
+
+/**
+ * Distill one or more source sessions into a validated `<slug>-draft` bundle.
+ * @param agent - calling live Agent owning the workspace and permission policy.
+ * @param request - slug, source selection, focus, mode, and cancellation.
+ * @returns the committed draft result and validation summary.
+ */
+async distill(agent: Agent, request: GraphWorkflowDistillRequest): Promise<GraphWorkflowDistillResult>
 
 /**
  * Parse and validate a ref without filesystem access.

@@ -9,11 +9,13 @@ Cập nhật theo commit gần nhất trên nhánh `dsh-cuongpt`; trạng thái 
 | Giai đoạn | Trạng thái | Mốc | Ghi chú |
 |---|---|---|---|
 | P0 — Thiết kế và Agent Note | Hoàn thành | P0 | Đã chốt `14-thiet-ke-p0.md`, bốn Agent Note proposed, D16–D19 và cập nhật `02`, `09`, `10`, `12`, `13`. |
-| P1 — Workflow đồ thị | Hoàn thành | P1 | Đã có engine/format/registry/projection/driver/tool `workflow_run`, bundle rows mặc định tắt, catalog, persistence record, snapshot `graph-workflow-step` (M6/M7) và test AC-40..AC-53 trừ AC-50. |
+| P1 — Workflow đồ thị | Hoàn thành | P1 | Đã có engine/format/registry/projection/driver/tool `workflow_run`, bundle rows mặc định tắt, catalog, persistence record, snapshot `graph-workflow-step` (M6/M7), test AC-40..AC-53 và AC-50 (distill + `workflow_distill` + `/workflow save`). |
 | P2 — Advisor | Hoàn thành | P2 | Đã có `packages/advisor/{advisor,tool-advisor,advisor-driver}`, config/policy/admit/ledger/evidence/consult/projection/driver, event `advisor/*` + message projection `advisor/tool-note`, tool `advisor`, bundle rows mặc định tắt, catalog, persistence record và test unit/tích hợp cho AC-10..AC-32 (trừ AC-31 N/A). Snapshot phiên M1–M4 nằm trong `snapshots/session/advisor-{nudge,gate,tool-note,refusal}`. |
 | P2.5 — Context/keep-warm v1 | Hoàn thành | P2.5 | Đã có `packages/llm/cache-keepwarm`, `packages/context/{context-wasted,tool-context-wasted}`, LLM cache-retention seam, bundle rows mặc định tắt, catalog, persistence record, snapshot `context-wasted-mark` và test AC-90..AC-95. |
 | P4 — Gia cố và bàn giao | Hoàn thành | M4 | Đã rà ma trận AC, bổ sung snapshot M1–M4, sửa nhận diện lỗi shell `[exit code: N]` cho AC-15/20, ghi tài liệu error text, thêm test config AC-03, cập nhật catalog/tài liệu và chạy đủ cổng kiểm. |
 | v1.1 — Optimizer đầy đủ | Hoàn thành | M5 | Đã có `packages/context/context-optimizer` (`ctx.contextOptimizer`), event `context/optimize` + message projection + host projection, freeze theo prompt section, nối `wasted_ids`, bundle row mặc định tắt, persistence record, snapshot `context-optimizer-freeze`, test AC-96 và tài liệu `15-thiet-ke-optimizer-v1.1.md`. |
+
+Ghi chú kiểm chứng AC-50: `vitest` cho `packages/workflow/graph-workflow`, `packages/workflow/tool-graph-workflow`, `packages/advisor/advisor`; snapshot `graph-workflow-step` đã làm mới tool schema; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `test:docs`, `verify-export-jsdoc`, `verify-no-unknown-casts`, `build:artifacts` rồi `build:check` đều xanh.
 
 Ghi chú kiểm chứng P5: `vitest` cho `packages/context/context-optimizer`, `packages/context/context-wasted`, `packages/session/session-format-catalog`, snapshot `context-optimizer-freeze`; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `test:docs`, `verify-export-jsdoc`, `verify-no-unknown-casts`, `build:artifacts` rồi `build:check` đều xanh.
 
@@ -62,10 +64,10 @@ Tiêu chí xong P0: không còn câu hỏi thiết kế chặn P1–P2.5; các s
 
 - P1.1 Engine thuần và format: parse `workflow.md` và `steps/*.md` (frontmatter, `## Next` với `when`, `## Output` schema), kiểm bundle (lỗi chặn/cảnh báo, chế độ strict), chuyển trạng thái (kích hoạt, join, hoàn tất bước, lỗi trước khi đổi trạng thái), `graph_hash`; test AC-40, AC-41, AC-42, AC-43, AC-47, AC-52 và thuộc tính AC-48.
 - P1.2 Bền và khôi phục: session event chỉ-thêm cho run/binding, projection dựng lại trạng thái ở mọi điểm cắt, resume, hủy, một run mỗi phiên, lỗi listener được chứa và đếm (AC-44, AC-45, AC-51, AC-53), cổng người dùng kể cả trả lời sớm (AC-46), `invalid_user_quote`, `premature_human_output`.
-- P1.3 Driver, registry và bề mặt: chọn bước `focus` theo thứ tự chữ cái, tiêm bước qua `agent.inject()`/steer, đọc khối JSON cuối ở `agent/turn-stopping`, tiêm lại thông điệp lỗi nguyên văn, registry ref `<slug>`/`skill:<skill>/<slug>` (workspace thắng bản đóng gói, bundle lỗi vẫn liệt kê), tool `workflow_run` (AC-49; distill hoãn theo D10).
+- P1.3 Driver, registry và bề mặt: chọn bước `focus` theo thứ tự chữ cái, tiêm bước qua `agent.inject()`/steer, đọc khối JSON cuối ở `agent/turn-stopping`, tiêm lại thông điệp lỗi nguyên văn, registry ref `<slug>`/`skill:<skill>/<slug>` (workspace thắng bản đóng gói, bundle lỗi vẫn liệt kê), tool `workflow_run` (AC-49) và distill `workflow_distill` + `/workflow save` (AC-50).
 - P1.4 Snapshot và tài liệu: snapshot phiên cho M6 (nội dung bước tiêm) và M7 (thông điệp lỗi tiêm lại); README các package; cập nhật `docs/subsystems/workflow.md`; cổng kiểm của giai đoạn.
 
-Tiêu chí xong P1: AC-40..AC-53 trừ AC-50 (distill) và trừ các AC gắn phòng/LLM proxy (không có) đều có test xanh; snapshot phiên cập nhật; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `build` xanh.
+Tiêu chí xong P1: AC-40..AC-53 và AC-50 (đã triển khai sau P5) trừ các AC gắn phòng/LLM proxy (không có) đều có test xanh; snapshot phiên cập nhật; `typecheck`, `lint`, `duplication`, `hygiene`, `doc-sync`, `build` xanh.
 
 ## 5. P2 — Advisor (6–7 tuần) — HOÀN THÀNH
 
@@ -123,7 +125,7 @@ P0 chặn tất cả. Sau P0, ba luồng P1 (workflow), P2 (advisor), P2.5 (cont
 |---|---|---|
 | AC-01..AC-06 | P0 thiết kế; P1/P2/P2.5 hiện thực theo năng lực | AC-02 (mã lỗi), AC-03/04 (cấu hình), AC-05/06 (bền, đồng thời) |
 | AC-10..AC-32 | P2 | AC-31 N/A (phòng ngoài v1); trừ mục bằng chứng staged đã ghi ở §1 |
-| AC-40..AC-53 | P1 | AC-50 (distill) hoãn theo D10 |
+| AC-40..AC-53 | P1 | AC-50 distill đã triển khai qua `workflow_distill` và `/workflow save` |
 | AC-60..AC-73 | N/A | LLM proxy ngoài phạm vi theo D19 |
 | AC-80..AC-83 | N/A | Chương 05 ngoài v1; AC-83 (keep-warm không đè lượt thật) gộp vào AC-92 |
 | AC-90..AC-95 | P2.5 | Context/keep-warm v1 |

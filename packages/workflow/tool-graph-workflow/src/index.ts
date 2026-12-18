@@ -6,6 +6,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type { Agent } from '@deepseek-ai/dsh-agent'
 import z from '@deepseek-ai/schemastery'
 import { defineTool, ToolArgsError, ToolContextUnavailableError } from '@deepseek-ai/dsh-tools'
 import type { ToolCallView, ToolResultView } from '@deepseek-ai/dsh-tools'
@@ -20,8 +21,10 @@ export const inject = ['tools', 'graphWorkflows']
 
 /** Tool configuration. */
 export interface Config {
-  /** Model-facing tool name (default `workflow_run`). */
+  /** Model-facing workflow-run tool name (default `workflow_run`). */
   toolName?: string
+  /** Model-facing workflow-distill tool name (default `workflow_distill`). */
+  distillToolName?: string
   /** Rendered result ceiling in characters (1-1000000, default 50000). */
   maxResultChars?: number
 }
@@ -29,6 +32,7 @@ export interface Config {
 /** Schemastery validation for {@link Config}. */
 export const Config: z<Config> = z.object({
   toolName: z.string().default('workflow_run'),
+  distillToolName: z.string().default('workflow_distill'),
   maxResultChars: z.number().step(1).min(1).max(1_000_000).default(50_000),
 })
 
@@ -57,6 +61,19 @@ Steps are injected as user messages. Report each step's result as a final JSON o
 function clip(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text
   return `${text.slice(0, maxChars)}\n… [truncated: ${text.length - maxChars} more characters]`
+}
+
+const TEXT_OUTPUT = {
+  schema: { type: 'string' as const },
+  render: (_args: unknown, value: string) => [{ type: 'text' as const, text: value }],
+}
+
+function requireAgent(exec: { readonly agent?: Agent }, toolName: string): Agent {
+  const agent = exec.agent
+  if (agent === undefined) {
+    throw new ToolContextUnavailableError(`${toolName} requires a calling agent`)
+  }
+  return agent
 }
 
 /** Pure pending-state presentation. */
@@ -140,6 +157,38 @@ function renderOutcome(action: WorkflowAction, state: JsonValue, maxChars: numbe
   return clip(`${header}\n${body}`, maxChars)
 }
 
+const DISTILL_DESCRIPTION = `Distill THIS session (or multiple selected sessions in the same workspace) into an optimized, strict-validated draft Agent Workflow at \`workflows/<slug>-draft\` using the advisor model preset (falling back to deterministic transcript segmentation when unavailable).
+
+Use when the user asks to save this run as a workflow ("save this as a workflow" / "lưu thành quy trình"). The draft is never written over an existing bundle and never starts a run automatically. Afterwards, review DISTILL_NOTES.md and the draft with the user before running it.`
+
+interface WorkflowDistillArgs {
+  slug: string
+  sessions?: string[]
+  focus?: string
+  mode?: 'auto' | 'raw'
+}
+
+function presentDistillCall(args: WorkflowDistillArgs): ToolCallView {
+  return {
+    card: 'generic',
+    title: `workflow_distill: ${args.slug}`,
+    rawInput: JSON.stringify(args),
+  }
+}
+
+function presentDistillResult(_args: WorkflowDistillArgs, _result: { content: unknown[]; isError: boolean }): ToolResultView {
+  void _args
+  void _result
+  return { card: 'generic' }
+}
+
+function renderDistillOutcome(result: unknown, maxChars: number): string {
+  const payload = result !== null && typeof result === 'object' && !Array.isArray(result)
+    ? { ...result, note: 'Draft written. Review DISTILL_NOTES.md and the draft steps with the user before running.' }
+    : result
+  return clip(JSON.stringify(payload, null, 2), maxChars)
+}
+
 /** Apply one workflow_run action against the graph workflow service. */
 export function apply(ctx: Context, config: Config = {}): void {
   if (!ctx.graphWorkflows.enabled) return
@@ -169,15 +218,9 @@ export function apply(ctx: Context, config: Config = {}): void {
         description: 'Cancellation reason for cancel, or answer text for human_answer when input is omitted.',
       },
     },
-    output: {
-      schema: { type: 'string' },
-      render: (_args, value) => [{ type: 'text', text: value }],
-    },
+    output: TEXT_OUTPUT,
     async execute(args, exec) {
-      const agent = exec.agent
-      if (agent === undefined) {
-        throw new ToolContextUnavailableError('workflow_run requires a calling agent')
-      }
+      const agent = requireAgent(exec, 'workflow_run')
       const action: WorkflowAction = args.action ?? 'start'
       const ref = args.ref?.trim()
       if ((action === 'start' || action === 'resume') && (ref === undefined || ref.length === 0)) {
@@ -225,5 +268,50 @@ export function apply(ctx: Context, config: Config = {}): void {
     },
     presentCall,
     presentResult,
+  }))
+
+  const distillToolName = config.distillToolName ?? 'workflow_distill'
+  ctx.tools.register(defineTool({
+    name: distillToolName,
+    host: 'independent',
+    description: DISTILL_DESCRIPTION,
+    parameters: {
+      slug: {
+        type: 'string',
+        required: true,
+        description: 'Short kebab-case name for the draft (e.g. "weekly-report"); the draft ref is <slug>-draft.',
+      },
+      sessions: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Optional session ids or current/this/self to synthesize together; omit to distill THIS session.',
+      },
+      focus: {
+        type: 'string',
+        description: 'Optional scope or goal hint for the synthesizer (what to keep, parameterize, or drop).',
+      },
+      mode: {
+        type: 'string',
+        enum: ['auto', 'raw'],
+        default: 'auto',
+        description: 'auto (default) synthesizes with the advisor model preset and falls back to raw; raw is deterministic transcript segmentation.',
+      },
+    },
+    output: TEXT_OUTPUT,
+    async execute(args, exec) {
+      const agent = requireAgent(exec, 'workflow_distill')
+      const slug = args.slug.trim()
+      if (slug.length === 0) throw new ToolArgsError(['slug must not be empty'])
+      const result = await ctx.graphWorkflows.distill(agent, {
+        slug,
+        ...args.sessions === undefined ? {} : { sessions: args.sessions },
+        ...args.focus === undefined ? {} : { focus: args.focus },
+        ...args.mode === undefined ? {} : { mode: args.mode },
+        signal: exec.signal,
+      })
+      return renderDistillOutcome(result, maxResultChars)
+    },
+    presentCall: presentDistillCall,
+    presentResult: presentDistillResult,
   }))
 }

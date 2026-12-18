@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-graph-workflow` runs data-driven graph workflows: markdown bundles declare steps, joins, decisions, human gates, and end states, while this service owns parsing, validation, `graph_hash` pinning, workspace and skill lookup, durable Session events, and the agent-lifecycle driver. Runs are rebuilt from session events rather than workspace files, so every completed step survives a crash cut and resume never re-runs a done step. The service registers at `ctx.graphWorkflows` and stays off unless `enabled` is true.
+`dsh-graph-workflow` runs data-driven graph workflows: markdown bundles declare steps, joins, decisions, human gates, and end states, while this service owns parsing, validation, `graph_hash` pinning, workspace and skill lookup, durable Session events, the agent-lifecycle driver, and draft distillation with `/workflow save`. Runs are rebuilt from session events rather than workspace files, so every completed step survives a crash cut and resume never re-runs a done step. The service registers at `ctx.graphWorkflows` and stays off unless `enabled` is true.
 
 ## Table of Contents
 
@@ -41,11 +41,15 @@ Every run transition is a log-only `graph-workflow/*` Session event (`run-start`
 
 The driver listens on `agent/turn-stopping`, reads the last JSON block from the turn's assistant text, validates the schema and route, applies the pure engine transition, appends durable events, and steers the next step. `agent.inject()` delivers step context into the following request without closing the turn; `agent/pre-step` only observes claimed user answers for an open human gate and records `human-answer`. Step retries re-inject the exact engine error verbatim until `maxRejections` is exhausted, when the step fails with `engine rejected output`. Reaching `maxTurns` pauses for resume.
 
+### Distillation and `/workflow save`
+
+`ctx.graphWorkflows.distill(agent, { slug, sessions?, focus?, mode?, signal? })` and the model-facing `workflow_distill` tool distill one or more source sessions into `<slug>-draft` under `workflowsRoot`. Omitting `sessions` uses the caller; explicit refs accept `current`, `this`, or `self` and other session ids whose header cwd matches the caller or that share a workspace with the caller. `mode: 'raw'` renders deterministic phases from genuine user turns; `mode: 'auto'` resolves the caller's explicit non-`off` advisor preset override, then the global `advisor.preset`, calls `ctx.advisor.callAuxiliaryModel` under the shared per-model circuit breaker with one truncation or repair retry, and falls back to raw segmentation when no preset is configured or synthesis fails. The draft is validated before publication, never overwrites an existing `<slug>-draft`, never registers or starts a run, and records no new Session events. Publication writes `workflow.md`, `steps/*.md`, and `DISTILL_NOTES.md` through `ctx.fs` under the calling session's sandbox policy. `/workflow save <slug> [--raw] [--from ref1,ref2] [--focus <hint>]` runs the same operation as a background `workflow-distill` job when `ctx.commands`, `ctx.jobs`, and a job controller are mounted.
+
 ### Config
 
 | Field | Default | Meaning |
 |---|---|---|
-| `enabled` | `false` | Enables the driver and the `workflow_run` tool. |
+| `enabled` | `false` | Enables the driver, the `workflow_run` and `workflow_distill` tools, and `/workflow save`. |
 | `workflowsRoot` | `workflows` | Relative workspace root for bundles; must not be empty, absolute, or contain `..`. |
 | `maxTurns` | `200` | Maximum injected step announcements per run before `max_turns` pause. |
 | `maxRejections` | `3` | Rejected model outputs allowed per step before failing closed. |
@@ -54,6 +58,7 @@ The driver listens on `agent/turn-stopping`, reads the last JSON block from the 
 | `defaultMaxAttempts` | `10` | `max_attempts` used when a step omits it. |
 | `defaultStepTimeoutSeconds` | `0` | Safety timeout field; `0` means no per-step deadline. |
 | `skillBundleSubdir` | `workflows` | Directory inside a skill that holds its bundle subdirectories. |
+| `distill` | defaults | Nested distillation limits (`maxSessions`, `maxTokens`, `timeoutSeconds`, transcript/tool-result budgets, `maxAttempts`, `maxSlugLength`, `wastedIdsLimit`) and `commandEnabled`; the configuration catalog lists every field and range. |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-graph-workflow) is the exhaustive source for every accepted field and range.
 
@@ -84,6 +89,9 @@ The service registers the `graphWorkflow` projection (state version 1) and event
 | [`src/registry.ts`](src/registry.ts) | Ref parsing, workspace/skill resolution, broken-bundle listing, run id minting |
 | [`src/projection.ts`](src/projection.ts) | Host-only fold of `graph-workflow/*` events |
 | [`src/driver.ts`](src/driver.ts) | Turn-stopping driver, prompt delivery, retries, human gates, jobs |
+| [`src/distill-config.ts`](src/distill-config.ts) | Nested distillation config schema, defaults, and load-time validation |
+| [`src/distill.ts`](src/distill.ts) | Pure slug, segmentation, raw rendering, evidence serialization, envelope validation, and prompt builders |
+| [`src/distill-run.ts`](src/distill-run.ts) | Session source authorization, LLM synthesis with fallback, sandbox-aware draft publication, and `/workflow save` job command |
 | [`src/prompt.ts`](src/prompt.ts) | Stable step prompt rendering, JSON extraction, quote normalization |
 
 </details>
@@ -121,7 +129,6 @@ Append-only for new step announcements and retries within a turn; resuming or ac
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Distill is deferred** — v1 does not generate a `<slug>-draft` bundle from a run (AC-50).
 - **No WebUI or multi-process run control** — operations are Host-side tool/service calls only; a browser UI and cross-process coordination are outside v1.
 - **No per-step deadline enforcement** — `defaultStepTimeoutSeconds` is accepted configuration with a `0` default, but no wall-clock step deadline is enforced.
 - **Workspace and skill files are local** — bundle reads use the Host filesystem; remote execution-host bundle directories are not resolved.
@@ -133,6 +140,6 @@ Append-only for new step announcements and retries within a turn; resuming or ac
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-Deferred directions: distill bundle generation; WebUI run views; per-step timeout enforcement; remote execution-host bundles.
+Deferred directions: WebUI run views; per-step timeout enforcement; remote execution-host bundles.
 
 </details>

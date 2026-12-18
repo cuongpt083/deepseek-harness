@@ -9,13 +9,19 @@
   ],
   "references": [
     {
-      "path": "../../../vendor/cosmokit"
-    },
-    {
       "path": "../../../vendor/cordis"
     },
     {
+      "path": "../../../vendor/cosmokit"
+    },
+    {
       "path": "../../../vendor/schemastery"
+    },
+    {
+      "path": "../../advisor/advisor"
+    },
+    {
+      "path": "../../context/context-wasted"
     },
     {
       "path": "../../core/agent"
@@ -24,10 +30,34 @@
       "path": "../../core/session"
     },
     {
-      "path": "../../session/session-projection"
+      "path": "../../fs/fs"
+    },
+    {
+      "path": "../../interaction/commands"
+    },
+    {
+      "path": "../../jobs/jobs"
     },
     {
       "path": "../../llm/llm"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
+      "path": "../../session-query/session-query"
+    },
+    {
+      "path": "../../session/session-projection"
+    },
+    {
+      "path": "../../session/session-title"
+    },
+    {
+      "path": "../../session/working-directory"
+    },
+    {
+      "path": "../../skill/skill"
     },
     {
       "path": "../../util/brand"
@@ -36,16 +66,10 @@
       "path": "../../util/values"
     },
     {
+      "path": "../../workspace/workspace"
+    },
+    {
       "path": "../workflow"
-    },
-    {
-      "path": "../../jobs/jobs"
-    },
-    {
-      "path": "../../skill/skill"
-    },
-    {
-      "path": "../../session/working-directory"
     }
   ]
 }

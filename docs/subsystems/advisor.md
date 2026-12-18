@@ -8,6 +8,8 @@ Advisor state is ordinary log-only Session data at the same Session format versi
 
 The host-only `advisor` projection folds these events at every log cut, and reads apply restart rules without appending: a review approved by another process boot id reports unapproved with the exact reason `restart: a new review is required` while keeping coverage, and user approvals from another boot id are discarded. The driver observes working steps and written files from `tool/call` events, blocks `before_write` checkpoints and commitment-gate actions at `tools/pre-execute`, records `after_exec` and mid-run notes from `tools/post-execute`, detects repeated failures by argument-independent signatures, and blocks turn completion through `advisor/gate` plus `agent.steer()` at `agent/turn-stopping`. Evidence commands run through `ctx.subprocess` under the session sandbox policy and mark failures or timeouts with `evidence_unavailable`.
 
+`ctx.advisor.callAuxiliaryModel` runs one-shot auxiliary model requests under the same per-`provider/model` circuit breaker shared by consults and workflow distillation. Its outcome classifies `timeout`, `exception`, `finish_missing`, `finish_error`, `empty`, `truncated`, `breaker_open`, and `aborted`; timeout, exception, missing finish, finish error, and empty content increment the breaker, while complete text, truncation, and caller abort do not.
+
 ## Error text
 
 Every refusal from the advisor tool is formatted as `<code>: <message>`, followed by one space and an optional detail suffix when present. The fixed messages are:
@@ -183,6 +185,17 @@ consumeUserApproval(target: Session | Agent, approvalId: string, callKey: string
  * @returns true when an approved review covers the action.
  */
 reviewCovers( state: AdvisorProjectionState, manifest: AdvisorManifest, candidate: Record<string, string> | 'unknown' | null, actionClass: AdvisorActionClass, ): boolean
+
+/**
+ * Run one auxiliary model call under the shared per-model circuit breaker.
+ * The breaker locks after `consult_failure_threshold` consecutive failures,
+ * clears on success, and is shared with advisor consults and workflow
+ * distillation. Timeout, exception, missing finish, finish error, empty
+ * content, and truncated output all settle as classified failures.
+ * @param request - provider/model, prompt messages, budgets, identity, and cancellation.
+ * @returns complete text or a classified failure with breaker details.
+ */
+async callAuxiliaryModel(request: AdvisorAuxiliaryCallRequest): Promise<AdvisorAuxiliaryCallOutcome>
 
 /**
  * Run one complete advisor consult: admission, evidence, prompt logging,

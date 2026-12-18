@@ -2706,6 +2706,38 @@ export interface Config {
   defaultStepTimeoutSeconds?: number
   /** Workflow subdirectory inside a skill bundle (default `workflows`). */
   skillBundleSubdir?: string
+  /** Distillation limits and command enablement. */
+  distill?: DistillConfig
+}
+
+/** Public distillation configuration nested under the graph workflow config. */
+export interface DistillConfig {
+  /** Maximum source sessions accepted by one distillation (1-100, default 10). */
+  maxSessions?: number
+  /** Maximum output tokens for one synthesis attempt (256-64000, default 16000). */
+  maxTokens?: number
+  /** Hard deadline for one synthesis attempt in seconds (10-1800, default 180). */
+  timeoutSeconds?: number
+  /** Total transcript evidence budget in characters (1000-5000000, default 360000). */
+  transcriptMaxChars?: number
+  /** Minimum per-session evidence budget in characters (100-1000000, default 12000). */
+  perSessionMinChars?: number
+  /** Maximum characters retained for one tool-call argument string (0-1000000, default 800). */
+  toolArgsMaxChars?: number
+  /** Maximum characters retained for one tool result (100-1000000, default 2400). */
+  toolResultMaxChars?: number
+  /** Leading characters retained when a tool result is elided (0-1000000, default 1200). */
+  toolResultHeadChars?: number
+  /** Trailing characters retained when a tool result is elided (0-1000000, default 800). */
+  toolResultTailChars?: number
+  /** Maximum model attempts including one repair/truncation retry (1-4, default 2). */
+  maxAttempts?: number
+  /** Maximum draft slug and generated step-slug length in characters (3-64, default 48). */
+  maxSlugLength?: number
+  /** Maximum marked wasted ids folded from a source session (1-5000, default 500). */
+  wastedIdsLimit?: number
+  /** Whether the `/workflow save` human command is registered (default true). */
+  commandEnabled?: boolean
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-graph-workflow -->
@@ -6159,8 +6191,10 @@ export interface Config {
 ```ts config-catalog
 /** Tool configuration. */
 export interface Config {
-  /** Model-facing tool name (default `workflow_run`). */
+  /** Model-facing workflow-run tool name (default `workflow_run`). */
   toolName?: string
+  /** Model-facing workflow-distill tool name (default `workflow_distill`). */
+  distillToolName?: string
   /** Rendered result ceiling in characters (1-1000000, default 50000). */
   maxResultChars?: number
 }
