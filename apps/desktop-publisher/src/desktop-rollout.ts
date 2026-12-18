@@ -42,6 +42,9 @@ export interface DesktopRolloutPlan {
 export async function prepareDesktopRollout(directory: string, manifest: DesktopRetainedManifest,
   environment: NodeJS.ProcessEnv, targetChannel: 'nightly' | 'stable' | 'develop'): Promise<DesktopRolloutPlan> {
   const source = manifest.source
+  if (source.target === 'linux-x64' && source.qualification !== 'appimage') {
+    throw /* plain-error: The packaging CLI reports invalid publication settings and exits. */ new Error('desktop rollout: Linux requires an AppImage')
+  }
   const platform = ({ 'mac-arm64': 'darwin', 'mac-x64': 'darwin', 'win-x64': 'win32', 'linux-x64': 'linux' } as const)[source.target]
   const update = resolveDesktopUploadConfig({ ...environment, DSH_DESKTOP_UPDATE_CHANNEL: targetChannel },
     platform, source.target === 'mac-arm64' ? 'arm64' : 'x64')

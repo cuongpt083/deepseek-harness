@@ -403,3 +403,5 @@ export interface GraphWorkflowProjectionState {
   run: GraphWorkflowRunState | null
   graph: GraphDefinition | null
 }
+
+export type { WorkflowMeta, WorkflowResultInfo, WorkflowRunId, WorkflowRunInfo } from './workflow-types.ts'

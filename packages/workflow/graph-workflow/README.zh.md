@@ -101,7 +101,7 @@ kind: "package-reference"
 <a id="further-exploration"></a>
 ## 延伸阅读
 
-- [工作流子系统](../../../docs/subsystems/workflow.zh.md) — 现有脚本引擎与图工作流契约。
+- [工作流子系统](../../../docs/subsystems/graph-workflow.zh.md) — 现有脚本引擎与图工作流契约。
 - [图工作流 seam Agent Note](../../../.agents/notes/proposed/architecture/2026-12-17-graph-workflow-seam.zh.md) — 为什么它是同级 seam。
 - [图工作流工具](../tool-graph-workflow/README.zh.md) — 面向模型的 `workflow_run` 表面。
 - [分组地图](../README.zh.md) — 工作流包。

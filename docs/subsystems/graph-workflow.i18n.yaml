@@ -1,0 +1,13 @@
+# Bilingual-pair consistency record for graph-workflow.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/subsystems/graph-workflow.md
+/graph-workflow:
+  en: d04c627f0f03051a
+  zh: 7e9afc7be5b68582
+/graph-workflow/graph-workflows:
+  en: 15e798a21d28adfb
+  zh: 2fcddbc506536fa9
+/graph-workflow/error-text:
+  en: 8ea4acdddf1273d5
+  zh: cebe9e261d5ae4ed

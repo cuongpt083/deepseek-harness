@@ -1,5 +1,5 @@
 ---
-description: "workflow 组地图：由模型编写的、可扇出 subagent 的编排脚本，供浏览本组的用户与维护者阅读。"
+description: "workflow 组地图：把步骤状态持久化到 Session 并暴露 workflow_run 工具的图工作流。"
 kind: "package-group"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-group"
 
 ## 概述
 
-workflow 组让 agent（智能体）可以运行编排脚本，将工作委派给 subagent 并返回最终值，也允许代码驱动的图工作流把步骤状态持久化到 Session。`workflow` 工具支持脚本化扇出，`workflow_run` 控制图工作流。脚本使用共享 PTC Node 进程运行时，遵守调用 Session 的文件策略。工作流钩子和子 agent 生命周期仍由工作流引擎负责。
+workflow 组提供代码驱动的图工作流，把步骤状态持久化到 Session，并向模型暴露 `workflow_run` 与 `workflow_distill` 工具。运行从持久 Session 事件重建，服务在启用前保持关闭。
 
 ## 目录
 
@@ -24,25 +24,18 @@ workflow 组让 agent（智能体）可以运行编排脚本，将工作委派�
 
 | 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`workflow`](workflow/README.zh.md) | 运行由模型编写的、扇出 subagent 的编排脚本 | `ctx.workflowEngine` |
-| [`workflow-ptc`](workflow-ptc/README.zh.md) | 通过共享的沙箱化 PTC Node 进程运行时执行工作流脚本 | 注册到 `ctx.workflowEngine` |
-| [`tool-workflow`](tool-workflow/README.zh.md) | 把 `workflow` 工具交给模型，用于脚本化多 agent 编排 | 注册到 `ctx.tools` |
 | [`graph-workflow`](graph-workflow/README.zh.md) | 运行带持久步骤状态、汇合、图固定与人工关卡的数据驱动图工作流 | `ctx.graphWorkflows` |
-| [`tool-graph-workflow`](tool-graph-workflow/README.zh.md) | 在图工作流启用时把 `workflow_run` 工具交给模型 | 注册到 `ctx.tools` |
+| [`tool-graph-workflow`](tool-graph-workflow/README.zh.md) | 在图工作流启用时把 `workflow_run` 与 `workflow_distill` 工具交给模型 | 注册到 `ctx.tools` |
 
 -----
 
 <a id="related-documentation"></a>
 ## 相关文档
 
-- [工作流子系统](../../docs/subsystems/workflow.zh.md)——seam 的类型、启动请求与 `workflow/*` 事件。
-- [生成的工具目录](../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-workflow)——模型接收的 `workflow` 工具 schema。
+- [图工作流子系统](../../docs/subsystems/graph-workflow.zh.md)——bundle 契约、持久事件与错误文本。
 - [生成的工具目录](../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-graph-workflow)——模型接收的 `workflow_run` 工具 schema。
 - [图工作流 seam Agent Note](../../.agents/notes/proposed/architecture/2026-12-17-graph-workflow-seam.zh.md)——为什么图工作流是同级 seam。
-- [生成的工具目录](../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-ralph)——模型接收的 `ralph` 工具 schema。
-- [生成的配置目录](../../docs/config-catalog.zh.md#deepseek-aidsh-workflow-ptc)——每个受支持的引擎配置字段。
-- [历史动态工作流 Agent Note](../../.agents/notes/archived/feature/2026-07-05-dynamic-workflows.md)——seam 设计及其决策。
-- [Harness 层目标式执行 参考](../experimental/tool-ralph/README.zh.md)——固定全新 agent 循环的设计与暂缓事项。
+- [生成的配置目录](../../docs/config-catalog.zh.md#deepseek-aidsh-graph-workflow)——每个受支持的图工作流配置字段。
 
 -----
 

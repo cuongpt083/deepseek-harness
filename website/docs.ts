@@ -386,7 +386,7 @@ const subsystemGroups = [
     ['computer-use.md', '自动电脑操作', 'Computer use'],
     ['skills.md', '技能', 'Skills'],
     ['advisor.md', '顾问', 'Advisor'],
-    ['workflow.md', '工作流', 'Workflows'],
+    ['graph-workflow.md', '图工作流', 'Graph workflows'],
     ['context-keepwarm.md', '上下文保温', 'Context keep-warm'],
     ['context-optimizer.md', '上下文优化器', 'Context optimizer'],
     ['subagent.md', '子智能体', 'Subagents'],

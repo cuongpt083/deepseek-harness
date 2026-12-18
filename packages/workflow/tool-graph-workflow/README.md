@@ -78,7 +78,7 @@ The plugin injects `tools` and `graphWorkflows`. When the service's `enabled` fl
 ## Further Exploration
 
 - [Graph workflow service](../graph-workflow/README.md) — durable events, projection, registry, and driver.
-- [Workflow subsystem](../../../docs/subsystems/workflow.md) — workflow contracts and events.
+- [Workflow subsystem](../../../docs/subsystems/graph-workflow.md) — workflow contracts and events.
 - [Generated tool catalog](../../../docs/tool-catalog.md#deepseek-aidsh-tool-graph-workflow) — the exact schema the model receives.
 - [Group map](../README.md) — workflow packages.
 

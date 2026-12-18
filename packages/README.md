@@ -57,7 +57,7 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`jobs/`](jobs/README.md) | Generic background-job runtime and model-facing job control tools |
 | [`experimental/`](experimental/README.md) | Capabilities under evaluation; [status and support policy](experimental/README.md#status) |
 | [`advisor/`](advisor/README.md) | Second-model advisory consults with pacing, durable ledger, evidence pack, and commitment gates |
-| [`workflow/`](workflow/README.md) | Workflow seam, PTC process engine, graph workflows, and the model-facing `workflow`/`workflow_run` tools |
+| [`workflow/`](workflow/README.md) | Graph workflow seam and the model-facing `workflow_run` tool |
 | [`web/`](web/README.md) | Web capability family: seam, search/fetch providers, model-facing web tools |
 | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
 | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |

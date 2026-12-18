@@ -78,7 +78,7 @@ export function resolveDesktopAutoUpdateEnvironment(env) {
 export function resolveDesktopAutoUpdateTarget(platform, arch) {
   const os = platform === 'darwin' ? 'mac' : platform === 'win32' ? 'win' : platform
   const target = `${os}-${arch}`
-  if (target !== 'linux-x64' && !UPDATE_TARGETS.has(target)) {
+  if (!UPDATE_TARGETS.has(target)) {
     throw new Error(`desktop auto-update: unsupported target ${target}`)
   }
   return target
@@ -90,7 +90,7 @@ export function resolveDesktopAutoUpdateTarget(platform, arch) {
  * @returns {string} Filename stored beside electron-builder artifacts.
  */
 export function desktopBuildRecordFilename(target) {
-  if (target !== 'linux-x64' && !UPDATE_TARGETS.has(target)) {
+  if (!UPDATE_TARGETS.has(target)) {
     throw new Error(`desktop auto-update: unsupported target ${target}`)
   }
   return `${target}-release.json`

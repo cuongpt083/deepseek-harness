@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: d6278a73a063531a
-  zh: 08692f943030d0ef
+  en: f2503d074ff3ff1d
+  zh: 9522e8303b902485
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -186,17 +186,17 @@
   en: 3ba734ba7852cdd5
   zh: c6ce31ff2c195520
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs-search/grep:
-  en: 94f9f3628410e6da
-  zh: b160926d39f0eff3
-/tool-schema-catalog/deepseek-ai-dsh-tool-exec-host:
-  en: 855071f3adac8dec
-  zh: 855071f3adac8dec
-/tool-schema-catalog/deepseek-ai-dsh-tool-exec-host/change-host:
-  en: 56b74f7c87fb4d92
-  zh: af3ff12e5cfd433b
-/tool-schema-catalog/deepseek-ai-dsh-tool-exec-host/list-host:
-  en: 43aeacc505debef9
-  zh: 54f252ae4d65ee1b
+  en: 2d261d2cfe7b233e
+  zh: 804797c85299a948
+/tool-schema-catalog/deepseek-ai-dsh-exec-host-policy:
+  en: 281bbcb1eb6f9e29
+  zh: 281bbcb1eb6f9e29
+/tool-schema-catalog/deepseek-ai-dsh-exec-host-policy/change-host:
+  en: 84fb595407efaf18
+  zh: 207065a13639f4e4
+/tool-schema-catalog/deepseek-ai-dsh-exec-host-policy/list-host:
+  en: 8288bf0550e58815
+  zh: ff341a075a2c753d
 /tool-schema-catalog/deepseek-ai-dsh-tool-terminal:
   en: 77501c1b592b6a88
   zh: 77501c1b592b6a88
@@ -258,14 +258,8 @@
   en: 32982123b1f0e5bc
   zh: 32982123b1f0e5bc
 /tool-schema-catalog/deepseek-ai-dsh-tool-lsp/lsp:
-  en: 877f1dc0f69e2038
-  zh: 5dda8001fb614315
-/tool-schema-catalog/deepseek-ai-dsh-tool-ralph:
-  en: 45bd083870e2c92d
-  zh: 45bd083870e2c92d
-/tool-schema-catalog/deepseek-ai-dsh-tool-ralph/ralph:
-  en: e97552156225cf10
-  zh: 9ea32b8485e950ec
+  en: 468276286506e646
+  zh: cdcfb750afd6067e
 /tool-schema-catalog/deepseek-ai-dsh-tool-skill:
   en: 927a5ac0974b7642
   zh: 927a5ac0974b7642
@@ -369,35 +363,29 @@
   en: fb9a393b6fe3523f
   zh: 02de205e99537ef2
 /tool-schema-catalog/deepseek-ai-dsh-experimental-tool-worktree/exit-worktree:
-  en: d0e4d70d5b5f607e
-  zh: 17000fe015d8d76a
-/tool-schema-catalog/deepseek-ai-dsh-tool-workflow:
-  en: bb38a9d29f46563c
-  zh: bb38a9d29f46563c
-/tool-schema-catalog/deepseek-ai-dsh-tool-workflow/workflow:
-  en: 918d9a78c0a3b885
-  zh: 233d257b5f6d2d45
+  en: 9a006a23abdc514a
+  zh: 706fb6db0a6c7475
 /tool-schema-catalog/deepseek-ai-dsh-tool-graph-workflow:
   en: 654f98a331273a6b
   zh: 654f98a331273a6b
 /tool-schema-catalog/deepseek-ai-dsh-tool-graph-workflow/workflow-distill:
   en: 28a9a636698a2573
-  zh: cc48a3786de28e87
+  zh: 28a9a636698a2573
 /tool-schema-catalog/deepseek-ai-dsh-tool-graph-workflow/workflow-run:
-  en: a15d9d3e66783bf8
-  zh: 87da2d6b8d79bf99
+  en: 82e791217b6ac903
+  zh: 82e791217b6ac903
 /tool-schema-catalog/deepseek-ai-dsh-tool-advisor:
   en: 9968cff524195c03
   zh: 9968cff524195c03
 /tool-schema-catalog/deepseek-ai-dsh-tool-advisor/advisor:
-  en: f9f82426a3657587
-  zh: a1d3cc202392f41b
+  en: 7e160b9c6ed9e46b
+  zh: 7e160b9c6ed9e46b
 /tool-schema-catalog/deepseek-ai-dsh-tool-context-wasted:
   en: 3a17a3519e5fea4b
   zh: 3a17a3519e5fea4b
 /tool-schema-catalog/deepseek-ai-dsh-tool-context-wasted/mark-context-wasted:
-  en: d3b30c055a902e00
-  zh: 4e3c170509c09123
+  en: 09d197ed254aa30c
+  zh: 09d197ed254aa30c
 /tool-schema-catalog/deepseek-ai-dsh-tool-workspace-dependencies:
   en: 96bffc40b80df4b8
   zh: 96bffc40b80df4b8

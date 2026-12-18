@@ -36,15 +36,34 @@ on:
         type: string
         default: ''
         required: false
+      runner_check_only:
+        description: '仅检查 runner 和可用内存，跳过打包'
+        type: boolean
+        default: false
 
 permissions: {}
 
 env:
-  # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 
 jobs:
+  runner-check:
+    if: inputs.runner_check_only
+    concurrency:
+      group: ci4web-package
+      queue: max
+      cancel-in-progress: false
+    runs-on: [self-hosted, Linux, X64, dsh-linux-package]
+    timeout-minutes: 5
+    steps:
+      - name: Check runner and available memory
+        run: |
+          hostname
+          uname -m
+          free -h
+
   package:
+    if: ${{ !inputs.runner_check_only }}
     permissions:
       contents: read
     concurrency:
@@ -57,20 +76,16 @@ jobs:
       runner: ${{ steps.retained.outputs.runner }}
       runner-name: ${{ steps.retained.outputs.runner-name }}
       attempt: ${{ steps.retained.outputs.attempt }}
-      version: ${{ steps.settings.outputs.version }}
     timeout-minutes: 180
-    defaults:
-      run:
-        shell: bash
     env:
       DSH_DESKTOP_TARGET_PLATFORM: linux
       DSH_DESKTOP_TARGET_ARCH: x64
-      PACKAGE_SOURCE_REF: ${{ inputs.source_ref }}
-      # TODO: Remove this legacy source_ref mode mapping on 2027-01-04 with the parser aliases.
-      PACKAGE_VERSION_MODE: ${{ inputs.version_mode == 'follow-dsh' && 'product' || inputs.version_mode == 'build-number' && 'auto' || inputs.version_mode }}
+      DSH_PACKAGING_PRESET: ${{ inputs.preset }}
       DSH_DESKTOP_UPDATE_CHANNEL: ${{ inputs.update_channel }}
       DSH_TELEMETRY_DISABLED: '1'
-      DSH_PACKAGING_PRESET: ${{ inputs.preset }}
+      PACKAGE_VERSION_MODE: ${{ inputs.version_mode }}
+      PACKAGE_BUILD_VERSION: ${{ inputs.build_version }}
+      PACKAGE_SOURCE_REF: ${{ inputs.source_ref }}
       PACKAGE_TEST_RELEASE_ID: ${{ inputs.test_release_id }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -79,6 +94,19 @@ jobs:
           persist-credentials: false
           clean: true
           ref: ${{ inputs.source_ref }}
+      - name: Configure persistent package caches
+        env:
+          CACHE_ROOT: ${{ runner.tool_cache }}/dsh-desktop-package-cache
+        run: |
+          echo "PNPM_CONFIG_STORE_DIR=$CACHE_ROOT/workspace-pnpm-store" >> "$GITHUB_ENV"
+          echo "DSH_DESKTOP_PACKAGE_CACHE_DIR=$CACHE_ROOT" >> "$GITHUB_ENV"
+          echo "ELECTRON_BUILDER_CACHE=$CACHE_ROOT/electron-builder" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v5.0.0
+        with:
+          dest: ${{ runner.temp }}/linux-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '^24.22.3'
       - name: Validate selected source and adapter support
         run: >-
           node -e "const fs=require('node:fs'); const ref=process.env.PACKAGE_SOURCE_REF;
@@ -98,62 +126,28 @@ jobs:
           }
           if(!fs.readFileSync('apps/desktop/scripts/retain-desktop-ci.ts','utf8').includes('--check-runner')) throw Error('Source lacks independent Desktop artifact archival support; select a newer source');
           if(!fs.readFileSync('apps/desktop/scripts/desktop-ci-version.mjs','utf8').includes('PACKAGE_VERSION_MODE')) throw Error('Source lacks Desktop channel/version CI support; select a newer release');"
-      - name: Configure persistent package caches
-        env:
-          CACHE_ROOT: ${{ runner.tool_cache }}/dsh-desktop-package-cache
-        run: |
-          echo "PNPM_CONFIG_STORE_DIR=$CACHE_ROOT/workspace-pnpm-store" >> "$GITHUB_ENV"
-          echo "DSH_DESKTOP_PACKAGE_CACHE_DIR=$CACHE_ROOT" >> "$GITHUB_ENV"
-          echo "ELECTRON_BUILDER_CACHE=$CACHE_ROOT/electron-builder" >> "$GITHUB_ENV"
-      - uses: pnpm/action-setup@v5.0.0
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/setup-node@v7.0.0
-        with:
-          node-version: '^24.22.3'
-      - name: Install locked dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Check original machine archival route
+      - run: pnpm install --frozen-lockfile
+      - name: Check original machine and resolve build version
         env:
           DESKTOP_PUBLISH_RUNNERS: ${{ vars.DESKTOP_PUBLISH_RUNNERS }}
-        run: node --import tsx apps/desktop/scripts/retain-desktop-ci.ts --check-runner
-      - name: Validate preset and resolve build version
-        id: settings
-        env:
-          PACKAGE_BUILD_VERSION: ${{ inputs.build_version }}
         run: |
+          node --import tsx apps/desktop/scripts/retain-desktop-ci.ts --check-runner
           node --input-type=module <<'JS'
           import { appendFileSync, readFileSync } from 'node:fs'
           import { desktopCiVersion } from './apps/desktop/scripts/desktop-ci-version.mjs'
           const product = JSON.parse(readFileSync('apps/desktop/package.json', 'utf8'))
-          const version = desktopCiVersion(process.env, product.version)
-          appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\n`)
+          appendFileSync(process.env.GITHUB_ENV, 'PACKAGE_VERSION=' + desktopCiVersion(process.env, product.version) + '\n')
           JS
       - name: Check packaging configuration and toolchain
-        env:
-          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
         run: pnpm run package:desktop:linux:x64 --check --build-version "$PACKAGE_VERSION"
       - name: Build official AppImage
-        env:
-          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
         run: pnpm run package:desktop:linux:x64 --build-version "$PACKAGE_VERSION"
-      - name: Retain complete package outside the checkout
+      - name: Verify and retain package on the original runner
         id: retained
         env:
           DESKTOP_PUBLISH_RUNNERS: ${{ vars.DESKTOP_PUBLISH_RUNNERS }}
           PACKAGE_SOURCE_SHA: ${{ steps.checkout.outputs.commit }}
-          PACKAGE_VERSION: ${{ steps.settings.outputs.version }}
         run: node --import tsx apps/desktop/scripts/retain-desktop-ci.ts
-      - name: Retain packaging diagnostics
-        continue-on-error: true
-        if: always() && steps.checkout.outcome == 'success'
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: linux-package-logs-${{ github.run_id }}-${{ github.run_attempt }}
-          include-hidden-files: true
-          path: apps/desktop/.desktop-build/packaging-runs/
-          if-no-files-found: warn
-          retention-days: 14
 
   upload-artifact:
     permissions:
@@ -163,9 +157,9 @@ jobs:
     timeout-minutes: 30
     env:
       DESKTOP_RETAINED_DIRECTORY: ${{ needs.package.outputs.directory }}
-      DESKTOP_ARCHIVE_NAME: linux-x64-${{ needs.package.outputs.version }}-${{ github.run_id }}-${{ needs.package.outputs.attempt }}.zip
       DESKTOP_PACKAGE_ATTEMPT: ${{ needs.package.outputs.attempt }}
       DESKTOP_PACKAGE_RUNNER: ${{ needs.package.outputs.runner-name }}
+      DESKTOP_ARCHIVE_NAME: linux-x64-${{ inputs.preset }}-${{ inputs.update_channel }}-${{ github.run_id }}-${{ needs.package.outputs.attempt }}.zip
     steps:
       - uses: actions/checkout@v7.0.1
         with:

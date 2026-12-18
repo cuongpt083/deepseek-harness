@@ -13,17 +13,6 @@ export const desktopPackageWorkflows = {
 export const desktopPublishTargetSchema = z.enum(['mac-arm64', 'mac-x64', 'win-x64', 'linux-x64'])
 
 /**
- * Name the user-facing installer emitted by electron-builder for a target.
- * @param version Completed Desktop build version.
- * @param target Retained release target.
- * @returns Installer basename used by fixed downloads and website publication.
- */
-export function desktopInstallerFilename(version: string, target: keyof typeof desktopPackageWorkflows): string {
-  if (target === 'linux-x64') return desktopUpdatePayloadFilename(version, target)
-  return `deepseek-harness-${version}-${target}.${target === 'win-x64' ? 'exe' : 'dmg'}`
-}
-
-/**
  * Name the updater payload emitted by electron-builder for a target.
  * @param version Completed Desktop build version.
  * @param target Retained release target.
@@ -33,6 +22,16 @@ export function desktopUpdatePayloadFilename(version: string, target: keyof type
   if (target === 'linux-x64') return `deepseek-harness-${version}-linux-x86_64.AppImage`
   const suffix = `${target}.${target === 'win-x64' ? 'exe' : 'zip'}`
   return `deepseek-harness-${version}-${suffix}`
+}
+
+/**
+ * @param version Retained build version.
+ * @param target Original package platform and architecture.
+ * @returns Versioned installer for the fixed website download.
+ */
+export function desktopInstallerFilename(version: string, target: keyof typeof desktopPackageWorkflows): string {
+  if (target === 'mac-arm64' || target === 'mac-x64') return `deepseek-harness-${version}-${target}.dmg`
+  return desktopUpdatePayloadFilename(version, target)
 }
 
 /**

@@ -1,11 +1,11 @@
 /** Validate one production installer and hold its file handle through COS publication. */
+import { desktopInstallerFilename, desktopReleaseQualification } from './desktop-publish-targets.ts'
 import { createHash } from 'node:crypto'
 import { open, lstat, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DesktopRetainedManifest } from './desktop-release-store.ts'
 import type { DesktopPublishRoute } from './desktop-publish-route.ts'
 import { desktopLatestInstallerFilename, desktopWebsiteInstallerUrl } from './desktop-auto-update-environment.mjs'
-import { desktopInstallerFilename, desktopReleaseQualification } from './desktop-publish-targets.ts'
 import { createDesktopCos, DESKTOP_COS_REGION, type DesktopCosCredentials } from './desktop-cos.ts'
 import { cosOperation } from './cos-operation.ts'
 import type { DesktopObjectDigest, DesktopPublishTransport } from './desktop-publish.ts'
@@ -41,8 +41,13 @@ export async function prepareWebsiteInstaller(directory: string, manifest: Deskt
     || !/^(?:master|dsh-v[0-9][0-9A-Za-z.-]*)$/u.test(source.sourceRef)) {
     throw new Error('website installer: build identity or production qualification mismatch')
   }
-  const windows = route.target === 'win-x64'
   const filename = desktopInstallerFilename(source.version, route.target)
+  const contentType = {
+    'linux-x64': 'application/octet-stream',
+    'win-x64': 'application/vnd.microsoft.portable-executable',
+    'mac-arm64': 'application/x-apple-diskimage',
+    'mac-x64': 'application/x-apple-diskimage',
+  }[route.target]
   const file = manifest.files.find(item => item.name === filename)
   if (!file) throw new Error('website installer: selected installer is absent from build manifest')
   const path = join(directory, file.name)
@@ -68,7 +73,7 @@ export async function prepareWebsiteInstaller(directory: string, manifest: Deskt
       secretIdEnvName: 'DOWNLOAD_PROD_COS_SECRET_ID', secretKeyEnvName: 'DOWNLOAD_PROD_COS_SECRET_KEY',
       artifacts: [{ path, filename: file.name, key, channelMetadata: false,
         contentDisposition,
-        contentType: windows ? 'application/vnd.microsoft.portable-executable' : route.target === 'linux-x64' ? 'application/octet-stream' : 'application/x-apple-diskimage' }],
+        contentType }],
     } }
   } catch (error) {
     await handle.close()

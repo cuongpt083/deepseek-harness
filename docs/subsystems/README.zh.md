@@ -61,7 +61,7 @@
 | [web.md](web.zh.md) | Web 访问 seam：`WebSearchRequest`/`Result`、`WebFetchRequest`/`Result`、`WebFetchBody`、提供方可用性、`WebError` |
 | [spill.md](spill.zh.md) | spill 存储 seam：`SaveTextSpill`、`SpillOwner`/`SpillSource`、`SpillRef`、品牌类型 `SpillLocator` |
 | [advisor.md](advisor.zh.md) | 顾问服务：节奏、准入、账本、证据包、咨询事件、感知重启的评审状态与工具结果注记投影 |
-| [workflow.md](workflow.zh.md) | 工作流 seam：`WorkflowStartRequest`、`WorkflowMeta`、`WorkflowRun`/`Result`、`workflow/*` 事件载荷、`WorkflowError` 致命性 |
+| [graph-workflow.md](graph-workflow.zh.md) | 图工作流服务：bundle 格式、持久步骤投影、驱动生命周期、蒸馏与错误文本 |
 | [context-keepwarm.md](context-keepwarm.zh.md) | 提示缓存保温策略、捕获、覆盖、LLM 缓存保留期能力，以及浪费上下文配对丢弃投影 |
 | [context-optimizer.md](context-optimizer.zh.md) | 缓存感知优化器：冷缓存裁剪、垃圾清理、确定性重写、提示词分段冻结、会话事件与投影 |
 | [jobs.md](jobs.zh.md) | 后台任务运行时：品牌化 `JobId`、producer 约定、消费方视图和 `ctx.jobs` 服务行为 |

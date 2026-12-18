@@ -78,7 +78,7 @@ kind: "package-reference"
 ## 延伸阅读
 
 - [图工作流服务](../graph-workflow/README.zh.md) — 持久事件、投影、注册表和驱动。
-- [工作流子系统](../../../docs/subsystems/workflow.zh.md) — 工作流契约与事件。
+- [工作流子系统](../../../docs/subsystems/graph-workflow.zh.md) — 工作流契约与事件。
 - [生成的工具目录](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-graph-workflow) — 模型收到的精确 schema。
 - [分组地图](../README.zh.md) — 工作流包。
 

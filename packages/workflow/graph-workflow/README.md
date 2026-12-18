@@ -101,7 +101,7 @@ The service registers the `graphWorkflow` projection (state version 1) and event
 <a id="further-exploration"></a>
 ## Further Exploration
 
-- [Workflow subsystem](../../../docs/subsystems/workflow.md) — the existing script engine and the graph workflow contract.
+- [Workflow subsystem](../../../docs/subsystems/graph-workflow.md) — the existing script engine and the graph workflow contract.
 - [Graph workflow seam Agent Note](../../../.agents/notes/proposed/architecture/2026-12-17-graph-workflow-seam.md) — why this is a sibling seam.
 - [Graph workflow tool](../tool-graph-workflow/README.md) — the model-facing `workflow_run` surface.
 - [Group map](../README.md) — workflow packages.
