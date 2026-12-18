@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-graph-workflow",
   "description": "Graph workflow service: pure state machine, bundle format/validation, registry, durable Session projection, and agent-lifecycle driver",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

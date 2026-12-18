@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-coworker-bundle",
   "description": "Optional coworker capabilities bundle: advisor, graph workflows, cache keep-warm, wasted-context marking, context optimization, and the Coworker settings page",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

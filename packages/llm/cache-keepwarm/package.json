@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-cache-keepwarm",
   "description": "Prompt-cache keep-warm service (ctx.cacheKeepWarm) with route policies, log-reconstructed capture, ping lifecycle, and durable per-session overrides",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

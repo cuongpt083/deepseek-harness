@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-tool-context-wasted",
   "description": "Model-facing mark_context_wasted tool over the wasted-context service",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

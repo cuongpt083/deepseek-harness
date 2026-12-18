@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-context-optimizer",
   "description": "Cache-aware context optimizer: cold-cache history trim, junk prune, deterministic rewrites, wasted-id handoff, and warm-cache system-prompt freeze",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },
