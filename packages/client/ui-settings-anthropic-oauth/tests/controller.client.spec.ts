@@ -39,6 +39,8 @@ function configForm() {
     getSnapshot: () => snapshot,
     subscribe: () => () => {},
     mutate: vi.fn(async () => true),
+    set: vi.fn(async () => true),
+    unset: vi.fn(async () => true),
   }
 }
 
