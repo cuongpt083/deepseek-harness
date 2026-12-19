@@ -233,6 +233,7 @@ const execHostRemoteBuild = fileURLToPath(new URL('./packages/experimental/clien
 const cuaRemoteBuild = fileURLToPath(new URL('./packages/computer-use/cua/lib/typert.remote-client.js', import.meta.url))
 const appCastRemoteBuild = fileURLToPath(new URL('./packages/computer-use/app-cast/lib/typert.remote-client.js', import.meta.url))
 const frameForwardingRemoteBuild = fileURLToPath(new URL('./packages/shared-texture/frame-forwarding/lib/typert.remote-client.js', import.meta.url))
+const anthropicOAuthRemoteBuild = fileURLToPath(new URL('./packages/llm/llm-anthropic-oauth/lib/typert.remote-client.js', import.meta.url))
 const generatedRemoteAliases = {
   ...existsSync(hmrRemoteBuild) ? {} : {
     '@deepseek-ai/dsh-client-hmr/remote': fileURLToPath(new URL('./packages/client/hmr/tests/generated-remote-stub.ts', import.meta.url)),
@@ -263,6 +264,9 @@ const generatedRemoteAliases = {
   },
   ...existsSync(frameForwardingRemoteBuild) ? {} : {
     '@deepseek-ai/dsh-frame-forwarding/remote': fileURLToPath(new URL('./packages/shared-texture/frame-forwarding/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(anthropicOAuthRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-llm-anthropic-oauth/remote': fileURLToPath(new URL('./packages/client/ui-settings-anthropic-oauth/tests/generated-remote-stub.ts', import.meta.url)),
   },
 }
 const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases }

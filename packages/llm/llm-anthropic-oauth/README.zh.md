@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在 `@deepseek-ai/dsh-llm`、`@deepseek-ai/dsh-credentials` 和 `@deepseek-ai/dsh-authorization` 之后挂载本插件。提供方注册一个 LLM 适配器路由、一个带 `nativeAuth.oauth: true` 的可配置提供方条目、一个针对 `llm-anthropic-oauth/anthropic` 的授权流程，以及 `anthropicOAuth` Remote 命名空间。
+可选的 [`@deepseek-ai/dsh-anthropic-oauth-bundle`](../../bundle/anthropic-oauth-bundle/README.zh.md) 会安装此 Host 插件行及浏览器设置插件；没有随附 profile 默认挂载它。本插件在 `@deepseek-ai/dsh-llm`、`@deepseek-ai/dsh-credentials` 和 `@deepseek-ai/dsh-authorization` 之后挂载。提供方注册一个 LLM 适配器路由、一个带 `nativeAuth.oauth: true` 的可配置提供方条目、一个针对 `llm-anthropic-oauth/anthropic` 的授权流程，以及 `anthropicOAuth` Remote 命名空间。
 
 `proxy` 字段是可选的出站 HTTP(S) 代理，用于令牌交换、刷新、模型列表和 patcher 上游流量。`patcher` 配置块可通过设置接口实时编辑。其默认值遵循 Anthropic OAuth 提供方工厂：`enabled: true`、`port: 18793`、`targetBaseUrl: https://api.anthropic.com`、`toolPolicy: tool_search`、`maxTools: 0`、Claude Code 版本 `2.1.293`，以及内置的身份和归属锚点。将 `patcher.enabled` 设为 `false` 可直接使用订阅 bearer 令牌向 Anthropic 发送请求。
 

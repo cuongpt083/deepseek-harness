@@ -1,7 +1,7 @@
 /** Client controller for Anthropic OAuth status, sign-in actions, and patcher settings. */
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-import type { AnthropicOAuthStatusView, AnthropicOAuthSignInView } from '@deepseek-ai/dsh-api-remotes/client'
+import type { AnthropicOAuthStatusView, AnthropicOAuthSignInView } from '@deepseek-ai/dsh-llm-anthropic-oauth/types'
 import type { AnthropicOAuthLocaleKey } from './locales.ts'
 import type { ConfigForm, SettingsDescribeFace } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { SettingsFormModel, settingsNumberField } from '@deepseek-ai/dsh-client-ui-primitives/client'

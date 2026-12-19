@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Пакет Anthropic OAuth",
+    "description": "Провайдер OAuth по подписке Anthropic с локальным прокси patcher и страницей настроек Anthropic OAuth."
+  }
+}

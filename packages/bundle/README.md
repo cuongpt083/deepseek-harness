@@ -23,6 +23,7 @@ This group maps the installable patch layers used by `dsh --profile`. Each packa
 | Package | Role | ctx key |
 |---|---|---|
 | [`base`](base/README.md) | Shared core for base-backed profiles | — (patch only) |
+| [`anthropic-oauth-bundle`](anthropic-oauth-bundle/README.md) | Optional Anthropic OAuth provider, patcher proxy, and Anthropic OAuth settings page | — (patch only) |
 | [`coworker-bundle`](coworker-bundle/README.md) | Optional coworker capabilities and the Coworker settings page | — (patch only) |
 | [`acp-app`](acp-app/README.md) | Automation-only ACP stdio application over base | mounts the ACP bridge |
 | [`web-app`](web-app/README.md) | Browser application layer over base | mounts Web rows |

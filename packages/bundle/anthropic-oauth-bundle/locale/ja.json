@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Anthropic OAuth バンドル",
+    "description": "Anthropic サブスクリプション OAuth プロバイダー、ローカル patcher プロキシ、Anthropic OAuth 設定ページ。"
+  }
+}

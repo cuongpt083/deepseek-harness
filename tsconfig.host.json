@@ -389,6 +389,7 @@
     { "path": "./packages/acp/acp" },
     { "path": "./packages/bundle/acp-app" },
     { "path": "./packages/bundle/base" },
+    { "path": "./packages/bundle/anthropic-oauth-bundle" },
     { "path": "./packages/bundle/coworker-bundle" },
     { "path": "./packages/bundle/headless" },
     { "path": "./packages/bundle/sdk-app" },

@@ -2171,9 +2171,6 @@ importers:
       '@deepseek-ai/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
-      '@deepseek-ai/dsh-llm-anthropic-oauth':
-        specifier: workspace:*
-        version: link:../../llm/llm-anthropic-oauth
       '@deepseek-ai/dsh-mcp-manager':
         specifier: workspace:*
         version: link:../../mcp/mcp-manager
@@ -3142,6 +3139,22 @@ importers:
         specifier: workspace:~
         version: link:../../../vendor/include
 
+  packages/bundle/anthropic-oauth-bundle:
+    dependencies:
+      '@deepseek-ai/dsh-client-ui-settings-anthropic-oauth':
+        specifier: workspace:*
+        version: link:../../client/ui-settings-anthropic-oauth
+      '@deepseek-ai/dsh-llm-anthropic-oauth':
+        specifier: workspace:*
+        version: link:../../llm/llm-anthropic-oauth
+      '@deepseek-ai/dsh-llm-patcher':
+        specifier: workspace:*
+        version: link:../../llm/llm-patcher
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
   packages/bundle/base:
     dependencies:
       '@deepseek-ai/cordis-plugin-timer':
@@ -3243,9 +3256,6 @@ importers:
       '@deepseek-ai/dsh-llm':
         specifier: workspace:*
         version: link:../../llm/llm
-      '@deepseek-ai/dsh-llm-anthropic-oauth':
-        specifier: workspace:*
-        version: link:../../llm/llm-anthropic-oauth
       '@deepseek-ai/dsh-llm-deepseek-account':
         specifier: workspace:*
         version: link:../../llm/llm-deepseek-account
@@ -4110,9 +4120,6 @@ importers:
       '@deepseek-ai/dsh-client-ui-settings-agent-loop':
         specifier: workspace:*
         version: link:../../client/ui-settings-agent-loop
-      '@deepseek-ai/dsh-client-ui-settings-anthropic-oauth':
-        specifier: workspace:*
-        version: link:../../client/ui-settings-anthropic-oauth
       '@deepseek-ai/dsh-client-ui-settings-general':
         specifier: workspace:*
         version: link:../../client/ui-settings-general
@@ -25331,9 +25338,6 @@ importers:
       '@deepseek-ai/dsh-llm':
         specifier: workspace:*
         version: link:../../packages/llm/llm
-      '@deepseek-ai/dsh-llm-anthropic-oauth':
-        specifier: workspace:*
-        version: link:../../packages/llm/llm-anthropic-oauth
       '@deepseek-ai/dsh-llm-deepseek':
         specifier: workspace:*
         version: link:../../packages/llm/llm-deepseek
@@ -25343,9 +25347,6 @@ importers:
       '@deepseek-ai/dsh-llm-deepseek-api-key':
         specifier: workspace:*
         version: link:../../packages/llm/llm-deepseek-api-key
-      '@deepseek-ai/dsh-llm-patcher':
-        specifier: workspace:*
-        version: link:../../packages/llm/llm-patcher
       '@deepseek-ai/dsh-llm-pi-ai':
         specifier: workspace:*
         version: link:../../packages/llm/llm-pi-ai

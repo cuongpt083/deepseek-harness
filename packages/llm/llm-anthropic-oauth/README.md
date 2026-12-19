@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the plugin after `@deepseek-ai/dsh-llm`, `@deepseek-ai/dsh-credentials`, and `@deepseek-ai/dsh-authorization`. The provider registers one LLM adapter route, one configurable-provider entry with `nativeAuth.oauth: true`, one authorization flow for `llm-anthropic-oauth/anthropic`, and the `anthropicOAuth` Remote namespace.
+The optional [`@deepseek-ai/dsh-anthropic-oauth-bundle`](../../bundle/anthropic-oauth-bundle/README.md) installs this Host plugin row together with the browser settings plugin; no shipped profile mounts it by default. The plugin mounts after `@deepseek-ai/dsh-llm`, `@deepseek-ai/dsh-credentials`, and `@deepseek-ai/dsh-authorization`. The provider registers one LLM adapter route, one configurable-provider entry with `nativeAuth.oauth: true`, one authorization flow for `llm-anthropic-oauth/anthropic`, and the `anthropicOAuth` Remote namespace.
 
 The `proxy` field is an optional outbound HTTP(S) proxy used for token exchange, refresh, model listing, and patcher upstream traffic. The `patcher` block is live-editable through the settings seam. Its defaults follow the Anthropic OAuth provider factory: `enabled: true`, `port: 18793`, `targetBaseUrl: https://api.anthropic.com`, `toolPolicy: tool_search`, `maxTools: 0`, Claude Code version `2.1.293`, and the shipped identity and attribution anchors. Set `patcher.enabled: false` to send requests directly to Anthropic with the subscription bearer token.
 

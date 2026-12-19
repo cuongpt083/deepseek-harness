@@ -25,7 +25,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在已提供 `slots`、`locale`、`remote`、`remote.anthropicOAuth` 和 `configForms` 的 Web 组合中挂载此浏览器插件。提供方卡片扩展以 `llm-anthropic-oauth` 为键注册到 `settings.models.provider-card`；设置页以 id `anthropic-oauth` 和顺序 `15` 注册到 `settings.section`。页面监听 `llm-anthropic-oauth` 命名空间的实时 patcher 设置，并调用 `anthropicOAuth` Remote 获取状态、登录、取消、退出登录和刷新模型。
+将可选的 [`@deepseek-ai/dsh-anthropic-oauth-bundle`](../../bundle/anthropic-oauth-bundle/README.zh.md) 安装到 `web` 或 `desktop` profile，即可与 Host 提供方一起挂载此浏览器插件。插件在 `apply` 期间挂载其生成的 `anthropicOAuth` Remote 贡献；浏览器组合提供 `slots`、`locale`、`remote` 和 `configForms`。提供方卡片扩展以 `llm-anthropic-oauth` 为键注册到 `settings.models.provider-card`；设置页以 id `anthropic-oauth` 和顺序 `15` 注册到 `settings.section`。页面监听 `llm-anthropic-oauth` 命名空间的实时 patcher 设置，并调用 `anthropicOAuth` Remote 获取状态、登录、取消、退出登录和刷新模型。
 
 页面每个命名空间保留一个保存操作。布尔字段渲染为开关，工具策略渲染为下拉框，列表/规则字段渲染为经过 schema 校验的 JSON 文本域。只读部署显示只读提示并禁用编辑；Host 未提供的命名空间显示不可用提示。
 
@@ -37,7 +37,7 @@ kind: "package-reference"
 
 `controller.ts` 拥有可观察状态存储和 patcher 的 `SettingsFormModel`。它将扁平表单字段（`proxy`、`patcher.*`）适配为写入时的嵌套命名空间路径，解析布尔值/数字/枚举/JSON 数组，并保留最新修订版本栅栏。`OAuthControls.tsx` 渲染共享登录控件；`AnthropicOAuthCard.tsx` 为模型设置页包装它们；`AnthropicOAuthPage.tsx` 添加 patcher 字段和分组。`locales.ts` 包含八个随附语言字典，`index.ts` 注册字典和两个插槽条目。
 
-控制器对 `anthropicOAuth.watch` 打开一个 `$stream` 订阅，并在接受每个帧后更新快照；流或操作失败会显示本地化操作错误。插件 fiber 卸载时，设置页释放其表单订阅和流。
+控制器对 `anthropicOAuth.watch` 打开一个 `$stream` 订阅，并在接受每个帧后更新快照；流或操作失败会显示本地化操作错误。插件 fiber 卸载时，设置页释放其表单订阅、流和 Remote 贡献。
 
 </details>
 

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Anthropic OAuth 组合包",
+    "description": "Anthropic 订阅 OAuth 提供方、本地 patcher 代理和 Anthropic OAuth 设置页。"
+  }
+}

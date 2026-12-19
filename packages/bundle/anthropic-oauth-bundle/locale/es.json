@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Paquete Anthropic OAuth",
+    "description": "Proveedor OAuth de suscripción de Anthropic con proxy patcher local y página de ajustes de Anthropic OAuth."
+  }
+}

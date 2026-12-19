@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/bundle/anthropic-oauth-bundle/README.md
+/:
+  en: 6cba3833ba671962
+  zh: 8f25fd58bd3f09e8
+/deepseek-ai-dsh-anthropic-oauth-bundle:
+  en: de13f2880930fc40
+  zh: 07abdcd9c651aa3b
+/deepseek-ai-dsh-anthropic-oauth-bundle/summary:
+  en: e8509f0ec27a6349
+  zh: 5eefe616afda0b2b
+/deepseek-ai-dsh-anthropic-oauth-bundle/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 63fd4fdd874e939c
+/deepseek-ai-dsh-anthropic-oauth-bundle/use-this-package:
+  en: 34f17c8ad0ca5fed
+  zh: fe3217564db06aef
+/deepseek-ai-dsh-anthropic-oauth-bundle/understand-the-implementation:
+  en: 99a690813ac23b80
+  zh: 79fbaf4899d3dbfa
+/deepseek-ai-dsh-anthropic-oauth-bundle/further-exploration:
+  en: d24432fe9bfbc967
+  zh: 516bb93d2301d498
+/deepseek-ai-dsh-anthropic-oauth-bundle/model-experience:
+  en: e148fc9d11a4f18a
+  zh: 7dec13403ec7b8aa
+/deepseek-ai-dsh-anthropic-oauth-bundle/model-experience/kv-cache-effect:
+  en: abf7ccc7a7dc89a6
+  zh: ba36010b70039ec1
+/deepseek-ai-dsh-anthropic-oauth-bundle/known-limitations-and-deferred-work:
+  en: 53ad2d0dd9769110
+  zh: 162210ef04b2d80c
+/deepseek-ai-dsh-anthropic-oauth-bundle/known-limitations-and-deferred-work/dev-note:
+  en: 279d01435256cd2a
+  zh: dcb612e936078cae

@@ -14,12 +14,6 @@ import officeKitRemote from '@deepseek-ai/dsh-office-kit/remote'
 import goalsRemote from '@deepseek-ai/dsh-goal/remote'
 import scheduleRemote from '@deepseek-ai/dsh-schedule/remote'
 import llmRemote from '@deepseek-ai/dsh-llm/remote'
-import anthropicOAuthRemote from '@deepseek-ai/dsh-llm-anthropic-oauth/remote'
-export type {} from '@deepseek-ai/dsh-llm-anthropic-oauth/remote'
-export type {
-  AnthropicOAuthModelView, AnthropicOAuthPatcherView, AnthropicOAuthPromptView, AnthropicOAuthSignInPhase,
-  AnthropicOAuthSignInView, AnthropicOAuthStatusView,
-} from '@deepseek-ai/dsh-llm-anthropic-oauth/types'
 import dynamicRemote from '@deepseek-ai/dsh-cordis-host-runner/remote'
 import pluginManagerRemote from '@deepseek-ai/dsh-plugin-manager/remote'
 import mcpManagerRemote from '@deepseek-ai/dsh-mcp-manager/remote'
@@ -214,7 +208,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   try {
     for (const contribution of [
       productAnalyticsRemote, agentPresetsRemote, commandsRemote, agentTeamsRemote, settingsControllerRemote, accountRemote,
-      goalsRemote, llmRemote, anthropicOAuthRemote, dynamicRemote, scheduleRemote,
+      goalsRemote, llmRemote, dynamicRemote, scheduleRemote,
       pluginInventoryRemote, pluginManagerRemote, mcpManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
       connectorAccountsRemote,
       toolResultsRemote,

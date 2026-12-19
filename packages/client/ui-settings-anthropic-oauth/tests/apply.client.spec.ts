@@ -75,12 +75,14 @@ function declareRoot(slots: SlotRegistry): () => void {
 describe('ui-settings-anthropic-oauth apply', () => {
   it('keeps the host Loader entry inert and declares its services', () => {
     expect(hostApply).not.toThrow()
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.anthropicOAuth', 'configForms'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'configForms'])
   })
 
   it('registers the settings section and provider card with localized copy, and disposes both', async () => {
-    const { ctx, slots, locale, describe } = await bench()
+    const { ctx, slots, locale, describe, remote } = await bench()
     declareRoot(slots)
+    const unmount = vi.fn(async () => {})
+    const mount = vi.spyOn(remote, '$mount').mockResolvedValue(unmount)
     const fiber = ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     await vi.waitFor(() => {
@@ -88,6 +90,7 @@ describe('ui-settings-anthropic-oauth apply', () => {
       expect(slots.entries('settings.models.provider-card')).toHaveLength(1)
     })
     expect(describe.ensure).toHaveBeenCalled()
+    expect(mount).toHaveBeenCalledOnce()
     const section = slots.entries('settings.section')[0]!
     expect(section.options).toMatchObject({ id: 'anthropic-oauth', order: 15 })
     expect(section.locale).toBe(NS)
@@ -98,6 +101,7 @@ describe('ui-settings-anthropic-oauth apply', () => {
     expect(card.options.key).toBe('llm-anthropic-oauth')
     expect(card.locale).toBe(NS)
     await fiber.dispose()
+    expect(unmount).toHaveBeenCalledOnce()
     expect(slots.entries('settings.section')).toHaveLength(0)
     expect(slots.entries('settings.models.provider-card')).toHaveLength(0)
   })

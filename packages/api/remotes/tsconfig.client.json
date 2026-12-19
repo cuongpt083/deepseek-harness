@@ -126,9 +126,6 @@
     },
     {
       "path": "../../web/web"
-    },
-    {
-      "path": "../../llm/llm-anthropic-oauth"
     }
   ]
 }
