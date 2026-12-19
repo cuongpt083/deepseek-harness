@@ -14,6 +14,7 @@ const SCHEMA = JSON.parse(JSON.stringify(z.object({
   enabled: z.boolean().default(false),
   ttl: z.union([z.number().min(30), z.const(null)]).default(null),
   map: z.dict(z.string()).default({}),
+  models: z.dict(z.object({ provider: z.string(), model: z.string(), reasoningEffort: z.string() })).default({}),
 }).toJSON())) as JsonValue
 
 const schemaService: CoworkerSchemaService = {
@@ -39,6 +40,7 @@ const FIELDS: readonly FieldSpec[] = [
   { path: ['enabled'], key: 'enabled', kind: 'boolean', label: 'advisorLedger' },
   { path: ['ttl'], key: 'ttl', kind: 'nullableNumber', label: 'keepwarmTtlOverrideSeconds' },
   { path: ['map'], key: 'map', kind: 'json', label: 'advisorModels' },
+  { path: ['models'], key: 'models', kind: 'modelPresets', label: 'advisorModels' },
 ]
 
 function describeFace(ns = 'demo', served = true): SettingsDescribeFace {
@@ -83,7 +85,7 @@ function scopeFixture(initial: ConfigFormSnapshot<Record<string, unknown>>) {
   }
 }
 
-const values: Record<string, unknown> = { count: 2, label: 'base', enabled: false, ttl: null, map: {} }
+const values: Record<string, unknown> = { count: 2, label: 'base', enabled: false, ttl: null, map: {}, models: {} }
 const ready: ConfigFormSnapshot<Record<string, unknown>> = {
   status: 'ready',
   writable: true,
@@ -133,6 +135,40 @@ describe('NamespaceFormController', () => {
     expect(controller.getSnapshot().fields.count).toMatchObject({ invalid: true, errorCode: 'invalidNumber' })
     await controller.save()
     expect(fixture.mutate).not.toHaveBeenCalled()
+    controller.dispose()
+  })
+
+  it('stages structured model presets, reports row errors, and saves the object map', async () => {
+    const fixture = scopeFixture(ready)
+    const controller = new NamespaceFormController('demo', FIELDS, { get: () => fixture.scope }, schemaService, describeFace())
+    controller.edit('models', [{ name: '', provider: 'mock', model: 'strong', reasoningEffort: '' }])
+    expect(controller.getSnapshot().fields.models).toMatchObject({ invalid: true, errorCode: 'modelNameRequired' })
+    controller.edit('models', [
+      { name: 'strong', provider: 'mock', model: 'strong', reasoningEffort: '' },
+      { name: 'strong', provider: 'mock', model: 'fast', reasoningEffort: '' },
+    ])
+    expect(controller.getSnapshot().fields.models).toMatchObject({ invalid: true, errorCode: 'modelNameDuplicate' })
+    controller.edit('models', [{ name: 'strong', provider: '', model: 'strong', reasoningEffort: '' }])
+    expect(controller.getSnapshot().fields.models).toMatchObject({ invalid: true, errorCode: 'modelRouteRequired' })
+    await controller.save()
+    expect(fixture.mutate).not.toHaveBeenCalled()
+    controller.edit('models', [
+      { name: 'strong', provider: 'mock', model: 'strong', reasoningEffort: '' },
+      { name: 'fast', provider: 'mock', model: 'fast', reasoningEffort: 'high' },
+    ])
+    expect(controller.getSnapshot().fields.models?.modelPresets).toEqual([
+      { name: 'strong', provider: 'mock', model: 'strong', reasoningEffort: '' },
+      { name: 'fast', provider: 'mock', model: 'fast', reasoningEffort: 'high' },
+    ])
+    expect(controller.getSnapshot().dirty).toBe(true)
+    await controller.save()
+    expect(fixture.mutate).toHaveBeenCalledWith([
+      { op: 'set', path: ['models'], value: {
+        strong: { provider: 'mock', model: 'strong' },
+        fast: { provider: 'mock', model: 'fast', reasoningEffort: 'high' },
+      } },
+    ], 4)
+    expect(controller.getSnapshot().dirty).toBe(false)
     controller.dispose()
   })
 

@@ -8,6 +8,8 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { CoworkerPage, type CoworkerPageProps } from '../src/client/CoworkerPage.tsx'
 import type { NamespaceFormState } from '../src/client/form-controller.ts'
 import type { NamespaceKey } from '../src/client/fields.ts'
+import type { ModelCatalogState } from '../src/client/model-catalog.ts'
+import type { ModelPresetRow } from '../src/client/model-presets.ts'
 import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
@@ -31,7 +33,10 @@ function state(overrides: Partial<NamespaceFormState> = {}): NamespaceFormState 
   }
 }
 
-function renderPage(overrides: Partial<Record<NamespaceKey, Partial<NamespaceFormState>>> = {}) {
+function renderPage(
+  overrides: Partial<Record<NamespaceKey, Partial<NamespaceFormState>>> = {},
+  catalog: Partial<ModelCatalogState> = {},
+) {
   const states: Record<NamespaceKey, ReturnType<typeof createSnapshotStore<NamespaceFormState>>> = {
     advisor: createSnapshotStore(state(overrides.advisor)),
     workflow: createSnapshotStore(state(overrides.workflow)),
@@ -40,6 +45,14 @@ function renderPage(overrides: Partial<Record<NamespaceKey, Partial<NamespaceFor
     wasted: createSnapshotStore(state(overrides.wasted)),
     optimizer: createSnapshotStore(state(overrides.optimizer)),
   }
+  const catalogState: ModelCatalogState = {
+    status: 'ready',
+    groups: [],
+    partial: false,
+    ...catalog,
+  }
+  const catalogStore = createSnapshotStore(catalogState)
+  const retryModelCatalog = vi.fn()
   const actions = {
     edit: vi.fn(),
     reset: vi.fn(),
@@ -49,8 +62,10 @@ function renderPage(overrides: Partial<Record<NamespaceKey, Partial<NamespaceFor
   }
   const props = {
     ...actions,
+    retryModelCatalog,
     t,
     close: vi.fn(),
+    useModelCatalog: bindSnapshotSelector(catalogStore),
     useAdvisor: bindSnapshotSelector(states.advisor),
     useWorkflow: bindSnapshotSelector(states.workflow),
     useToolWorkflow: bindSnapshotSelector(states.toolWorkflow),
@@ -59,7 +74,41 @@ function renderPage(overrides: Partial<Record<NamespaceKey, Partial<NamespaceFor
     useOptimizer: bindSnapshotSelector(states.optimizer),
   } as CoworkerPageProps
   render(<CoworkerPage {...props} />)
-  return { actions, states }
+  return { actions, states, retryModelCatalog }
+}
+
+const CATALOG: ModelCatalogState = {
+  status: 'ready',
+  partial: false,
+  groups: [
+    {
+      id: 'mock',
+      name: 'Mock',
+      models: [
+        { id: 'strong-model', name: 'Strong model', reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }] } },
+        { id: 'fast-model', name: 'Fast model' },
+      ],
+    },
+    {
+      id: 'other',
+      name: 'Other',
+      models: [{ id: 'other-model', name: 'Other model' }],
+    },
+  ],
+}
+
+function modelField(rows: readonly ModelPresetRow[]) {
+  return {
+    models: {
+      kind: 'modelPresets' as const,
+      text: '{}',
+      checked: false,
+      overridden: false,
+      dirty: false,
+      invalid: false,
+      modelPresets: rows,
+    },
+  }
 }
 
 describe('CoworkerPage', () => {
@@ -126,6 +175,61 @@ describe('CoworkerPage', () => {
     expect(screen.getByText(en.conflict)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
     expect(actions.reload).toHaveBeenCalledWith('advisor')
+  })
+
+  it('edits advisor model presets with catalog selects instead of a JSON text area', () => {
+    const { actions } = renderPage({
+      advisor: {
+        fields: modelField([{ name: 'strong', provider: 'mock', model: 'strong-model', reasoningEffort: '' }]),
+      },
+    }, CATALOG)
+    const group = screen.getByRole('group', { name: 'Model presets' })
+    expect(group).toBeTruthy()
+    expect(screen.getByLabelText(/Preset name/)).toBeTruthy()
+    const provider = screen.getByRole('combobox', { name: 'Provider' })
+    const model = screen.getByRole('combobox', { name: 'Model' })
+    const effort = screen.getByRole('combobox', { name: 'Reasoning effort' })
+    expect((provider as HTMLSelectElement).value).toBe('mock')
+    expect((model as HTMLSelectElement).value).toBe('strong-model')
+    expect((effort as HTMLSelectElement).value).toBe('')
+    expect(screen.getByRole('option', { name: 'Other' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Fast model' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'High' })).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText(/Preset name/), { target: { value: 'smarter' } })
+    expect(actions.edit).toHaveBeenCalledWith('advisor', 'models', [
+      { name: 'smarter', provider: 'mock', model: 'strong-model', reasoningEffort: '' },
+    ])
+    actions.edit.mockClear()
+    fireEvent.change(provider, { target: { value: 'other' } })
+    expect(actions.edit).toHaveBeenCalledWith('advisor', 'models', [
+      { name: 'strong', provider: 'other', model: 'other-model', reasoningEffort: '' },
+    ])
+    actions.edit.mockClear()
+    fireEvent.change(effort, { target: { value: 'high' } })
+    expect(actions.edit).toHaveBeenCalledWith('advisor', 'models', [
+      { name: 'strong', provider: 'mock', model: 'strong-model', reasoningEffort: 'high' },
+    ])
+    actions.edit.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Add model preset' }))
+    expect(actions.edit).toHaveBeenCalledWith('advisor', 'models', [
+      { name: 'strong', provider: 'mock', model: 'strong-model', reasoningEffort: '' },
+      { name: '', provider: 'mock', model: 'strong-model', reasoningEffort: '' },
+    ])
+    actions.edit.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove model preset 1' }))
+    expect(actions.edit).toHaveBeenCalledWith('advisor', 'models', [])
+  })
+
+  it('reports model catalog load failures and retries from the preset editor', () => {
+    const { retryModelCatalog } = renderPage({
+      advisor: {
+        fields: modelField([{ name: 'strong', provider: 'mock', model: 'strong-model', reasoningEffort: '' }]),
+      },
+    }, { status: 'error', groups: [] })
+    expect(screen.getByText(en.advisorModelsLoadFailed)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(retryModelCatalog).toHaveBeenCalled()
   })
 
   it('asks before discarding a dirty tab and discards on confirmation', () => {

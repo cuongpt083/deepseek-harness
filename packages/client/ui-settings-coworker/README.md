@@ -27,7 +27,7 @@ Open **Settings → Coworker** to configure the coworker capabilities installed 
 
 Install [`@deepseek-ai/dsh-coworker-bundle`](../../bundle/coworker-bundle/README.md) into a `web` or `desktop` profile to mount this page and its Host packages together. The page appears while the Host serves at least one of the `advisor`, `graph-workflow`, `tool-graph-workflow`, `cache-keepwarm`, `context-wasted`, or `context-optimizer` namespaces; removing the bundle removes the page.
 
-**Advisor** groups preset and model routes, policy and gates, evidence and consult budgets, and executor profiles. **Workflow** edits run limits, distillation limits, and the workflow tool result ceiling; service activation, the distill command, and tool names remain restart-required plugin-row settings. **Cache keep-warm** edits the runner, route-family maps, and failure handling. **Context** edits wasted-context thresholds and the context optimizer's trim, pruning, freeze, and TTL settings.
+**Advisor** edits model presets as provider, model, and reasoning-effort rows chosen from the live model catalog, the selected preset, policy and gates, evidence and consult budgets, and executor profiles. **Workflow** edits run limits, distillation limits, and the workflow tool result ceiling; service activation, the distill command, and tool names remain restart-required plugin-row settings. **Cache keep-warm** edits the runner, route-family maps, and failure handling. **Context** edits wasted-context thresholds and the context optimizer's trim, pruning, freeze, and TTL settings.
 
 Each namespace has its own **Save** footer and revision fence. A field overridden in the user layer carries an **Overridden** badge and **Reset to default**; invalid drafts block saving and report the error beside the field. A save the Host refuses keeps the draft, and a newer Host revision is reported as a conflict with **Reload**. Leaving a tab discards unsaved drafts after confirmation when the tab is dirty. Namespaces the Host does not serve show the inactive-capability notice and render no write form.
 
@@ -39,7 +39,7 @@ Each namespace has its own **Save** footer and revision fence. A field overridde
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half creates one `NamespaceFormController` per namespace over `ctx.configForms.get`, stages drafts by field path, validates each draft against the rehydrated schema from `ctx.settingsSchema`, and submits one revision-fenced `mutate` on save. `CoworkerPageController` composes the six controllers into the slot face, and `apply` registers the `settings.section` entry with id `coworker` through `ctx.configForms.whileServed` over all six namespaces. Copy lives in this package's `settings.coworker` dictionary in all eight shipped languages.
+The Host half is an empty `apply`, present only so the package holds a Loader row the client module system serves the browser half for. The browser half creates one `NamespaceFormController` per namespace over `ctx.configForms.get`, stages drafts by field path, validates each draft against the rehydrated schema from `ctx.settingsSchema`, and submits one revision-fenced `mutate` on save. `CoworkerPageController` composes the six controllers and the Host model catalog into the slot face, and `apply` registers the `settings.section` entry with id `coworker` through `ctx.configForms.whileServed` over all six namespaces. The advisor model-preset editor offers the provider, model, and reasoning-effort choices advertised by `remote.models.catalog`, keeps stored routes that the catalog no longer lists, and refreshes on Host model invalidations. Copy lives in this package's `settings.coworker` dictionary in all eight shipped languages.
 
 </details>
 
@@ -68,7 +68,7 @@ None; this package neither assembles nor sends a provider request.
 <a id="known-limitations-and-deferred-work"></a>
 
 - **Restart-required fields are not editable here** — service activation, command registration, and model-facing tool names are configured through the plugin row or profile patch and take effect after a Host restart.
-- **Complex maps use JSON editors** — `models`, `executor_profiles`, `route_families`, and `family_policies` are edited as JSON objects validated against the Host schema; structured key-value tables are deferred.
+- **Complex maps other than advisor model presets use JSON editors** — `executor_profiles`, `route_families`, and `family_policies` are edited as JSON objects validated against the Host schema; structured key-value tables are deferred.
 
 <a id="dev-note"></a>
 ### Dev Note

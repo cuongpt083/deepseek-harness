@@ -3,15 +3,17 @@
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ConfigForm, SettingsSchemaService } from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { SettingsDescribeFace } from '@deepseek-ai/dsh-client-ui-settings/client'
-import { NamespaceFormController, type NamespaceFormState } from './form-controller.ts'
+import { NamespaceFormController, type FieldEditValue, type NamespaceFormState } from './form-controller.ts'
 import { NAMESPACE_KEYS, NAMESPACE_SPECS, type NamespaceKey } from './fields.ts'
+import type { ModelCatalogController, ModelCatalogState } from './model-catalog.ts'
 
 /** Injected face shared by the Coworker page and its tab components. */
 export interface CoworkerPageFace {
   /** One observable section snapshot per namespace. */
   readonly hooks: Readonly<Record<NamespaceKey, SnapshotStore<NamespaceFormState>>>
+    & { readonly modelCatalog: SnapshotStore<ModelCatalogState> }
   /** Stage one field draft. */
-  readonly edit: (key: NamespaceKey, field: string, value: string | boolean) => void
+  readonly edit: (key: NamespaceKey, field: string, value: FieldEditValue) => void
   /** Stage a clear for one field. */
   readonly reset: (key: NamespaceKey, field: string) => void
   /** Save one namespace section. */
@@ -20,6 +22,8 @@ export interface CoworkerPageFace {
   readonly discard: (key: NamespaceKey) => void
   /** Reload one namespace section after a conflict. */
   readonly reload: (key: NamespaceKey) => void
+  /** Retry loading the Host model catalog. */
+  readonly retryModelCatalog: () => void
 }
 
 /** Owns the six namespace controllers and their subscriptions. */
@@ -31,11 +35,13 @@ export class CoworkerPageController {
    * @param configForms - shared configuration form provider.
    * @param schemaService - settings-owned schema validation.
    * @param describe - shared describe face carrying namespace schemas.
+   * @param modelCatalog - Host model catalog shared by the advisor preset editor.
    */
   constructor(
     configForms: { get(entryId: string): ConfigForm<Record<string, unknown>> },
     schemaService: SettingsSchemaService,
     describe: SettingsDescribeFace,
+    private readonly modelCatalog: ModelCatalogController,
   ) {
     const hooks = {} as Record<NamespaceKey, SnapshotStore<NamespaceFormState>>
     for (const key of NAMESPACE_KEYS) {
@@ -54,12 +60,13 @@ export class CoworkerPageController {
    */
   inject(): CoworkerPageFace {
     return {
-      hooks: this.hooks,
+      hooks: { ...this.hooks, modelCatalog: this.modelCatalog.store },
       edit: (key, field, value) => { this.controller(key).edit(field, value) },
       reset: (key, field) => { this.controller(key).reset(field) },
       save: (key) => { void this.controller(key).save() },
       discard: (key) => { this.controller(key).discard() },
       reload: (key) => { this.controller(key).reload() },
+      retryModelCatalog: () => { this.modelCatalog.load() },
     }
   }
 

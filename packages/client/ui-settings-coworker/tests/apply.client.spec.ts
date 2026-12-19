@@ -26,6 +26,12 @@ async function bench(served?: string[]) {
     : { ok: true, value: { writable: true, hasDocument: true, namespaces: served.map(ns => view(ns)) } }))
   const remote = new TestRemote(ctx, {
     settings: { describe: describeSettings },
+    models: {
+      catalog: vi.fn(() => Promise.resolve({
+        ok: true,
+        value: { default: { provider: 'mock', model: 'mock' }, routableProviders: [], groups: [], failures: [] },
+      })),
+    },
   })
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, describeSettings, remote, locale }
@@ -44,7 +50,7 @@ describe('ui-settings-coworker apply', () => {
   })
 
   it('declares the services it uses', () => {
-    expect(inject).toEqual(['slots', 'locale', 'configForms', 'settingsSchema'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.models', 'configForms', 'settingsSchema'])
   })
 
   it('registers one Coworker section while the Host serves any namespace, titled in the active locale', async () => {
@@ -57,7 +63,7 @@ describe('ui-settings-coworker apply', () => {
     expect(resolveSlotLabel(entry.options.label)).toBe('协作设置')
     expect(entry.locale).toBe(NS)
     const face = (entry.inject as () => Pick<CoworkerPageFace, 'hooks'>)()
-    expect(Object.keys(face.hooks).sort()).toEqual(['advisor', 'keepwarm', 'optimizer', 'toolWorkflow', 'wasted', 'workflow'])
+    expect(Object.keys(face.hooks).sort()).toEqual(['advisor', 'keepwarm', 'modelCatalog', 'optimizer', 'toolWorkflow', 'wasted', 'workflow'])
     locale.setLocale('en')
     expect(resolveSlotLabel(entry.options.label)).toBe('Coworker')
   })

@@ -6,8 +6,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import { SettingsForm, SettingsValueField, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CoworkerLocaleKey } from './locales.ts'
 import type { CoworkerPageFace } from './coworker-controller.ts'
-import type { NamespaceFormState, FieldState } from './form-controller.ts'
+import type { NamespaceFormState, FieldState, FieldEditValue } from './form-controller.ts'
 import { COWORKER_TAB_SPECS, FIELD_ERROR_KEYS, NAMESPACE_SPECS, type FieldGroupSpec, type FieldSpec, type NamespaceKey } from './fields.ts'
+import { ModelPresetsField } from './ModelPresetsField.tsx'
+import type { ModelCatalogState } from './model-catalog.ts'
 import css from './CoworkerPage.module.css'
 
 /** Framework-derived props for the Coworker settings section. */
@@ -29,14 +31,16 @@ function FieldRow(props: {
   fieldKey: string
   field: FieldSpec
   state: FieldState
+  catalog: ModelCatalogState
   disabled: boolean
-  edit: (field: string, value: string | boolean) => void
+  edit: (field: string, value: FieldEditValue) => void
   reset: (field: string) => void
+  retryCatalog: () => void
 }) {
   const { t, field, state, disabled } = props
   const id = useId()
   const handleEdit = useCallback(
-    (value: string | boolean) => { props.edit(props.fieldKey, value) },
+    (value: FieldEditValue) => { props.edit(props.fieldKey, value) },
     [props.edit, props.fieldKey],
   )
   const handleReset = useCallback(() => { props.reset(props.fieldKey) }, [props.reset, props.fieldKey])
@@ -97,6 +101,27 @@ function FieldRow(props: {
       </div>
     )
   }
+  if (state.kind === 'modelPresets') {
+    const labelId = `${id}-label`
+    return (
+      <div className={css.field}>
+        <div className={css.fieldHead}>
+          <span id={labelId} className={css.label}>{label}</span>
+          {resetControl}
+        </div>
+        <ModelPresetsField
+          t={t}
+          labelledBy={labelId}
+          rows={state.modelPresets ?? []}
+          catalog={props.catalog}
+          disabled={disabled}
+          onChange={handleEdit}
+          onRetry={props.retryCatalog}
+        />
+        {message}
+      </div>
+    )
+  }
   if (state.kind === 'enum') {
     return (
       <div className={css.field}>
@@ -142,9 +167,11 @@ function FieldGroup(props: {
   t: CoworkerPageProps['t']
   group: FieldGroupSpec
   state: NamespaceFormState
+  catalog: ModelCatalogState
   disabled: boolean
-  edit: (field: string, value: string | boolean) => void
+  edit: (field: string, value: FieldEditValue) => void
   reset: (field: string) => void
+  retryCatalog: () => void
 }) {
   const { t, group, state, disabled } = props
   const headingId = useId()
@@ -157,9 +184,11 @@ function FieldGroup(props: {
       state={state.fields[field.key] ?? {
         kind: field.kind, text: '', checked: false, overridden: false, dirty: false, invalid: false,
       }}
+      catalog={props.catalog}
       disabled={disabled}
       edit={props.edit}
       reset={props.reset}
+      retryCatalog={props.retryCatalog}
     />
   ))
   if (group.collapsible === true) {
@@ -183,15 +212,16 @@ function NamespaceSection(props: {
   t: CoworkerPageProps['t']
   namespaceKey: NamespaceKey
   state: NamespaceFormState
-  face: Pick<CoworkerPageFace, 'edit' | 'reset' | 'save' | 'discard' | 'reload'>
+  catalog: ModelCatalogState
+  face: Pick<CoworkerPageFace, 'edit' | 'reset' | 'save' | 'discard' | 'reload' | 'retryModelCatalog'>
 }) {
-  const { t, namespaceKey, state, face } = props
+  const { t, namespaceKey, state, catalog, face } = props
   const spec = NAMESPACE_SPECS[namespaceKey]
   const headingId = useId()
   const onSave = useCallback(() => { face.save(namespaceKey) }, [face, namespaceKey])
   const onDiscard = useCallback(() => { face.discard(namespaceKey) }, [face, namespaceKey])
   const onReload = useCallback(() => { face.reload(namespaceKey) }, [face, namespaceKey])
-  const onEdit = useCallback((field: string, value: string | boolean) => { face.edit(namespaceKey, field, value) }, [face, namespaceKey])
+  const onEdit = useCallback((field: string, value: FieldEditValue) => { face.edit(namespaceKey, field, value) }, [face, namespaceKey])
   const onReset = useCallback((field: string) => { face.reset(namespaceKey, field) }, [face, namespaceKey])
   if (state.status === 'loading') {
     return (
@@ -243,9 +273,11 @@ function NamespaceSection(props: {
             t={t}
             group={group}
             state={state}
+            catalog={catalog}
             disabled={disabled}
             edit={onEdit}
             reset={onReset}
+            retryCatalog={face.retryModelCatalog}
           />
         ))}
       </SettingsForm>
@@ -299,6 +331,7 @@ export function CoworkerPage(props: CoworkerPageProps) {
     }
   }
   const activeTab = TABS.find(tab => tab.key === active) ?? TABS[0]
+  const catalog = props.useModelCatalog(snapshot => snapshot)
   return (
     <div className={css.page}>
       <h2 className={css.title}>{t('coworkerTitle')}</h2>
@@ -329,7 +362,7 @@ export function CoworkerPage(props: CoworkerPageProps) {
           aria-labelledby={`${baseId}-tab-${activeTab.key}`}
         >
           {activeTab.namespaces.map(key => (
-            <NamespaceSection key={key} t={t} namespaceKey={key} state={states[key]} face={props} />
+            <NamespaceSection key={key} t={t} namespaceKey={key} state={states[key]} catalog={catalog} face={props} />
           ))}
         </div>
       )}

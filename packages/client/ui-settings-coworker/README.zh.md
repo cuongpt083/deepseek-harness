@@ -27,7 +27,7 @@ kind: "package-reference"
 
 将 [`@deepseek-ai/dsh-coworker-bundle`](../../bundle/coworker-bundle/README.zh.md) 安装到 `web` 或 `desktop` profile 即可同时挂载本页面及其 Host 包。只要 Host 提供 `advisor`、`graph-workflow`、`tool-graph-workflow`、`cache-keepwarm`、`context-wasted` 或 `context-optimizer` 中的任一命名空间，页面就会出现；移除组合包后页面也会消失。
 
-**顾问**分组包含预设与模型路由、策略与门控、证据与咨询预算以及执行器配置。**工作流**编辑运行限制、蒸馏限制和工作流工具结果上限；服务启用、蒸馏命令和工具名称仍是需要重启的插件行设置。**缓存保温**编辑运行器、路由家族映射和失败处理。**上下文**编辑浪费上下文阈值以及上下文优化器的裁剪、清理、冻结和 TTL 设置。
+**顾问**使用实时模型目录以提供方、模型和推理强度行编辑模型预设，并编辑当前预设、策略与门控、证据与咨询预算以及执行器配置。**工作流**编辑运行限制、蒸馏限制和工作流工具结果上限；服务启用、蒸馏命令和工具名称仍是需要重启的插件行设置。**缓存保温**编辑运行器、路由家族映射和失败处理。**上下文**编辑浪费上下文阈值以及上下文优化器的裁剪、清理、冻结和 TTL 设置。
 
 每个命名空间有独立的**保存**区域和修订栅栏。用户层覆盖的字段显示**已覆盖**标记和**恢复默认**；无效草稿会阻止保存并在字段旁显示错误。Host 拒绝保存时保留草稿，较新的 Host 修订会报告冲突并提供**重新加载**。离开标签页时，若存在未保存草稿会先确认再放弃。Host 未提供的命名空间显示能力未启用提示，不渲染写入表单。
 
@@ -39,7 +39,7 @@ kind: "package-reference"
 <details>
 <summary>实现细节——点击展开</summary>
 
-宿主半侧是空的 `apply`，只为让本包占一条 Loader 行，客户端模块系统据此送出浏览器半侧。浏览器半侧通过 `ctx.configForms.get` 为每个命名空间创建一个 `NamespaceFormController`，按字段路径暂存草稿，使用 `ctx.settingsSchema` 重建的 schema 校验每个草稿，并在保存时提交一次带修订栅栏的 `mutate`。`CoworkerPageController` 把六个控制器组合成 slot face，`apply` 通过 `ctx.configForms.whileServed` 监视六个命名空间并注册 id 为 `coworker` 的 `settings.section` 条目。文案位于本包 `settings.coworker` 字典的八种随附语言中。
+宿主半侧是空的 `apply`，只为让本包占一条 Loader 行，客户端模块系统据此送出浏览器半侧。浏览器半侧通过 `ctx.configForms.get` 为每个命名空间创建一个 `NamespaceFormController`，按字段路径暂存草稿，使用 `ctx.settingsSchema` 重建的 schema 校验每个草稿，并在保存时提交一次带修订栅栏的 `mutate`。`CoworkerPageController` 把六个控制器和 Host 模型目录组合成 slot face，`apply` 通过 `ctx.configForms.whileServed` 监视六个命名空间并注册 id 为 `coworker` 的 `settings.section` 条目。顾问模型预设编辑器提供 `remote.models.catalog` 公布的提供方、模型和推理强度选项，保留目录不再列出的已保存路由，并在 Host 模型变更时刷新。文案位于本包 `settings.coworker` 字典的八种随附语言中。
 
 </details>
 
@@ -68,7 +68,7 @@ kind: "package-reference"
 <a id="known-limitations-and-deferred-work"></a>
 
 - **需要重启的字段无法在此编辑**——服务启用、命令注册和模型可见工具名称通过插件行或 profile patch 配置，并在 Host 重启后生效。
-- **复杂映射使用 JSON 编辑器**——`models`、`executor_profiles`、`route_families` 和 `family_policies` 以 JSON 对象编辑并按 Host schema 校验；结构化键值表延期。
+- **除顾问模型预设外的复杂映射使用 JSON 编辑器**——`executor_profiles`、`route_families` 和 `family_policies` 以 JSON 对象编辑并按 Host schema 校验；结构化键值表延期。
 
 <a id="dev-note"></a>
 ### 开发备注

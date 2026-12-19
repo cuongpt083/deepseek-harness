@@ -5,6 +5,7 @@ import type { ConfigForm, ConfigFormSnapshot, SchemaNode, SettingsDescribeFace }
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { SettingsFormShell } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { FieldKind, FieldSpec } from './fields.ts'
+import { modelPresetRows, modelPresetValue, type ModelPresetRow } from './model-presets.ts'
 
 /** Schema operations the controller needs from the settings schema service. */
 export interface CoworkerSchemaService {
@@ -17,7 +18,17 @@ export interface CoworkerSchemaService {
 }
 
 /** Localized validation failure code shown beside a field. */
-export type FieldErrorCode = 'invalidNumber' | 'invalidJson' | 'invalidObject' | 'invalidValue'
+export type FieldErrorCode =
+  | 'invalidNumber'
+  | 'invalidJson'
+  | 'invalidObject'
+  | 'invalidValue'
+  | 'modelNameRequired'
+  | 'modelNameDuplicate'
+  | 'modelRouteRequired'
+
+/** Value one field control stages for its owning controller. */
+export type FieldEditValue = string | boolean | readonly ModelPresetRow[]
 
 /** One field's draft and validation state. */
 export interface FieldState {
@@ -37,6 +48,8 @@ export interface FieldState {
   readonly errorCode?: FieldErrorCode
   /** Host schema message when invalid against the serialized schema. */
   readonly errorDetail?: string
+  /** Draft rows for the advisor model-preset editor. */
+  readonly modelPresets?: readonly ModelPresetRow[]
 }
 
 /** Form state for one namespace section. */
@@ -62,6 +75,7 @@ export interface NamespaceFormState extends SettingsFormShell {
 type DraftEdit =
   | { readonly kind: 'raw'; readonly text: string }
   | { readonly kind: 'boolean'; readonly value: boolean }
+  | { readonly kind: 'modelPresets'; readonly rows: readonly ModelPresetRow[] }
   | { readonly kind: 'unset' }
 
 interface ParsedDraft {
@@ -109,6 +123,8 @@ function formatValue(spec: FieldSpec, value: unknown): string {
     case 'boolean':
       return ''
     case 'json':
+      return JSON.stringify(value ?? {}, null, 2)
+    case 'modelPresets':
       return JSON.stringify(value ?? {}, null, 2)
     case 'nullableNumber':
       return typeof value === 'number' ? String(value) : ''
@@ -181,13 +197,14 @@ export class NamespaceFormController {
 
   /** Stage one field draft.
    * @param key - field key.
-   * @param value - draft text for text controls or checked state for booleans.
+   * @param value - draft text, checked state, or model-preset rows by field kind.
    */
-  edit(key: string, value: string | boolean): void {
+  edit(key: string, value: FieldEditValue): void {
     const spec = this.spec(key)
-    const draft: DraftEdit = typeof value === 'boolean'
-      ? { kind: 'boolean', value }
-      : { kind: 'raw', text: value }
+    let draft: DraftEdit
+    if (typeof value === 'boolean') draft = { kind: 'boolean', value }
+    else if (typeof value === 'string') draft = { kind: 'raw', text: value }
+    else draft = { kind: 'modelPresets', rows: value.map(row => ({ ...row })) }
     if (this.isNoOp(spec, draft)) {
       this.drafts.delete(key)
     } else {
@@ -307,6 +324,12 @@ export class NamespaceFormController {
       if (draft.kind !== 'boolean') return undefined
       return { op: { op: 'set', path: [...spec.path], value: draft.value }, value: draft.value }
     }
+    if (spec.kind === 'modelPresets') {
+      if (draft.kind !== 'modelPresets') return undefined
+      const converted = modelPresetValue(draft.rows)
+      if (!converted.ok) return undefined
+      return { op: { op: 'set', path: [...spec.path], value: converted.value }, value: converted.value }
+    }
     if (draft.kind !== 'raw') return undefined
     const text = draft.text
     switch (spec.kind) {
@@ -347,6 +370,17 @@ export class NamespaceFormController {
   }
 
   private validation(spec: FieldSpec, draft: DraftEdit): { invalid: boolean; errorCode?: FieldErrorCode; errorDetail?: string } {
+    if (spec.kind === 'modelPresets') {
+      if (draft.kind !== 'modelPresets') return { invalid: true, errorCode: 'invalidValue' }
+      const converted = modelPresetValue(draft.rows)
+      if (!converted.ok) return { invalid: true, errorCode: converted.errorCode }
+      if (this.schema === undefined) return { invalid: false }
+      const node = this.schemaService.nodeAtPath(this.schema, spec.path)
+      if (node === undefined) return { invalid: false }
+      const failure = this.schemaService.validate(node, converted.value)
+      if (failure === undefined) return { invalid: false }
+      return { invalid: true, errorCode: 'invalidValue', errorDetail: failure }
+    }
     const parsed = this.parse(spec, draft)
     if (parsed === undefined) {
       if (spec.kind === 'number' || spec.kind === 'nullableNumber') return { invalid: true, errorCode: 'invalidNumber' }
@@ -395,6 +429,10 @@ export class NamespaceFormController {
       let checked = typeof displayed === 'boolean' ? displayed : false
       if (draft?.kind === 'raw') text = draft.text
       if (draft?.kind === 'boolean') checked = draft.value
+      let modelPresets: readonly ModelPresetRow[] | undefined
+      if (spec.kind === 'modelPresets') {
+        modelPresets = draft?.kind === 'modelPresets' ? draft.rows : modelPresetRows(displayed)
+      }
       const check = draft === undefined ? { invalid: false } : this.validation(spec, draft)
       const dirty = draft !== undefined
       if (check.invalid) anyInvalid = true
@@ -408,6 +446,7 @@ export class NamespaceFormController {
         invalid: check.invalid,
         ...check.errorCode === undefined ? {} : { errorCode: check.errorCode },
         ...check.errorDetail === undefined ? {} : { errorDetail: check.errorDetail },
+        ...modelPresets === undefined ? {} : { modelPresets },
       }
     }
     return {

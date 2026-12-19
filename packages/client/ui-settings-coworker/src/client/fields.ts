@@ -3,7 +3,7 @@
 import type { CoworkerLocaleKey } from './locales.ts'
 
 /** Input control kind for one settings field. */
-export type FieldKind = 'text' | 'number' | 'boolean' | 'enum' | 'json' | 'nullableNumber'
+export type FieldKind = 'text' | 'number' | 'boolean' | 'enum' | 'json' | 'nullableNumber' | 'modelPresets'
 
 /** One editable field addressed by a path inside a Host namespace. */
 export interface FieldSpec {
@@ -54,7 +54,7 @@ function field(path: readonly string[], kind: FieldKind, label: CoworkerLocaleKe
   return { path, key: path.join('.'), kind, label, ...extra }
 }
 
-const advisorModels = field(['models'], 'json', 'advisorModels', { hint: 'advisorModelsHint' })
+const advisorModels = field(['models'], 'modelPresets', 'advisorModels', { hint: 'advisorModelsHint' })
 const advisorPreset = field(['preset'], 'text', 'advisorPreset')
 const advisorProfiles = field(['executor_profiles'], 'json', 'advisorExecutorProfiles', { hint: 'advisorExecutorProfilesHint' })
 
@@ -271,6 +271,9 @@ export const FIELD_ERROR_KEYS = {
   invalidJson: 'invalidJson',
   invalidObject: 'invalidObject',
   invalidValue: 'invalidValue',
+  modelNameRequired: 'modelNameRequired',
+  modelNameDuplicate: 'modelNameDuplicate',
+  modelRouteRequired: 'modelRouteRequired',
 } as const satisfies Record<string, CoworkerLocaleKey>
 
 /** Namespace keys in registration order. */
