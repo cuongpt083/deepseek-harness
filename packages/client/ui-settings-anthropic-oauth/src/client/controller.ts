@@ -10,6 +10,7 @@ import type { RemoteStream } from '@deepseek-ai/dsh-api-gateway/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { isJsonValue, type JsonValue } from '@deepseek-ai/dsh-util-values'
+import { SignInBrowser } from './sign-in-browser.ts'
 
 /** Settings namespace id and provider card key for the Anthropic OAuth provider. */
 export const ANTHROPIC_OAUTH_NS = 'llm-anthropic-oauth'
@@ -208,6 +209,8 @@ export class AnthropicOAuthClientController {
   private readonly patcherActions: SettingsFormActions
   private readonly stream: RemoteStream<AnthropicOAuthStatusView>
   private readonly observing: Promise<void>
+  private readonly signInBrowser = new SignInBrowser()
+  private statusRevision = 0
   private disposed = false
 
   /**
@@ -245,7 +248,11 @@ export class AnthropicOAuthClientController {
   inject(): AnthropicOAuthFace {
     return {
       hooks: { status: this.statusStore, patcher: this.patcherStore },
-      startSignIn: () => { void this.runAction('sign-in', () => this.ctx.remote.anthropicOAuth.startSignIn()) },
+      startSignIn: () => {
+        if (this.isDisposed()) return
+        this.signInBrowser.arm()
+        void this.runAction('sign-in', () => this.ctx.remote.anthropicOAuth.startSignIn())
+      },
       submitCode: (input) => { void this.runAction('submit-code', () => this.ctx.remote.anthropicOAuth.submitSignInCode(input)) },
       cancelSignIn: () => { void this.runAction('cancel', () => this.ctx.remote.anthropicOAuth.cancelSignIn()) },
       signOut: () => { void this.runAction('sign-out', () => this.ctx.remote.anthropicOAuth.signOut()) },
@@ -261,7 +268,9 @@ export class AnthropicOAuthClientController {
     try {
       for await (const frame of this.stream) {
         if (this.disposed) return
+        this.statusRevision += 1
         this.patchStatus({ status: frame.value, loading: false, error: undefined, errorKey: undefined })
+        this.signInBrowser.update(frame.value.signIn)
         frame.accept()
       }
     } catch (error) {
@@ -273,6 +282,7 @@ export class AnthropicOAuthClientController {
 
   private async runAction(name: string, operation: () => Promise<RemoteResult<AnthropicOAuthStatusView>>): Promise<void> {
     if (this.isDisposed()) return
+    const statusRevision = this.statusRevision
     this.patchStatus({ action: name, error: undefined, errorKey: undefined })
     try {
       const result = await operation()
@@ -280,10 +290,18 @@ export class AnthropicOAuthClientController {
         throw /* plain-error: remote refusal message is rendered verbatim in the action error. */ new Error(result.error.message)
       }
       if (this.isDisposed()) return
-      this.patchStatus({ status: result.value, loading: false, errorKey: undefined, action: undefined })
+      this.patchStatus({
+        loading: false,
+        errorKey: undefined,
+        action: undefined,
+        // A status frame that arrived while the call was in flight is newer than its answer.
+        ...this.statusRevision === statusRevision ? { status: result.value } : {},
+      })
+      this.signInBrowser.update(result.value.signIn)
     } catch (error) {
       if (this.isDisposed()) return
       this.patchStatus({ action: undefined, error: errorText(error), errorKey: undefined })
+      if (name === 'sign-in') this.signInBrowser.dispose()
     }
   }
 
@@ -298,6 +316,7 @@ export class AnthropicOAuthClientController {
   /** Release the stream and form subscriptions. */
   async dispose(): Promise<void> {
     this.disposed = true
+    this.signInBrowser.dispose()
     this.formModel.dispose()
     await this.stream.dispose()
     await this.observing

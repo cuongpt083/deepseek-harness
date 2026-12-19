@@ -25,7 +25,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Install the optional [`@deepseek-ai/dsh-anthropic-oauth-bundle`](../../bundle/anthropic-oauth-bundle/README.md) into a `web` or `desktop` profile to mount this browser plugin beside its Host provider. The plugin mounts its generated `anthropicOAuth` Remote contribution during `apply`; the browser composition supplies `slots`, `locale`, `remote`, and `configForms`. The provider-card extension registers under `settings.models.provider-card` keyed by `llm-anthropic-oauth`; the settings page registers under `settings.section` with id `anthropic-oauth` and order `15`. The page watches the `llm-anthropic-oauth` namespace for live patcher settings and calls the `anthropicOAuth` Remote for status, sign-in, cancellation, sign-out, and model refresh.
+Install the optional [`@deepseek-ai/dsh-anthropic-oauth-bundle`](../../bundle/anthropic-oauth-bundle/README.md) into a `web` or `desktop` profile to mount this browser plugin beside its Host provider. The plugin mounts its generated `anthropicOAuth` Remote contribution during `apply` and registers its UI once the mounted `remote.anthropicOAuth` namespace service is available; the browser composition supplies `slots`, `locale`, `remote`, and `configForms`. Clicking Sign in preopens a browser tab in a plain browser and navigates it to the authorization URL once the Host reports one; Desktop opens that URL in the system browser. The provider-card extension registers under `settings.models.provider-card` keyed by `llm-anthropic-oauth`; the settings page registers under `settings.section` with id `anthropic-oauth` and order `15`. The page watches the `llm-anthropic-oauth` namespace for live patcher settings and calls the `anthropicOAuth` Remote for status, sign-in, cancellation, sign-out, and model refresh.
 
 The page keeps one save action per namespace. Boolean fields render as switches, the tool policy renders as a select, and list/rule fields render as schema-validated JSON textareas. Read-only deployments show the read-only notice and disable edits; a namespace the Host does not serve shows the unavailable notice.
 
@@ -66,7 +66,7 @@ Saving a changed patcher field (identity text, attribution template, rules, tool
 <a id="known-limitations-and-deferred-work"></a>
 
 - **Restart-required host wiring** — installing or removing the Host provider plugin still requires the usual profile restart; the page only edits live volatile fields.
-- **No browser popup ownership** — the sign-in link opens a new tab directly; a blocked popup can still be recovered by pasting the callback URL into the code field.
+- **Popup-blocked fallback** — a plain browser's popup blocker can refuse the sign-in tab; the page keeps the authorization link and manual code entry available.
 - **Locale fallback** — non-English dictionaries share some English text for less common action messages until translated.
 
 <a id="dev-note"></a>

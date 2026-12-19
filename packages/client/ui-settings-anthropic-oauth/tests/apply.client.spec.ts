@@ -1,12 +1,39 @@
 /** Registration of the provider card and settings section, locale dictionaries, and teardown. */
-import { Context } from '@deepseek-ai/cordis'
+import { Context, Service } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
-import { TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import { apply, inject, NS } from '../src/client/index.ts'
 import { apply as hostApply } from '../src/index.ts'
+
+/** Remote double that keeps Cordis's `ctx.remote.<namespace>` service translation. */
+class ScriptedRemote extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'remote')
+  }
+
+  /**
+   * The spec provides its namespace service directly; mounting contributes nothing.
+   * @returns the disposer.
+   */
+  async $mount(): Promise<() => Promise<void>> {
+    return async () => {}
+  }
+
+  /**
+   * Return a status stream with no frames that ends when disposed.
+   * @returns the stream consumed by the controller.
+   */
+  $stream<T>(): AsyncIterable<T> & { dispose(): Promise<void> } {
+    let release: (() => void) | undefined
+    const ended = new Promise<void>((resolve) => { release = resolve })
+    return {
+      async *[Symbol.asyncIterator]() { await ended },
+      async dispose() { release?.() },
+    }
+  }
+}
 
 function view(ns: string, revision = 0) {
   return { ns, schema: {}, value: {}, applies: 'live', secrets: [], revision }
@@ -46,19 +73,28 @@ async function bench() {
     patcher: { enabled: true, running: false, port: 18793, targetBaseUrl: 'https://api.anthropic.com', toolPolicy: 'tool_search', maxTools: 0, ruleCount: 44 },
     models: [],
   }
-  const remote = new TestRemote(ctx, {
-    anthropicOAuth: {
-      watch: (signal: AbortSignal) => (async function* () {
-        yield status
-        await new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
-      })(),
-      startSignIn: vi.fn(async () => status),
-      submitSignInCode: vi.fn(async () => status),
-      cancelSignIn: vi.fn(async () => status),
-      signOut: vi.fn(async () => status),
-      refreshModels: vi.fn(async () => status),
+  // The real Client Remote mounts `remote.<namespace>` from a gateway fiber, not
+  // the plugin's own ancestry; an ancestor-provided face would hide a missing inject.
+  let remote: ScriptedRemote | undefined
+  const provider = ctx.plugin({
+    name: 'remote-provider',
+    apply(scope) {
+      remote = new ScriptedRemote(scope)
+      scope.provide('remote.anthropicOAuth', {
+        watch: (signal: AbortSignal) => (async function* () {
+          yield status
+          await new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
+        })(),
+        startSignIn: vi.fn(async () => status),
+        submitSignInCode: vi.fn(async () => status),
+        cancelSignIn: vi.fn(async () => status),
+        signOut: vi.fn(async () => status),
+        refreshModels: vi.fn(async () => status),
+      })
     },
   })
+  await provider.await()
+  if (remote === undefined) throw new Error('test: remote provider did not start')
   return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, describe, remote, form }
 }
 
