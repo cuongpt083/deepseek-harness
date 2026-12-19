@@ -25,7 +25,7 @@ Install this optional bundle into a `web` or `desktop` profile to add the cowork
 <a id="use-this-package"></a>
 ## Use this package
 
-Install the bundle into a profile with `dsh plugin --profile <name> add @deepseek-ai/dsh-coworker-bundle` or the Plugins page. The patch inserts the `graph-workflow`, `tool-graph-workflow`, `advisor`, `tool-advisor`, `advisor-driver`, `cache-keepwarm`, `context-wasted`, `tool-context-wasted`, `context-optimizer`, and `ui-settings-coworker` rows with their product defaults: services are active but their `enabled` flags start false (or the advisor preset is empty), so installing the bundle changes no model tool or request until a profile patch or the Coworker page enables a capability. Profiles without a Web client load only the Host rows and render no settings page.
+Install the bundle into a profile with `dsh plugin --profile <name> add @deepseek-ai/dsh-coworker-bundle` or the Plugins page. The patch inserts the `graph-workflow`, `tool-graph-workflow`, `advisor`, `tool-advisor`, `advisor-driver`, `cache-keepwarm`, `context-wasted`, `tool-context-wasted`, `context-optimizer`, and `ui-settings-coworker` rows with their product defaults: services are active but their `enabled` flags start false (or the advisor preset is empty), so installing the bundle changes no model tool or request until a profile patch or the Coworker page enables a capability. Profiles without a Web client load only the Host rows and render no settings page. On a Web profile, `/advisor` (slash command) controls the Session's advisor preset and coding/brainstorm mode, and the composer's reachable-control row includes a compact cache keep-warm chip backed by the `cacheKeepWarm` Remote and `cacheWarm` projection.
 
 -----
 

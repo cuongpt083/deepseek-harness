@@ -35,7 +35,7 @@ Mount the plugin beside `ctx.sessions`, `ctx.llm`, `ctx.tokenMeter`, and `ctx.se
 
 ### Overrides and runner lifecycle
 
-The `/cache-keepwarm` human command accepts `on`, `off`, `strategy ping|ttl1h`, `window <1..120>`, and `reset`. Each command appends a `cache-warm/override` event; the host-only `cacheWarm` projection clamps `window_minutes` to 1–120 and uses the newest reset as a fresh configuration time for the next tick's kickstart. The runner timer, request tracking, and in-flight ping controllers live under `ctx.effect`; unloading the plugin clears timers and aborts pending pings.
+The `/cache-keepwarm` human command accepts `on`, `off`, `strategy ping|ttl1h`, `window <1..120>`, and `reset`. The service also binds a `cacheKeepWarm` Remote namespace with `setSessionEnabled(sessionId, enabled)` and publishes the client-visible `cacheWarm` override projection (excluded from Session summaries), so chat and settings controls can read and write the per-session override without adding a command row. Each command appends a `cache-warm/override` event; the client-visible `cacheWarm` projection clamps `window_minutes` to 1–120 and uses the newest reset as a fresh configuration time for the next tick's kickstart. The runner timer, request tracking, and in-flight ping controllers live under `ctx.effect`; unloading the plugin clears timers and aborts pending pings.
 
 -----
 
@@ -57,7 +57,7 @@ The `/cache-keepwarm` human command accepts `on`, `off`, `strategy ping|ttl1h`, 
 | [`src/config.ts`](src/config.ts) | `Config`, defaults, range and key validation |
 | [`src/policy.ts`](src/policy.ts) | Family table, policy resolution, pure `evaluateKeepWarm` |
 | [`src/capture.ts`](src/capture.ts) | Log-reconstructed keep-warm request builder |
-| [`src/projection.ts`](src/projection.ts) | Host-only `cacheWarm` projection |
+| [`src/projection.ts`](src/projection.ts) | Client-visible `cacheWarm` projection |
 | [`src/types.ts`](src/types.ts) | Override event payload, projection types, `cache-warm` purpose declaration |
 
 </details>

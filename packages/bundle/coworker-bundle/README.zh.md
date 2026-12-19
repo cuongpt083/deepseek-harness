@@ -25,7 +25,7 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
-使用 `dsh plugin --profile <name> add @deepseek-ai/dsh-coworker-bundle` 或插件页将组合包安装到 profile。patch 会以产品默认值插入 `graph-workflow`、`tool-graph-workflow`、`advisor`、`tool-advisor`、`advisor-driver`、`cache-keepwarm`、`context-wasted`、`tool-context-wasted`、`context-optimizer` 和 `ui-settings-coworker` 行：服务行处于活动状态，但其 `enabled` 标志默认为 false（或顾问预设为空），因此安装组合包不会在 profile patch 或协作页面启用能力之前改变任何模型工具或请求。没有 Web 客户端的 profile 只加载 Host 行，不渲染设置页。
+使用 `dsh plugin --profile <name> add @deepseek-ai/dsh-coworker-bundle` 或插件页将组合包安装到 profile。patch 会以产品默认值插入 `graph-workflow`、`tool-graph-workflow`、`advisor`、`tool-advisor`、`advisor-driver`、`cache-keepwarm`、`context-wasted`、`tool-context-wasted`、`context-optimizer` 和 `ui-settings-coworker` 行：服务行处于活动状态，但其 `enabled` 标志默认为 false（或顾问预设为空），因此安装组合包不会在 profile patch 或协作页面启用能力之前改变任何模型工具或请求。没有 Web 客户端的 profile 只加载 Host 行，不渲染设置页。在 Web profile 中，斜杠命令 `/advisor` 控制当前 Session 的顾问预设以及 coding/brainstorm 模式，输入框控件行中还包含一个紧凑的缓存保温按钮，由 `cacheKeepWarm` Remote 与 `cacheWarm` 投影驱动。
 
 -----
 

@@ -1,10 +1,11 @@
 /**
  * Browser-safe durable vocabulary for cache keep-warm: the override event,
- * host projection state, and request purpose declaration.
+ * browser-safe projection state, and request purpose declaration.
  * @module @deepseek-ai/dsh-cache-keepwarm/types
  */
 
 import type { CacheRetention } from '@deepseek-ai/dsh-llm'
+import type { SessionProjectionSummaryExcluded } from '@deepseek-ai/dsh-session-projection/types'
 
 /** Session-local keep-warm override persisted as a log-only event. */
 export interface CacheKeepWarmOverrideData {
@@ -18,7 +19,7 @@ export interface CacheKeepWarmOverrideData {
   reset?: true
 }
 
-/** Host-only `cacheWarm` projection state folded from override events. */
+/** Browser-safe `cacheWarm` projection state folded from override events. */
 export interface CacheKeepWarmOverrideState {
   /** Session-local enabled override, when set. */
   enabled?: boolean
@@ -30,8 +31,24 @@ export interface CacheKeepWarmOverrideState {
   updatedAt: number
 }
 
+/** Result of setting one Session's cache keep-warm override through the Remote. */
+export interface CacheKeepWarmSetResult {
+  /** Whether keep-warm is enabled for the Session after the write. */
+  readonly enabled: boolean
+}
+
+/** Client-visible per-session keep-warm override state. */
+export type CacheWarmProjection = CacheKeepWarmOverrideState & { revision: number }
+
 /** Per-request retention applied to one keep-warm model request. */
 export type KeepWarmCacheRetention = CacheRetention
+
+declare module '@deepseek-ai/dsh-session-projection/types' {
+  interface SessionProjectionMap {
+    /** Session-local cache keep-warm override state folded from `cache-warm/override` events. */
+    cacheWarm: SessionProjectionSummaryExcluded<CacheWarmProjection>
+  }
+}
 
 declare module '@deepseek-ai/dsh-llm/types' {
   interface LlmRequestPurposeMap {

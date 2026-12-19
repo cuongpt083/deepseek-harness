@@ -40,6 +40,21 @@
     },
     {
       "path": "../../util/values"
+    },
+    {
+      "path": "../ui-conversation/tsconfig.client.json"
+    },
+    {
+      "path": "../ui-session"
+    },
+    {
+      "path": "../../core/session"
+    },
+    {
+      "path": "../../llm/cache-keepwarm"
+    },
+    {
+      "path": "../../util/brand"
     }
   ]
 }

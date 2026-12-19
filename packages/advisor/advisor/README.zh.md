@@ -33,7 +33,9 @@ kind: "package-reference"
 
 ### 服务操作
 
-`ctx.advisor.stateOf(sessionOrAgent)` 无副作用读取按启动归一化的状态；`ledgerOf`、`policyFor`、`admit`、`classifyAction`、`evaluateReview` 与 `setMode` 暴露纯决策。`consult(agent, { focus?, files?, signal?, userRequested? })` 执行一次顾问咨询：薄上下文拒绝、准入、证据收集、提示词记录、带熔断的 `purpose: 'advisor'` 模型调用、账本合并、证据评审与载荷格式化。`buildEvidence`、`manifestOf`、`commitCandidateOf`、`reviewCovers`、`approveUserAction` 与 `consumeUserApproval` 为驱动与测试提供支持，且不读取可变 metadata。
+`ctx.advisor.stateOf(sessionOrAgent)` 无副作用读取按启动归一化的状态；`ledgerOf`、`policyFor`、`admit`、`classifyAction`、`evaluateReview` 与 `setMode` 暴露纯决策。
+
+当挂载 `ctx.commands` 时，本包还会注册 `/advisor` 斜杠命令，用于在不改部署设置的情况下按 Session 控制：`/advisor status`（或 `/advisor`）、`/advisor on [preset]`、`/advisor off`、`/advisor mode coding|brainstorm`、`/advisor preset <name|off|reset>` 与 `/advisor reset`。命令写入与 `setSession`、`setMode` 相同的持久 `advisor/session`、`advisor/mode` 事件；`/advisor off` 为该 Session 存储 `off` 预设覆盖，`/advisor on` 使用显式预设、当前 Session 预设或部署默认值。模型预设仍在 Coworker 的 Advisor 设置中配置，命令按该实时配置校验预设名。`consult(agent, { focus?, files?, signal?, userRequested? })` 执行一次顾问咨询：薄上下文拒绝、准入、证据收集、提示词记录、带熔断的 `purpose: 'advisor'` 模型调用、账本合并、证据评审与载荷格式化。`buildEvidence`、`manifestOf`、`commitCandidateOf`、`reviewCovers`、`approveUserAction` 与 `consumeUserApproval` 为驱动与测试提供支持，且不读取可变 metadata。
 
 ### 事件与投影
 
@@ -121,7 +123,7 @@ kind: "package-reference"
 
 - **房间评审不在 v1 内**——多 agent 房间不属于 v1，因此 AC-31 不适用；不存在房间专用提示或豁免配置。
 - **没有暂存写提案**——AC-80 与 `file_write_staged` 证据提案不在 v1 内，证据不会包含待审暂存提案。
-- **没有 WebUI 或多进程顾问状态**——咨询历史与评审视图是持久事件，但没有浏览器 UI 读取它们，进行中的 scope 与熔断器属于进程内。
+- **没有 WebUI 或多进程顾问状态**——咨询历史与评审视图是持久事件，但没有浏览器 UI 读取它们，进行中的 scope 与熔断器属于进程内；挂载命令服务时由 `/advisor` 提供按 Session 的命令界面。
 - **证据依赖本地 Git 与 subprocess**——git/manifest/命令证据需要 `ctx.subprocess`；不可用服务或超时以 `evidence_unavailable` 标记报告，而不是静默省略。
 - **没有 optimizer 或 LLM proxy**——上下文 optimizer 属于 v1.1，LLM proxy 明确不在 v1/v1.1 范围内。
 

@@ -731,6 +731,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   CacheKeepWarmStatus: 'context-keepwarm.md',
   EffectiveCachePolicy: 'context-keepwarm.md',
   CacheKeepWarmOverrideData: 'context-keepwarm.md',
+  CacheKeepWarmSetResult: 'context-keepwarm.md',
   WastedContextState: 'context-keepwarm.md',
   ContextWastedMarkRequest: 'context-keepwarm.md',
   ContextWastedMarkResult: 'context-keepwarm.md',

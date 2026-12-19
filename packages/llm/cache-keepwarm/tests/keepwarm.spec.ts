@@ -271,6 +271,16 @@ describe('cache keep-warm service lifecycle (AC-92, AC-93)', () => {
     expect(ctx.cacheKeepWarm.statusFor(agent.session).pings).toBe(2)
   })
 
+  it('sets a per-session enabled override through its Remote method', async () => {
+    const { ctx, agent } = await setup([])
+    expect(ctx.cacheKeepWarm.setSessionEnabled(agent.session.id, true)).toEqual({ enabled: true })
+    expect(ctx.cacheKeepWarm.stateOf(agent.session).enabled).toBe(true)
+    expect(ctx.cacheKeepWarm.setSessionEnabled(agent.session.id, false)).toEqual({ enabled: false })
+    expect(ctx.cacheKeepWarm.stateOf(agent.session).enabled).toBe(false)
+    expect(() => ctx.cacheKeepWarm.setSessionEnabled(brandString<SessionId>('missing-session'), true))
+      .toThrow(expect.objectContaining({ code: 'session_unavailable' }))
+  })
+
   it('cancels the runner timer and aborts an in-flight ping on unload', async () => {
     const { ctx, agent, serviceFiber } = await setup([textResponse('hello'), 'hang'], { enabled: true })
     await warmSession(ctx, agent)

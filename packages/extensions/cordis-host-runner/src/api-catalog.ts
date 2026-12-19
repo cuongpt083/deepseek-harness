@@ -780,6 +780,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'runtime counters and flags.',
       },
       {
+        signature: '@Remote setSessionEnabled(sessionId: SessionId, enabled: boolean): CacheKeepWarmSetResult',
+        description: 'Set or clear the per-session keep-warm enabled override through the Remote.',
+        parameters: [{ name: 'sessionId', description: 'Session whose override is written.' }, { name: 'enabled', description: 'true to enable, false to disable.' }],
+        returns: 'whether keep-warm is enabled for the Session after the write.',
+      },
+      {
         signature: 'async policyFor(session: Session): Promise<(EffectiveCachePolicy & { provider: string; model: string }) | undefined>',
         description: 'Resolve effective cache policy for one Session including route capability and override.',
         parameters: [{ name: 'session', description: 'Session whose route and override state are read.' }],
@@ -8470,6 +8476,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CacheKeepWarmOverrideState',
     declaration: 'export interface CacheKeepWarmOverrideState {\n    enabled?: boolean;\n    strategy?: \'ping\' | \'ttl1h\';\n    window_minutes?: number;\n    updatedAt: number;\n}',
+  },
+  {
+    name: 'CacheKeepWarmSetResult',
+    declaration: 'export interface CacheKeepWarmSetResult {\n    readonly enabled: boolean;\n}',
   },
   {
     name: 'CacheKeepWarmStatus',

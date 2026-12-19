@@ -35,7 +35,7 @@ kind: "package-reference"
 
 ### 覆盖与运行器生命周期
 
-人类命令 `/cache-keepwarm` 接受 `on`、`off`、`strategy ping|ttl1h`、`window <1..120>` 与 `reset`。每个命令追加一个 `cache-warm/override` 事件；仅宿主 `cacheWarm` 投影把 `window_minutes` 限制在 1–120，并将最新 reset 作为下一次 tick kickstart 的新配置时间。运行器定时器、请求跟踪和在途 ping 控制器都位于 `ctx.effect` 之下；卸载插件会清除定时器并中止待处理 ping。
+人类命令 `/cache-keepwarm` 接受 `on`、`off`、`strategy ping|ttl1h`、`window <1..120>` 与 `reset`。本服务还绑定 `cacheKeepWarm` Remote 命名空间，提供 `setSessionEnabled(sessionId, enabled)`，并发布客户端可见的 `cacheWarm` 覆盖投影（不进入 Session 摘要），因此聊天与设置控件可以读写按 Session 的覆盖，而无需添加命令行记录。每个命令追加一个 `cache-warm/override` 事件；客户端可见的 `cacheWarm` 投影把 `window_minutes` 限制在 1–120，并将最新 reset 作为下一次 tick kickstart 的新配置时间。运行器定时器、请求跟踪和在途 ping 控制器都位于 `ctx.effect` 之下；卸载插件会清除定时器并中止待处理 ping。
 
 -----
 
@@ -57,7 +57,7 @@ kind: "package-reference"
 | [`src/config.ts`](src/config.ts) | `Config`、默认值、范围与键校验 |
 | [`src/policy.ts`](src/policy.ts) | 家族表、策略解析、纯 `evaluateKeepWarm` |
 | [`src/capture.ts`](src/capture.ts) | 从日志重建的保温请求构造器 |
-| [`src/projection.ts`](src/projection.ts) | 仅宿主 `cacheWarm` 投影 |
+| [`src/projection.ts`](src/projection.ts) | 客户端可见的 `cacheWarm` 投影 |
 | [`src/types.ts`](src/types.ts) | 覆盖事件负载、投影类型、`cache-warm` 用途声明 |
 
 </details>

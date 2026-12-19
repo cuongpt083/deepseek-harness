@@ -6,7 +6,7 @@ Context 保温能力包含两个协作组件。[dsh-cache-keepwarm](../../packag
 
 ## 保温事件与投影
 
-唯一持久的保温事件是 `cache-warm/override`：`{ enabled?, strategy?, window_minutes?, reset? }`。它为 `/cache-keepwarm` 命令与 reset 操作保存每会话覆盖。仅宿主 `cacheWarm` 投影折叠这些事件，把 `window_minutes` 限制在 1–120，并记录最新 revision 与事件时间，使下一次运行器 tick 能观察到新配置并发出 `kickstart`。运行时保温状态（`lastTouch`、`pings`、`warmHits`、`failures`、退避、`ttl1hArmed`、token 总计）只存在于进程内存，绝不进入 transcript。
+唯一持久的保温事件是 `cache-warm/override`：`{ enabled?, strategy?, window_minutes?, reset? }`。它为 `/cache-keepwarm` 命令、`cacheKeepWarm.setSessionEnabled` Remote 与 reset 操作保存每会话覆盖。客户端可见的 `cacheWarm` 投影折叠这些事件，把 `window_minutes` 限制在 1–120，并记录最新 revision 与事件时间，使下一次运行器 tick 能观察到新配置并发出 `kickstart`。运行时保温状态（`lastTouch`、`pings`、`warmHits`、`failures`、退避、`ttl1hArmed`、token 总计）只存在于进程内存，绝不进入 transcript。
 
 每次保温请求都是带 `purpose: 'cache-warm'`、会话自身 `sessionId`、从 Session 日志重建的持久历史与工具声明以及一个固定仅请求 user 回合的辅助 `ctx.llm.stream` 调用。响应内容被丢弃，不追加 Session 事件；真实请求或运行中的 agent 会抑制到期 ping。`ttl1h` kickstart 仅在已解析路由 `cacheCapabilities` 允许长保留期时发送 `cacheRetention: 'long'`。
 
@@ -50,6 +50,14 @@ stateOf(session: Session): CacheKeepWarmOverrideState & { revision: number }
 statusFor(session: Session): CacheKeepWarmStatus
 
 /**
+ * Set or clear the per-session keep-warm enabled override through the Remote.
+ * @param sessionId - Session whose override is written.
+ * @param enabled - true to enable, false to disable.
+ * @returns whether keep-warm is enabled for the Session after the write.
+ */
+@Remote setSessionEnabled(sessionId: SessionId, enabled: boolean): CacheKeepWarmSetResult
+
+/**
  * Resolve effective cache policy for one Session including route capability and override.
  * @param session - Session whose route and override state are read.
  * @returns resolved policy, or undefined when no family policy applies.
@@ -71,7 +79,7 @@ async coldWindowSeconds(session: Session): Promise<number | undefined>
 async tick(): Promise<void>
 ```
 
-Types: [Session](session.zh.md)
+Types: [Session](session.zh.md) · [SessionId](core.zh.md)
 
 Source: [`packages/llm/cache-keepwarm/src/index.ts`](../../packages/llm/cache-keepwarm/src/index.ts)
 

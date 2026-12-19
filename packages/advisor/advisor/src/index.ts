@@ -17,6 +17,8 @@ import type {} from '@deepseek-ai/dsh-settings'
 import type { ContentBlock, LlmRequestPurpose, ReasoningEffortId, RequestMessage } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {} from '@deepseek-ai/dsh-working-directory'
+import type {} from '@deepseek-ai/dsh-commands'
+import { installAdvisorCommand } from './command.ts'
 
 import {
   ConfigSchema,
@@ -241,6 +243,7 @@ export class AdvisorService extends Service {
       return candidate
     }, { prepend: true })
     this.projection = await this.ctx.sessionProjections.register(advisorProjection)
+    installAdvisorCommand(this.ctx, this)
     const releaseProjection = this.ctx.sessions.registerMessageProjection(advisorToolNoteProjection)
     this.ctx.effect(() => releaseProjection)
     this.ctx.effect(() => () => {

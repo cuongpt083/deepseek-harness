@@ -33,7 +33,9 @@ Every numeric field is validated at load with an explicit range and message nami
 
 ### Service operations
 
-`ctx.advisor.stateOf(sessionOrAgent)` reads boot-normalized state without appending events; `ledgerOf`, `policyFor`, `admit`, `classifyAction`, `evaluateReview`, and `setMode` expose the pure decisions. `consult(agent, { focus?, files?, signal?, userRequested? })` runs one advisory consult: thin-context refusal, admission, evidence collection, prompt logging, the `purpose: 'advisor'` model call with its circuit breaker, ledger merge, evidence review, and payload formatting. `buildEvidence`, `manifestOf`, `commitCandidateOf`, `reviewCovers`, `approveUserAction`, and `consumeUserApproval` support the driver and tests without reading mutable metadata.
+`ctx.advisor.stateOf(sessionOrAgent)` reads boot-normalized state without appending events; `ledgerOf`, `policyFor`, `admit`, `classifyAction`, `evaluateReview`, and `setMode` expose the pure decisions.
+
+When `ctx.commands` is mounted, the package also registers the `/advisor` slash command for per-session control without changing deployment settings: `/advisor status` (or a bare `/advisor`), `/advisor on [preset]`, `/advisor off`, `/advisor mode coding|brainstorm`, `/advisor preset <name|off|reset>`, and `/advisor reset`. The command writes the same durable `advisor/session` and `advisor/mode` events as `setSession` and `setMode`; `/advisor off` stores the `off` preset override for that Session, while `/advisor on` uses the explicit preset, the current Session preset, or the deployment default. Configured model presets remain in the Coworker Advisor settings; the command validates preset names against that live configuration. `consult(agent, { focus?, files?, signal?, userRequested? })` runs one advisory consult: thin-context refusal, admission, evidence collection, prompt logging, the `purpose: 'advisor'` model call with its circuit breaker, ledger merge, evidence review, and payload formatting. `buildEvidence`, `manifestOf`, `commitCandidateOf`, `reviewCovers`, `approveUserAction`, and `consumeUserApproval` support the driver and tests without reading mutable metadata.
 
 ### Events and projections
 
@@ -121,7 +123,7 @@ Nudges and steering gates append new user messages after the existing history, p
 
 - **Room review is outside v1** — AC-31 is not applicable because multi-agent rooms are not part of v1; no room-specific nudge or exemption config exists.
 - **Staged write proposals are absent** — AC-80 and `file_write_staged` evidence proposals are outside v1, so evidence never contains pending staged proposals.
-- **No WebUI or multi-process advisor state** — consult history and review views are durable events, but no browser UI reads them and in-flight scopes/circuit breakers are process-local.
+- **No WebUI or multi-process advisor state** — consult history and review views are durable events, but no browser UI reads them and in-flight scopes/circuit breakers are process-local; `/advisor` provides the Session-scoped command surface when commands are mounted.
 - **Evidence depends on local Git and subprocess** — git/manifest/command evidence requires `ctx.subprocess`; unavailable services or timeouts are reported as `evidence_unavailable` markers rather than silently omitted.
 - **No optimizer or LLM proxy** — context optimizer behavior belongs to v1.1 and the LLM proxy is explicitly outside v1/v1.1.
 

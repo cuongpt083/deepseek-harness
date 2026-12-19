@@ -7,10 +7,12 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
+import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { HarnessError } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-settings'
 import z from '@deepseek-ai/schemastery'
 import type { GenerateOptions, LlmCacheCapabilities, StreamChunk, TokenUsage } from '@deepseek-ai/dsh-llm'
-import type { Session } from '@deepseek-ai/dsh-session'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-commands'
@@ -31,7 +33,7 @@ import {
 } from './policy.ts'
 import type { EffectiveCachePolicy, KeepWarmAction, KeepWarmStrategy } from './policy.ts'
 import { cacheWarmProjection } from './projection.ts'
-import type { CacheKeepWarmOverrideState } from './types.ts'
+import type { CacheKeepWarmOverrideState, CacheKeepWarmSetResult } from './types.ts'
 
 export type * from './config.ts'
 export type * from './types.ts'
@@ -150,7 +152,7 @@ function readInput(config: Config): CacheKeepWarmConfigInput {
  * Service owning cache keep-warm policy resolution, capture reconstruction,
  * runner lifecycle, and durable per-session overrides.
  */
-export class CacheKeepWarmService extends Service {
+export class CacheKeepWarmService extends TypertRemoteService {
   static inject = ['sessions', 'llm', 'tokenMeter', 'sessionProjections']
 
   static Config: z<CacheKeepWarmConfigInput, Config> = ConfigSchema
@@ -306,6 +308,22 @@ export class CacheKeepWarmService extends Service {
    */
   statusFor(session: Session): CacheKeepWarmStatus {
     return snapshotStatus(runtimeOf(this.runtime, session, this.startedAt))
+  }
+
+  /**
+   * Set or clear the per-session keep-warm enabled override through the Remote.
+   * @param sessionId - Session whose override is written.
+   * @param enabled - true to enable, false to disable.
+   * @returns whether keep-warm is enabled for the Session after the write.
+   */
+  @Remote
+  setSessionEnabled(sessionId: SessionId, enabled: boolean): CacheKeepWarmSetResult {
+    const session = this.ctx.sessions.get(sessionId)
+    if (session === undefined) {
+      throw new HarnessError(`cache-keepwarm: session "${String(sessionId)}" is unavailable`, 'session_unavailable')
+    }
+    session.append('cache-warm/override', { enabled })
+    return { enabled }
   }
 
   /**

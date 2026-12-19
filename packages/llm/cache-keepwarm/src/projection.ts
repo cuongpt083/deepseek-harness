@@ -1,5 +1,5 @@
 /**
- * Host-only `cacheWarm` projection folding durable per-session keep-warm overrides.
+ * Client-visible `cacheWarm` projection folding durable per-session keep-warm overrides; excluded from Session summaries.
  * @module @deepseek-ai/dsh-cache-keepwarm/projection
  */
 
@@ -7,7 +7,12 @@ import { z as zod } from 'zod'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { ProjectionDefinition } from '@deepseek-ai/dsh-session-projection'
 import { clampWindowMinutes } from './policy.ts'
-import type { CacheKeepWarmOverrideData, CacheKeepWarmOverrideState } from './types.ts'
+import type { CacheKeepWarmOverrideData, CacheKeepWarmOverrideState, CacheWarmProjection } from './types.ts'
+
+
+
+
+
 
 /**
  * Initial projection state for a Session with no override events.
@@ -64,11 +69,16 @@ export function applyCacheWarmProjection(
   return next
 }
 
-/** Host-only projection definition folded by `ctx.sessionProjections`. */
-export const cacheWarmProjection: ProjectionDefinition<'cacheWarm', CacheKeepWarmOverrideState & { revision: number }> = {
+/** `cacheWarm` projection definition folded by `ctx.sessionProjections` and mirrored to clients. */
+export const cacheWarmProjection = {
   key: 'cacheWarm',
   stateVersion: 1,
   stateSchema,
   init: () => emptyCacheWarmState(),
   apply: applyCacheWarmProjection,
-}
+  wire: {
+    viewSchema: stateSchema,
+    view: state => state,
+    summary: false,
+  },
+} satisfies ProjectionDefinition<'cacheWarm', CacheWarmProjection>

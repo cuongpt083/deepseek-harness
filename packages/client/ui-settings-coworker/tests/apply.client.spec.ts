@@ -1,5 +1,6 @@
 /** What the browser half registers, when, and that it all leaves with the fiber. */
 
+import type {} from '@deepseek-ai/dsh-cache-keepwarm/remote'
 import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it, vi } from 'vitest'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -26,6 +27,7 @@ async function bench(served?: string[]) {
     : { ok: true, value: { writable: true, hasDocument: true, namespaces: served.map(ns => view(ns)) } }))
   const remote = new TestRemote(ctx, {
     settings: { describe: describeSettings },
+    cacheKeepWarm: { setSessionEnabled: vi.fn(async (_id: string, enabled: boolean) => ({ ok: true, value: { enabled } })) },
     models: {
       catalog: vi.fn(() => Promise.resolve({
         ok: true,
@@ -33,14 +35,19 @@ async function bench(served?: string[]) {
       })),
     },
   })
+  const unmount = vi.fn(async () => {})
+  vi.spyOn(remote, '$mount').mockResolvedValue(unmount)
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
-  return { ctx, slots: ctx.get('slots') as SlotRegistry, describeSettings, remote, locale }
+  return { ctx, slots: ctx.get('slots') as SlotRegistry, describeSettings, remote, locale, unmount }
 }
 
 function declareRoot(slots: SlotRegistry): () => void {
   return slots.register({
     name: 'root',
-    children: { 'settings.section': { kind: 'list', scope: 'root' } },
+    children: {
+      'settings.section': { kind: 'list', scope: 'root' },
+      'conversation.input.left': { kind: 'list', scope: 'session' },
+    },
   } as never, () => null)
 }
 
@@ -66,6 +73,27 @@ describe('ui-settings-coworker apply', () => {
     expect(Object.keys(face.hooks).sort()).toEqual(['advisor', 'keepwarm', 'modelCatalog', 'optimizer', 'toolWorkflow', 'wasted', 'workflow'])
     locale.setLocale('en')
     expect(resolveSlotLabel(entry.options.label)).toBe('Coworker')
+  })
+
+  it('registers the cache keep-warm composer control and exposes its injected hooks and toggle', async () => {
+    const { ctx, slots } = await bench(['cache-keepwarm'])
+    declareRoot(slots)
+    const fiber = ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    await vi.waitFor(() => { expect(slots.entries('conversation.input.left')).toHaveLength(1) })
+    const entry = slots.entries('conversation.input.left')[0]!
+    expect(entry.options).toMatchObject({ id: 'cache-keepwarm', order: 10 })
+    expect(entry.locale).toBe(NS)
+    const face = (entry.inject as () => {
+      hooks: { keepwarmEnabled: { getSnapshot(): boolean } }
+      toggleKeepwarm: (id: string, enabled: boolean) => Promise<string | undefined>
+    })()
+
+    expect(face.hooks.keepwarmEnabled.getSnapshot()).toBe(false)
+    await expect(face.toggleKeepwarm('s1', true)).resolves.toBeUndefined()
+    expect(ctx.remote.cacheKeepWarm.setSessionEnabled).toHaveBeenCalledWith('s1', true)
+    await fiber.dispose()
+    expect(slots.entries('conversation.input.left')).toHaveLength(0)
   })
 
   it('registers nothing when no Coworker namespace is served, and collapses on teardown', async () => {

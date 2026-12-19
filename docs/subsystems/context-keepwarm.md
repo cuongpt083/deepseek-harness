@@ -6,7 +6,7 @@ The context keep-warm capability covers two cooperating components. [dsh-cache-k
 
 ## Keep-warm events and projection
 
-The only durable keep-warm event is `cache-warm/override`: `{ enabled?, strategy?, window_minutes?, reset? }`. It stores per-session overrides for the `/cache-keepwarm` command and reset action. The host-only `cacheWarm` projection folds these events, clamps `window_minutes` to 1–120, and records the newest revision and event time so the next runner tick can observe a fresh configuration and emit a `kickstart`. Runtime keep-warm state (`lastTouch`, `pings`, `warmHits`, `failures`, backoff, `ttl1hArmed`, token totals) lives only in process memory and never enters the transcript.
+The only durable keep-warm event is `cache-warm/override`: `{ enabled?, strategy?, window_minutes?, reset? }`. It stores per-session overrides for the `/cache-keepwarm` command, `cacheKeepWarm.setSessionEnabled` Remote, and reset action. The client-visible `cacheWarm` projection folds these events, clamps `window_minutes` to 1–120, and records the newest revision and event time so the next runner tick can observe a fresh configuration and emit a `kickstart`. Runtime keep-warm state (`lastTouch`, `pings`, `warmHits`, `failures`, backoff, `ttl1hArmed`, token totals) lives only in process memory and never enters the transcript.
 
 Every keep-warm request is an auxiliary `ctx.llm.stream` call with `purpose: 'cache-warm'`, the Session's own `sessionId`, the durable history and tool declarations rebuilt from the Session log, and one fixed request-only user turn. The response content is discarded, no Session event is appended, and a real request or running agent suppresses due pings. A `ttl1h` kickstart sends `cacheRetention: 'long'` only when the resolved route `cacheCapabilities` allows long retention.
 
@@ -50,6 +50,14 @@ stateOf(session: Session): CacheKeepWarmOverrideState & { revision: number }
 statusFor(session: Session): CacheKeepWarmStatus
 
 /**
+ * Set or clear the per-session keep-warm enabled override through the Remote.
+ * @param sessionId - Session whose override is written.
+ * @param enabled - true to enable, false to disable.
+ * @returns whether keep-warm is enabled for the Session after the write.
+ */
+@Remote setSessionEnabled(sessionId: SessionId, enabled: boolean): CacheKeepWarmSetResult
+
+/**
  * Resolve effective cache policy for one Session including route capability and override.
  * @param session - Session whose route and override state are read.
  * @returns resolved policy, or undefined when no family policy applies.
@@ -71,7 +79,7 @@ async coldWindowSeconds(session: Session): Promise<number | undefined>
 async tick(): Promise<void>
 ```
 
-Types: [Session](session.md)
+Types: [Session](session.md) · [SessionId](core.md)
 
 Source: [`packages/llm/cache-keepwarm/src/index.ts`](../../packages/llm/cache-keepwarm/src/index.ts)
 

@@ -1,4 +1,4 @@
-/** Locale dictionaries for the Coworker settings page. */
+/** Locale dictionaries for the Coworker settings page and cache keep-warm control. */
 
 const keys = [
   'advisorModels',
@@ -163,6 +163,11 @@ const keys = [
   'modelNameDuplicate',
   'modelRouteRequired',
   'advanced',
+  'keepwarmChip',
+  'keepwarmOn',
+  'keepwarmOff',
+  'keepwarmPending',
+  'keepwarmFailed',
 ] as const
 
 /** Locale keys the Coworker page renders. */
@@ -332,6 +337,11 @@ export const en: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: 'Model preset names must be unique.',
   modelRouteRequired: 'Select a provider and model for every preset.',
   advanced: 'Advanced',
+  keepwarmChip: 'Keep-warm',
+  keepwarmOn: 'Cache keep-warm is on for this session; click to turn off',
+  keepwarmOff: 'Cache keep-warm is off for this session; click to turn on',
+  keepwarmPending: 'Updating cache keep-warm…',
+  keepwarmFailed: 'Could not update cache keep-warm: {error}',
 }
 
 const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
@@ -407,6 +417,11 @@ const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
     modelNameDuplicate: '模型预设名称必须唯一。',
     modelRouteRequired: '请为每个预设选择提供方和模型。',
     advanced: '高级',
+    keepwarmChip: '保温',
+    keepwarmOn: '本会话的缓存保温已开启；点击关闭',
+    keepwarmOff: '本会话的缓存保温已关闭；点击开启',
+    keepwarmPending: '正在更新缓存保温…',
+    keepwarmFailed: '无法更新缓存保温：{error}',
   },
   ja: {
     advisorModelsHint: '各プリセットはアドバイザーが参照できるプロバイダーとモデルを指定します。プリセットで有効なルートを選択します。',
@@ -531,7 +546,6 @@ const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
     tabWorkflow: 'Flujo de trabajo',
     tabKeepwarm: 'Conservación de caché',
     tabContext: 'Contexto',
-    coworkerTitle: 'Coworker',
     coworkerDescription: 'Configure asesor, flujos de grafo, conservación de caché, contexto desperdiciado y optimización de contexto.',
     overridden: 'Anulado',
     reset: 'Restablecer los valores predeterminados',
@@ -601,10 +615,8 @@ const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
     wastedRestartNote: 'L’activation et l’outil du modèle s’appliquent après redémarrage via la ligne du plugin.',
     optimizerSectionTitle: 'Optimiseur de contexte',
     tabAdvisor: 'Conseiller',
-    tabWorkflow: 'Workflow',
     tabKeepwarm: 'Maintien du cache',
     tabContext: 'Contexte',
-    coworkerTitle: 'Coworker',
     coworkerDescription: 'Configurez le conseiller, les workflows de graphe, le maintien du cache, le contexte gaspillé et l’optimisation du contexte.',
     overridden: 'Remplacé',
     reset: 'Réinitialiser aux valeurs par défaut',
@@ -674,10 +686,8 @@ const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
     wastedRestartNote: 'Aktivierung und Modellwerkzeug gelten nach dem Neustart über die Plugin-Zeile.',
     optimizerSectionTitle: 'Kontextoptimierer',
     tabAdvisor: 'Berater',
-    tabWorkflow: 'Workflow',
     tabKeepwarm: 'Cache-Aufwärmen',
     tabContext: 'Kontext',
-    coworkerTitle: 'Coworker',
     coworkerDescription: 'Konfigurieren Sie Berater, Graphen-Workflows, Cache-Aufwärmen, verschwendeten Kontext und Kontextoptimierung.',
     overridden: 'Überschrieben',
     reset: 'Auf Standard zurücksetzen',
@@ -750,7 +760,6 @@ const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
     tabWorkflow: 'Рабочий процесс',
     tabKeepwarm: 'Прогрев кэша',
     tabContext: 'Контекст',
-    coworkerTitle: 'Coworker',
     coworkerDescription: 'Настройте советника, графовые рабочие процессы, прогрев кэша, потерянный контекст и оптимизацию контекста.',
     overridden: 'Переопределено',
     reset: 'Сбросить настройки по умолчанию',
@@ -823,7 +832,6 @@ const OVERRIDES: Record<string, Partial<Record<CoworkerLocaleKey, string>>> = {
     tabWorkflow: 'Fluxo de trabalho',
     tabKeepwarm: 'Manutenção de cache',
     tabContext: 'Contexto',
-    coworkerTitle: 'Coworker',
     coworkerDescription: 'Configure conselheiro, fluxos de grafo, manutenção de cache, contexto desperdiçado e otimização de contexto.',
     overridden: 'Substituído',
     reset: 'Redefinir para o padrão',
@@ -1016,6 +1024,11 @@ export const zh: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('zh', 'modelNameDuplicate'),
   modelRouteRequired: label('zh', 'modelRouteRequired'),
   advanced: label('zh', 'advanced'),
+  keepwarmChip: label('zh', 'keepwarmChip'),
+  keepwarmOn: label('zh', 'keepwarmOn'),
+  keepwarmOff: label('zh', 'keepwarmOff'),
+  keepwarmPending: label('zh', 'keepwarmPending'),
+  keepwarmFailed: label('zh', 'keepwarmFailed'),
 }
 
 /** ja copy. */
@@ -1182,6 +1195,11 @@ export const ja: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('ja', 'modelNameDuplicate'),
   modelRouteRequired: label('ja', 'modelRouteRequired'),
   advanced: label('ja', 'advanced'),
+  keepwarmChip: label('ja', 'keepwarmChip'),
+  keepwarmOn: label('ja', 'keepwarmOn'),
+  keepwarmOff: label('ja', 'keepwarmOff'),
+  keepwarmPending: label('ja', 'keepwarmPending'),
+  keepwarmFailed: label('ja', 'keepwarmFailed'),
 }
 
 /** es copy. */
@@ -1348,6 +1366,11 @@ export const es: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('es', 'modelNameDuplicate'),
   modelRouteRequired: label('es', 'modelRouteRequired'),
   advanced: label('es', 'advanced'),
+  keepwarmChip: label('es', 'keepwarmChip'),
+  keepwarmOn: label('es', 'keepwarmOn'),
+  keepwarmOff: label('es', 'keepwarmOff'),
+  keepwarmPending: label('es', 'keepwarmPending'),
+  keepwarmFailed: label('es', 'keepwarmFailed'),
 }
 
 /** fr copy. */
@@ -1514,6 +1537,11 @@ export const fr: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('fr', 'modelNameDuplicate'),
   modelRouteRequired: label('fr', 'modelRouteRequired'),
   advanced: label('fr', 'advanced'),
+  keepwarmChip: label('fr', 'keepwarmChip'),
+  keepwarmOn: label('fr', 'keepwarmOn'),
+  keepwarmOff: label('fr', 'keepwarmOff'),
+  keepwarmPending: label('fr', 'keepwarmPending'),
+  keepwarmFailed: label('fr', 'keepwarmFailed'),
 }
 
 /** de copy. */
@@ -1680,6 +1708,11 @@ export const de: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('de', 'modelNameDuplicate'),
   modelRouteRequired: label('de', 'modelRouteRequired'),
   advanced: label('de', 'advanced'),
+  keepwarmChip: label('de', 'keepwarmChip'),
+  keepwarmOn: label('de', 'keepwarmOn'),
+  keepwarmOff: label('de', 'keepwarmOff'),
+  keepwarmPending: label('de', 'keepwarmPending'),
+  keepwarmFailed: label('de', 'keepwarmFailed'),
 }
 
 /** ru copy. */
@@ -1846,6 +1879,11 @@ export const ru: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('ru', 'modelNameDuplicate'),
   modelRouteRequired: label('ru', 'modelRouteRequired'),
   advanced: label('ru', 'advanced'),
+  keepwarmChip: label('ru', 'keepwarmChip'),
+  keepwarmOn: label('ru', 'keepwarmOn'),
+  keepwarmOff: label('ru', 'keepwarmOff'),
+  keepwarmPending: label('ru', 'keepwarmPending'),
+  keepwarmFailed: label('ru', 'keepwarmFailed'),
 }
 
 /** pt copy. */
@@ -2012,4 +2050,9 @@ export const pt: Record<CoworkerLocaleKey, string> = {
   modelNameDuplicate: label('pt', 'modelNameDuplicate'),
   modelRouteRequired: label('pt', 'modelRouteRequired'),
   advanced: label('pt', 'advanced'),
+  keepwarmChip: label('pt', 'keepwarmChip'),
+  keepwarmOn: label('pt', 'keepwarmOn'),
+  keepwarmOff: label('pt', 'keepwarmOff'),
+  keepwarmPending: label('pt', 'keepwarmPending'),
+  keepwarmFailed: label('pt', 'keepwarmFailed'),
 }

@@ -234,6 +234,7 @@ const cuaRemoteBuild = fileURLToPath(new URL('./packages/computer-use/cua/lib/ty
 const appCastRemoteBuild = fileURLToPath(new URL('./packages/computer-use/app-cast/lib/typert.remote-client.js', import.meta.url))
 const frameForwardingRemoteBuild = fileURLToPath(new URL('./packages/shared-texture/frame-forwarding/lib/typert.remote-client.js', import.meta.url))
 const anthropicOAuthRemoteBuild = fileURLToPath(new URL('./packages/llm/llm-anthropic-oauth/lib/typert.remote-client.js', import.meta.url))
+const cacheKeepWarmRemoteBuild = fileURLToPath(new URL('./packages/llm/cache-keepwarm/lib/typert.remote-client.js', import.meta.url))
 const generatedRemoteAliases = {
   ...existsSync(hmrRemoteBuild) ? {} : {
     '@deepseek-ai/dsh-client-hmr/remote': fileURLToPath(new URL('./packages/client/hmr/tests/generated-remote-stub.ts', import.meta.url)),
@@ -267,6 +268,9 @@ const generatedRemoteAliases = {
   },
   ...existsSync(anthropicOAuthRemoteBuild) ? {} : {
     '@deepseek-ai/dsh-llm-anthropic-oauth/remote': fileURLToPath(new URL('./packages/client/ui-settings-anthropic-oauth/tests/generated-remote-stub.ts', import.meta.url)),
+  },
+  ...existsSync(cacheKeepWarmRemoteBuild) ? {} : {
+    '@deepseek-ai/dsh-cache-keepwarm/remote': fileURLToPath(new URL('./packages/client/ui-settings-coworker/tests/generated-remote-stub.ts', import.meta.url)),
   },
 }
 const testingAliases = { ...claudeCodeTestingAliases, ...generatedRemoteAliases }
