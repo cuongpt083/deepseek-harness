@@ -4,6 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import AdvisorService from '../src/index.ts'
 import type { AdvisorConfigInput as Config } from '../src/config.ts'
@@ -200,6 +201,25 @@ describe('advisor service consult', () => {
     const aborted = await pending
     expect(aborted).toMatchObject({ ok: false, failureCode: 'aborted' })
     expect(agent.session.snapshotEvents().some(event => event.type.startsWith('advisor/'))).toBe(false)
+  })
+
+  it('includes the terminal failure code and message for a finish error', async () => {
+    const finishError: StreamChunk[] = [{
+      type: 'finish',
+      reason: { kind: 'error', failure: { code: 'UNKNOWN_MODEL', message: 'model "x" is not configured' } },
+    }]
+    const { ctx } = await setup([finishError])
+    const outcome = await ctx.advisor.callAuxiliaryModel({
+      provider: 'mock',
+      model: 'strong-model',
+      maxTokens: 128,
+      timeoutSeconds: 5,
+      system: 'aux system',
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'aux user' }] }],
+      sessionId: brandString<SessionId>('aux:finish-error'),
+    })
+    expect(outcome).toMatchObject({ ok: false, failureCode: 'finish_error' })
+    expect(outcome.error).toContain('UNKNOWN_MODEL: model "x" is not configured')
   })
 
   it('shares the auxiliary circuit breaker with advisor consults and locks after repeated failures (AC-17)', async () => {

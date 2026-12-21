@@ -676,6 +676,7 @@ export class AdvisorService extends Service {
     const combined = request.signal === undefined ? timeoutSignal : AbortSignal.any([request.signal, timeoutSignal])
     let text = ''
     let finishKind: string | undefined
+    let finishFailure: string | undefined
     let finished = false
     const fail = (
       failureCode: string,
@@ -704,6 +705,9 @@ export class AdvisorService extends Service {
         if (chunk.type === 'finish') {
           finished = true
           finishKind = chunk.reason.kind
+          if (chunk.reason.kind === 'error' || chunk.reason.kind === 'aborted') {
+            finishFailure = `${chunk.reason.failure.code}: ${chunk.reason.failure.message}`
+          }
         }
       }
     } catch (error: unknown) {
@@ -719,7 +723,9 @@ export class AdvisorService extends Service {
         return { ok: false, text, failureCode: 'aborted', error: 'model call aborted' }
       }
       if (timeoutSignal.aborted) return fail('timeout', 'model call exceeded its timeout')
-      return fail('finish_error', `model ended with ${finishKind}`)
+      return fail('finish_error', finishFailure === undefined
+        ? `model ended with ${finishKind}`
+        : `model ended with ${finishKind} (${finishFailure})`)
     }
     if (text.trim().length === 0) return fail('empty', 'model returned empty content')
     if (finishKind === 'max-tokens') {
