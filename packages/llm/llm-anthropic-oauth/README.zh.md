@@ -39,7 +39,9 @@ kind: "package-reference"
 <details>
 <summary>实现细节 — 点击展开</summary>
 
-`oauth.ts` 负责 PKCE、JSON 令牌交换和刷新调用、永久性 grant 失败分类、凭据记录读写、已轮换访问令牌映射、状态监听器，以及带 5/10/20/40/60 分钟退避的主动刷新循环。`login.ts` 负责回环回调服务器和手动完成。`catalog.ts` 负责 `/v1/models` 解析、新鲜/过期/失败缓存以及回退模型。`config.ts` 校验易变的 patcher 字段并解析运行时 `PatcherConfig`；旧端口 `18791` 迁移到 `18793`。`index.ts` 连接 pi-ai 适配器、模型发现、授权流程、Remote 方法和 patcher 生命周期。
+`oauth.ts` 负责 PKCE、JSON 令牌交换和刷新调用、永久性 grant 失败分类、凭据记录读写、已轮换访问令牌映射、状态监听器，以及带 5/10/20/40/60 分钟退避的主动刷新循环。`login.ts` 负责回环回调服务器和手动完成。`catalog.ts` 负责 `/v1/models` 解析、新鲜/过期/失败缓存以及回退模型。`config.ts` 校验易变的 patcher 字段并解析运行时 `PatcherConfig`；旧端口 `18791` 迁移到 `18793`。`index.ts` 连接 pi-ai 适配器、模型发现、授权流程、Remote 方法和 patcher 生命周期。请求的模型不在启动目录中时，适配器会在解析路由前刷新 `/v1/models` 并重建模型档案，因此已保存的远端目录预设重启后仍可使用。
+
+`claude-models.ts` 承载 Claude 系列/版本的关闭思考线上模式：Sonnet 5.5 使用 `between_tools` 关闭思考，而始终思考的 Opus 5.5、Fable 5.1+ 和 Mythos 5.1+ 将关闭思考请求映射为 adaptive 低 effort。这些模型还会省略不受支持的 temperature 字段。适配器在直接发送或经 patcher 发送之前通过 pi-ai 的请求体钩子应用该修正；启用推理的请求保留原有请求体。
 
 适配器通过 pi-ai 的 `resolveApiKey` 钩子传递 OAuth 访问令牌。启用 patcher 时，配置文件的 base URL 指向 `http://127.0.0.1:<patcher.port>`，适配器在 Authorization 头中发送令牌；代理在第一个需要令牌的请求时延迟启动，并在 `loader/volatile-update` 时重新加载或停止。当在途请求携带已被取代的 bearer 时，代理还会通过轮换映射解析最近轮换的访问令牌。
 

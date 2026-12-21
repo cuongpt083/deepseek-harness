@@ -8,7 +8,7 @@ import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import AuthorizationService from '@deepseek-ai/dsh-authorization'
 import LocalCredentialProvider from '@deepseek-ai/dsh-credentials-local'
-import LlmRuntime, { BlockAssembler, createUserMessage } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { BlockAssembler, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import AnthropicOAuthProvider from '../src/index.ts'
 import { Config, resolvePatcherConfig } from '../src/config.ts'
 import { ANTHROPIC_OAUTH_KEY } from '../src/oauth.ts'
@@ -128,6 +128,173 @@ describe('provider registration', () => {
     expect(status.models.map(model => model.id)).toEqual(['claude-sonnet-4-6', 'claude-opus-4-5', 'claude-haiku-4-5'])
     expect(status.patcher).toMatchObject({ enabled: true, running: false, port: 18793, toolPolicy: 'tool_search', maxTools: 0 })
   })
+
+  it('refreshes the remote catalog before resolving a model absent from the startup fallback', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(requestUrl(input))
+      if (url.pathname.endsWith('/v1/models')) {
+        return new Response(JSON.stringify({
+          data: [
+            { id: 'claude-new-model', display_name: 'Claude New', context_window: 300_000 },
+            { id: 'claude-other-model', display_name: 'Claude Other', context_window: 200_000 },
+          ],
+        }), { status: 200 })
+      }
+      return new Response('unexpected', { status: 500 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { ctx, provider } = await host({ patcher: { enabled: false, port: 18888 } })
+    expect((await provider.status()).models.map(model => model.id))
+      .toEqual(['claude-sonnet-4-6', 'claude-opus-4-5', 'claude-haiku-4-5'])
+    await ctx.credentials.modifyRecord(ANTHROPIC_OAUTH_KEY, async () => ({
+      kind: 'grant',
+      payload: { access: 'access-1', refresh: 'refresh-1', expires: Date.now() + 3_600_000 },
+    }))
+    const prepared = await ctx.llm.prepareCall({ provider: 'anthropic-oauth', model: 'claude-new-model', maxTokens: 128 })
+    expect(prepared.config).toMatchObject({ provider: 'anthropic-oauth', model: 'claude-new-model' })
+    const resolved = await ctx.llm.resolveModelInfo('anthropic-oauth', 'claude-other-model')
+    expect(resolved).toMatchObject({ provider: 'anthropic-oauth', id: 'claude-other-model', name: 'Claude Other' })
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect((await provider.status()).models.map(model => model.id))
+      .toEqual(['claude-new-model', 'claude-other-model'])
+  })
+
+  it('uses the new Claude thinking-off modes on OAuth requests', async () => {
+    const messageBodies: Record<string, unknown>[] = []
+    const messageEvents = [
+      'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":3,"output_tokens":1}}}\n\n',
+      'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n',
+      'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hello"}}\n\n',
+      'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n',
+      'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":1}}\n\n',
+      'event: message_stop\ndata: {"type":"message_stop"}\n\n',
+    ].join('')
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(requestUrl(input))
+      if (url.pathname.endsWith('/v1/models')) {
+        return new Response(JSON.stringify({
+          data: [
+            { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', context_window: 1_000_000 },
+            { id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', context_window: 1_000_000 },
+          ],
+        }), { status: 200 })
+      }
+      if (url.pathname.endsWith('/v1/messages')) {
+        if (typeof init?.body !== 'string') throw new Error('expected a string message body')
+        messageBodies.push(JSON.parse(init.body) as Record<string, unknown>)
+        return new Response(messageEvents, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+      }
+      return new Response('unexpected', { status: 500 })
+    }))
+    const { ctx } = await host({ patcher: { enabled: false, port: 18888 } })
+    await ctx.credentials.modifyRecord(ANTHROPIC_OAUTH_KEY, async () => ({
+      kind: 'grant',
+      payload: { access: 'access-1', refresh: 'refresh-1', expires: Date.now() + 3_600_000 },
+    }))
+    const drain = async (model: string): Promise<string> => {
+      const assembler = new BlockAssembler()
+      for await (const chunk of ctx.llm.stream({
+        provider: 'anthropic-oauth',
+        model,
+        maxTokens: 64,
+        messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
+      })) assembler.push(chunk)
+      return assembler.finish.kind
+    }
+
+    expect(await drain('claude-sonnet-5-5')).toBe('stop')
+    expect(messageBodies[0]).toMatchObject({ model: 'claude-sonnet-5-5', thinking: { type: 'between_tools' } })
+    expect(messageBodies[0]).not.toHaveProperty('temperature')
+    expect(messageBodies[0]).not.toHaveProperty('output_config')
+
+    expect(await drain('claude-opus-5-5')).toBe('stop')
+    expect(messageBodies[1]).toMatchObject({
+      model: 'claude-opus-5-5',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
+    })
+    expect(messageBodies[1]).not.toHaveProperty('temperature')
+  })
+
+  it('replays signed Sonnet 5.5 thinking blocks on a tool round with thinking off', async () => {
+    const messageBodies: Record<string, unknown>[] = []
+    const frame = (type: string, data: unknown): string => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`
+    const messageStart = (id: string): string => frame('message_start', {
+      type: 'message_start',
+      message: {
+        id, type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [],
+        stop_reason: null, stop_sequence: null, usage: { input_tokens: 3, output_tokens: 1 },
+      },
+    })
+    const toolTurn = [
+      messageStart('msg_tool'),
+      frame('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: 'between update', signature: 'sig-1' } }),
+      frame('content_block_stop', { type: 'content_block_stop', index: 0 }),
+      frame('content_block_start', { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'toolu_1', name: 'echo', input: { text: 'hi' } } }),
+      frame('content_block_stop', { type: 'content_block_stop', index: 1 }),
+      frame('message_delta', { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: 1 } }),
+      frame('message_stop', { type: 'message_stop' }),
+    ].join('')
+    const finalTurn = [
+      messageStart('msg_final'),
+      frame('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }),
+      frame('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'ok' } }),
+      frame('content_block_stop', { type: 'content_block_stop', index: 0 }),
+      frame('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 1 } }),
+      frame('message_stop', { type: 'message_stop' }),
+    ].join('')
+    let responses = 0
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(requestUrl(input))
+      if (url.pathname.endsWith('/v1/models')) {
+        return new Response(JSON.stringify({
+          data: [{ id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', context_window: 1_000_000 }],
+        }), { status: 200 })
+      }
+      if (url.pathname.endsWith('/v1/messages')) {
+        if (typeof init?.body !== 'string') throw new Error('expected a string message body')
+        messageBodies.push(JSON.parse(init.body) as Record<string, unknown>)
+        responses += 1
+        return new Response(responses === 1 ? toolTurn : finalTurn, {
+          status: 200, headers: { 'content-type': 'text/event-stream' },
+        })
+      }
+      return new Response('unexpected', { status: 500 })
+    }))
+    const { ctx } = await host({ patcher: { enabled: false, port: 18888 } })
+    await ctx.credentials.modifyRecord(ANTHROPIC_OAUTH_KEY, async () => ({
+      kind: 'grant',
+      payload: { access: 'access-1', refresh: 'refresh-1', expires: Date.now() + 3_600_000 },
+    }))
+    const tools = [{ name: 'echo', description: 'Echo text.', parameters: { type: 'object', properties: { text: { type: 'string' } } } }]
+    const user = createUserMessage({ content: [{ type: 'text', text: 'Echo hi.' }], source: { kind: 'user' } })
+    const firstAssembler = new BlockAssembler()
+    for await (const chunk of ctx.llm.stream({
+      provider: 'anthropic-oauth', model: 'claude-sonnet-5-5', messages: [user], tools,
+    })) firstAssembler.push(chunk)
+    const first = firstAssembler.message({
+      provider: 'anthropic-oauth',
+      model: 'claude-sonnet-5-5',
+      ...firstAssembler.replayState === undefined ? {} : { replayState: firstAssembler.replayState },
+    })
+    const call = first.content.find(block => block.type === 'tool-call')
+    if (call?.type !== 'tool-call') throw new Error('expected a tool call')
+    const secondAssembler = new BlockAssembler()
+    for await (const chunk of ctx.llm.stream({
+      provider: 'anthropic-oauth',
+      model: 'claude-sonnet-5-5',
+      messages: [user, first, createToolResultMessage({ callId: call.id, content: [{ type: 'text', text: 'hi' }], isError: false })],
+      tools,
+    })) secondAssembler.push(chunk)
+
+    expect(secondAssembler.finish).toEqual({ kind: 'stop' })
+    expect(messageBodies).toHaveLength(2)
+    expect(messageBodies[1]).toMatchObject({ thinking: { type: 'between_tools' } })
+    const serialized = JSON.stringify((messageBodies[1] as { messages: unknown }).messages)
+    expect(serialized).toContain('"type":"thinking"')
+    expect(serialized).toContain('"thinking":"between update"')
+    expect(serialized).toContain('"signature":"sig-1"')
+  })
 })
 
 describe('OAuth sign-in through the Remote service', () => {
@@ -229,6 +396,55 @@ describe('patcher lifecycle', () => {
     expect(requests[0]?.headers.authorization).toBe('Bearer tok')
     expect(String(requests[0]?.headers['user-agent'])).toMatch(/^claude-cli\//)
     expect(requests[0]?.headers['anthropic-beta']).toContain('oauth-2025-04-20')
+  })
+
+  it('forwards the Claude 5.5 thinking-off mode through the patcher', async () => {
+    const port = await freePort()
+    const requests: Array<{ body: Record<string, unknown> }> = []
+    const upstream = createServer((request, response) => {
+      const chunks: Buffer[] = []
+      request.on('data', (chunk) => { chunks.push(chunk as Buffer) })
+      request.on('end', () => {
+        requests.push({ body: JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown> })
+        response.writeHead(200, { 'content-type': 'text/event-stream' })
+        response.write('event: message_start\ndata: {"type":"message_start","message":{"id":"m1","type":"message","role":"assistant","content":[],"model":"claude-sonnet-5-5","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}\n\n')
+        response.write('event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n')
+        response.write('event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"ok"}}\n\n')
+        response.write('event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n')
+        response.write('event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":1}}\n\n')
+        response.write('event: message_stop\ndata: {"type":"message_stop"}\n\n')
+        response.end()
+      })
+    })
+    servers.push(upstream)
+    await new Promise<void>(resolve => upstream.listen(0, '127.0.0.1', resolve))
+    const address = upstream.address()
+    if (address === null || typeof address === 'string') throw new Error('no port')
+    const realFetch = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(requestUrl(input))
+      if (url.hostname === 'api.anthropic.com' && url.pathname.endsWith('/v1/models')) {
+        return new Response(JSON.stringify({
+          data: [{ id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', context_window: 1_000_000 }],
+        }), { status: 200 })
+      }
+      return realFetch(input, init)
+    }))
+    const { ctx } = await host({ patcher: { enabled: true, port, targetBaseUrl: `http://127.0.0.1:${address.port}` } })
+    await ctx.credentials.modifyRecord(ANTHROPIC_OAUTH_KEY, async () => ({
+      kind: 'grant',
+      payload: { access: 'tok', refresh: 'ref', expires: Date.now() + 3_600_000 },
+    }))
+    const assembler = new BlockAssembler()
+    for await (const chunk of ctx.llm.stream({
+      provider: 'anthropic-oauth',
+      model: 'claude-sonnet-5-5',
+      messages: [createUserMessage({ content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } })],
+    })) assembler.push(chunk)
+    expect(assembler.finish).toEqual({ kind: 'stop' })
+    expect(requests).toHaveLength(1)
+    expect(requests[0]?.body).toMatchObject({ model: 'claude-sonnet-5-5', thinking: { type: 'between_tools' } })
+    expect(requests[0]?.body).not.toHaveProperty('temperature')
   })
 
   it('starts lazily when a request needs the token and reloads or stops on volatile updates', async () => {

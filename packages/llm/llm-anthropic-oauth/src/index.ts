@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { LlmError, resolveImageAttachmentAccess } from '@deepseek-ai/dsh-llm'
+import type { GenerateOptions, LlmResolvedModelInfo, PreparedAdapterCall, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import type { PiAiAdapterOptions } from '@deepseek-ai/dsh-llm-pi-ai'
 import { resolveProfiles } from '@deepseek-ai/dsh-llm-pi-ai/config'
@@ -34,6 +35,7 @@ import {
 } from './oauth.ts'
 import { startAnthropicOAuthLogin } from './login.ts'
 import { AnthropicOAuthCatalog, fallbackModels, type AnthropicOAuthModel } from './catalog.ts'
+import { prepareClaudePayload } from './claude-models.ts'
 import type {
   AnthropicOAuthModelView,
   AnthropicOAuthPatcherView,
@@ -104,6 +106,47 @@ function modelProfileModels(models: readonly AnthropicOAuthModel[]): Array<{
   }))
 }
 
+/**
+ * Pi-ai adapter that refreshes the OAuth model catalog before resolving a model
+ * that the in-memory catalog does not know yet. Saved configuration can name a
+ * remote-catalog model that is absent from the curated startup fallback.
+ */
+class AnthropicOAuthPiAiAdapter extends PiAiAdapter {
+  /**
+   * @param options - pi-ai adapter configuration.
+   * @param ensureModel - loads the remote catalog when the requested model is not known yet.
+   */
+  constructor(
+    options: PiAiAdapterOptions,
+    private readonly ensureModel: (provider: string, model: string, signal?: AbortSignal) => Promise<void>,
+  ) {
+    super(options)
+  }
+
+  override async prepareCall(
+    provider: string,
+    model: string,
+    signal?: AbortSignal,
+  ): Promise<PreparedAdapterCall> {
+    await this.ensureModel(provider, model, signal)
+    return await super.prepareCall(provider, model, signal)
+  }
+
+  override async resolveModel(
+    provider: string,
+    model: string,
+    signal?: AbortSignal,
+  ): Promise<LlmResolvedModelInfo> {
+    await this.ensureModel(provider, model, signal)
+    return await super.resolveModel(provider, model, signal)
+  }
+
+  override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    await this.ensureModel(options.provider, options.model, options.signal)
+    yield* super.stream(options)
+  }
+}
+
 declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Anthropic OAuth provider service and settings controller. */
@@ -165,16 +208,17 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
         fileExists: () => Promise.resolve(false),
       },
     }
-    this.adapter = new PiAiAdapter({
+    this.adapter = new AnthropicOAuthPiAiAdapter({
       profiles: () => this.profiles(),
       resolveApiKey: () => this.resolveApiKey(),
       auth,
       prepareHeaders: (_request, headers) => this.prepareHeaders(headers),
+      preparePayload: (request, payload) => prepareClaudePayload(request, payload),
       resolveAttachments: () => ctx.get('attachments'),
       resolveImageAccess: (attachments, ref) => resolveImageAttachmentAccess(
         attachments, hostPath => ctx.get('fs')?.processPathFromHostPath(hostPath), ref,
       ),
-    })
+    }, (provider, model, signal) => this.ensureModelKnown(provider, model, signal))
     ctx.llm.registerAdapter([PROVIDER], this.adapter)
     ctx.llm.registerConfigurableProviders([{
       provider: PROVIDER,
@@ -236,14 +280,30 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
     return this.config.proxy.get() ?? ''
   }
 
-  private applyCatalog(models: readonly AnthropicOAuthModel[], source: 'remote' | 'cache' | 'stale' | 'fallback'): void {
-    const changed = JSON.stringify(models) !== JSON.stringify(this.models)
+  private applyCatalog(models: readonly AnthropicOAuthModel[], source: 'remote' | 'cache' | 'stale' | 'fallback'): boolean {
+    const modelsChanged = JSON.stringify(models) !== JSON.stringify(this.models)
+    const updated = modelsChanged || source !== this.modelSource
     this.models = [...models]
     this.modelSource = source
-    if (changed) {
+    if (modelsChanged) {
       this.profilesCache = undefined
       this.ctx.emit('llm/models-updated', PROVIDER)
     }
+    return updated
+  }
+
+  /**
+   * Refresh the catalog before resolving a model absent from the current list.
+   * @param provider - requested provider route.
+   * @param model - requested provider-owned model id.
+   * @param signal - request cancellation.
+   */
+  private async ensureModelKnown(provider: string, model: string, signal?: AbortSignal): Promise<void> {
+    if (provider !== PROVIDER || this.models.some(entry => entry.id === model)) return
+    signal?.throwIfAborted()
+    const snapshot = await this.catalog.get(this.catalogKey(), this.config.proxy.get(), signal)
+    signal?.throwIfAborted()
+    if (this.applyCatalog(snapshot.models, snapshot.source)) this.changed()
   }
 
   private profiles(): ReturnType<typeof resolveProfiles> {
