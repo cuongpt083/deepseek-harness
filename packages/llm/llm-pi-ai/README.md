@@ -186,6 +186,8 @@ Plugins can contribute model-hidden transport metadata through the synchronous `
 
 This event covers inference calls with or without a Session id, including auxiliary calls, but excludes model discovery. A contributor exception or invalid HTTP header fails the call with `REQUEST_HEADERS` before inference dispatch; no partially prepared request is sent. The failure identifies the provider and includes the contributor's top-level error message, which must exclude credentials and header values. Native header validation can echo values in a `TypeError`, so TypeError details and non-Error throws receive safe guidance instead; nested causes remain attached to the thrown error but are not copied into the public failure. Contributions do not change messages, tool schemas, or the Session log. Direct `PiAiAdapter` consumers can supply the equivalent `prepareHeaders` callback.
 
+Direct `PiAiAdapter` consumers can also supply `preparePayload(request, payload)`: it receives immutable `PiAiRequestPayloadContext` routing metadata plus the resolved protocol and reasoning level, and the fresh request body built by pi-ai. Returning a replacement record sends that body; returning `undefined` keeps the original. The callback runs before each send attempt, must be deterministic and idempotent, and must not retain the payload or context; a thrown error ends the call with an error finish before any request is sent.
+
 ### Source map
 
 | File | Role |

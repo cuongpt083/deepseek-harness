@@ -31,7 +31,7 @@ import type { PiAiRequestHeaderContext } from './types.ts'
 
 export { PiAiAdapter } from './adapter.ts'
 export type { PiAiAdapterOptions } from './adapter.ts'
-export type { PiAiRequestHeaderContext } from './types.ts'
+export type { PiAiRequestHeaderContext, PiAiRequestPayloadContext } from './types.ts'
 export { Config } from './config.ts'
 export type {
   Options,

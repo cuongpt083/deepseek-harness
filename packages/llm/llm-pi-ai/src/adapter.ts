@@ -53,7 +53,7 @@ import { conversationUpdates, createModels, getSupportedThinkingLevels } from '.
 import { toStreamChunks } from './stream.ts'
 import { bindThinkingToPrefix } from './prefix-binding.ts'
 import type { PrefixDigests } from './prefix-binding.ts'
-import type { PiAiRequestHeaderContext } from './types.ts'
+import type { PiAiRequestHeaderContext, PiAiRequestPayloadContext } from './types.ts'
 
 /**
  * Initially active declaration added to an Anthropic request whose projected
@@ -108,6 +108,18 @@ export interface PiAiAdapterOptions {
    * @returns headers to pass to pi-ai after applying Harness attribution.
    */
   prepareHeaders?: (request: PiAiRequestHeaderContext, headers: Headers) => Headers
+  /**
+   * Rewrite one protocol request body immediately before inference dispatch.
+   * Receives immutable routing metadata and the resolved reasoning level; the
+   * payload is a fresh body built by pi-ai and may be replaced by returning a
+   * new record. Return `undefined` to send it unchanged. Do not retain the
+   * payload or context after returning. A thrown error fails the call before
+   * any request is sent, surfacing as the stream's terminal error.
+   * @param request - immutable routing metadata from the prepared call.
+   * @param payload - fresh request body built by pi-ai.
+   * @returns the replacement body, or `undefined` to keep the original.
+   */
+  preparePayload?: (request: PiAiRequestPayloadContext, payload: Record<string, unknown>) => Record<string, unknown> | undefined
   /** Resolve the optional durable attachment service at request time. */
   resolveAttachments?: () => AttachmentStore | undefined
   /** Bridge one attachment reference into the current model-tool execution world. */
@@ -528,8 +540,27 @@ export class PiAiAdapter extends LlmAdapter {
       // The last response decides: pi-ai reports each one, and a call it
       // resends ends on the response to the request it sent last.
       let lastResponse: ProviderResponse | undefined
+      const preparePayload = this.config.preparePayload
+      const purpose: string | undefined = (options as GenerateOptions<string>).purpose
+      const payloadRequest: PiAiRequestPayloadContext | undefined = preparePayload === undefined
+        ? undefined
+        : Object.freeze({
+          provider: options.provider,
+          model: options.model,
+          baseURL: model.baseUrl,
+          api: model.api,
+          reasoning,
+          ...options.sessionId === undefined ? {} : { sessionId: options.sessionId },
+          ...purpose === undefined ? {} : { purpose },
+        })
       const events = snapshot.models.streamSimple(model, context, {
         ...profileOptions(profile, reasoning, apiKey, options.cacheRetention),
+        ...preparePayload === undefined || payloadRequest === undefined ? {} : {
+          onPayload: (payload: unknown) => {
+            if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return undefined
+            return preparePayload(payloadRequest, payload as Record<string, unknown>)
+          },
+        },
         onResponse: (response) => { lastResponse = response },
         ...options.temperature === undefined ? {} : { temperature: options.temperature },
         ...options.maxTokens === undefined ? {} : { maxTokens: options.maxTokens },
