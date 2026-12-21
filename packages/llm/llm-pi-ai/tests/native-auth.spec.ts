@@ -78,6 +78,17 @@ describe('provider metadata', () => {
     expect(resolve).not.toHaveBeenCalled()
   })
 
+  it('names the authorization flow key only when the OAuth login is offered', () => {
+    expect(providerDefaultsOf(catalogProvider('openai-codex')!)).toEqual({
+      defaultBaseURL: 'https://chatgpt.com/backend-api',
+      nativeAuth: { env: [], oauth: true, authorizationKey: 'llm-pi-ai/openai-codex' },
+    })
+    expect(providerDefaultsOf(catalogProvider('openai')!)).toEqual({
+      defaultBaseURL: 'https://api.openai.com/v1',
+      nativeAuth: { env: ['OPENAI_API_KEY'], oauth: true },
+    })
+  })
+
   it('keeps an empty resolver result without consulting compatibility fallbacks', async () => {
     const provider = catalogProvider('openai-codex')!
     expect((await generateProviderData([provider]))[provider.id]!.env).toEqual([])

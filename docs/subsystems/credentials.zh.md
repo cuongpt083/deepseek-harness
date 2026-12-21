@@ -57,6 +57,10 @@ interface CredentialInfo {
 
 `credentials/reference-updated (ref)` 在提供方管理的来源发生已提交变更后发出——`set`、`unset` 或在存储中观察到的外部编辑。进程环境自身的变化不可观测，永不发出事件。消费方不需要该事件（它们按操作重新解析）；它服务于配置界面刷新「已配置」徽标。
 
+## 交互式授权
+
+[授权 seam](../../packages/credentials/authorization/README.zh.md)把与人的对话转换为已存储的凭据记录，`ctx.remote.authorization` 通过 [settings controller](../../packages/api/settings-controller/README.zh.md#use-this-package)把这些已注册流程暴露给配置界面。`AuthorizationFlowView` 报告流程的键、标签、提供的方法、脱敏记录状态（`configured`、`writable`、`kind`）和最近一次 `AuthorizationAttemptView`。尝试在流程以 `succeeded`、`failed` 或 `cancelled` 结束前保持 `running`；运行期间携带最新 `AuthorizationNoticeView`（消息、可选 HTTP(S) 链接、可选短代码）以及至多一个 `AuthorizationPromptView`（`text`、`secret` 或带选项的 `select`）。单次 `begin`、`respond`、`cancel` 和 `signOut` 回答是时间点快照，可能早于流程的下一步；`watch` 流是权威来源。尝试只存在于 Host 进程中，且该 namespace 不授予非 owner Peer 访问权限。
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -125,6 +129,66 @@ async begin(request: AuthorizationRequest): Promise<AuthorizationOutcome>
 ```
 
 Source: [`packages/credentials/authorization/src/index.ts`](../../packages/credentials/authorization/src/index.ts)
+
+<a id="ctxauthorizationcontroller--authorizationcontroller"></a>
+
+### `ctx.authorizationController` — `AuthorizationController`
+
+Host service backing the generated `ctx.remote.authorization` namespace. It lists flows with redacted record state, starts one attempt per key, relays notices and prompts to the browser, and deletes a grant on sign-out.
+
+```ts cordis-catalog
+/**
+ * List every registered flow with the stored record state and latest attempt.
+ * @returns the status snapshot configuration surfaces render.
+ * @throws {RemoteError} when the authorization or credential service is absent.
+ */
+@Remote async status(): Promise<AuthorizationStatusView>
+
+/**
+ * Follow flow and attempt changes, starting with the current snapshot.
+ * @param signal - subscription lifetime.
+ * @returns status snapshots whenever a flow, record, or attempt changes.
+ * @throws {RemoteError} when the authorization or credential service is absent.
+ */
+@Remote({ mode: 'stream' }) async *watch(signal: AbortSignal): AsyncIterable<AuthorizationStatusView>
+
+/**
+ * Start one authorization attempt and return immediately with its opening view.
+ * @param key - credential record key the flow owns.
+ * @param method - method id the flow offers.
+ * @returns status including the new running attempt.
+ * @throws {RemoteError} when the key or method is unknown or an attempt is already running.
+ */
+@Remote async begin(key: string, method: string): Promise<AuthorizationStatusView>
+
+/**
+ * Answer the active prompt of one running attempt.
+ * @param key - credential record key of the attempt.
+ * @param promptId - id of the prompt the answer addresses.
+ * @param answer - typed text or chosen option id.
+ * @returns status after the prompt was answered.
+ * @throws {RemoteError} when the prompt is absent or the answer is not an offered option.
+ */
+@Remote async respond(key: string, promptId: string, answer: string): Promise<AuthorizationStatusView>
+
+/**
+ * Withdraw the running attempt for one key, if any.
+ * @param key - credential record key of the attempt.
+ * @returns status after cancellation settled.
+ * @throws {RemoteError} when no flow owns the key.
+ */
+@Remote async cancel(key: string): Promise<AuthorizationStatusView>
+
+/**
+ * Cancel any running attempt and delete the stored credential record for a flow.
+ * @param key - credential record key to clear.
+ * @returns status after the record was removed.
+ * @throws {RemoteError} when no flow owns the key or the credential store refuses the deletion.
+ */
+@Remote async signOut(key: string): Promise<AuthorizationStatusView>
+```
+
+Source: [`packages/api/settings-controller/src/authorization.ts`](../../packages/api/settings-controller/src/authorization.ts)
 
 <a id="ctxcredentials--credentialprovider-abstract-seam"></a>
 

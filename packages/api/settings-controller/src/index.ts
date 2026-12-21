@@ -17,10 +17,12 @@ import type {
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { z } from 'zod'
+import { AuthorizationController } from './authorization.ts'
 import { CredentialsController } from './credentials.ts'
 import { ModelController } from './models.ts'
 import type { SettingsDocumentOpenValue } from './types.ts'
 
+export { AuthorizationController } from './authorization.ts'
 export { CredentialsController } from './credentials.ts'
 export { ModelController } from './models.ts'
 export type * from './types.ts'
@@ -88,6 +90,7 @@ export class SettingsController extends TypertRemoteService {
   constructor(ctx: Context, internals: SettingsControllerInternals = {}) {
     super(ctx, 'settingsController', { namespace: 'settings' })
     this.openTextFile = internals.openTextFile ?? openNativeTextFile
+    ctx.plugin(AuthorizationController)
     ctx.plugin(CredentialsController)
     ctx.plugin(ModelController)
   }

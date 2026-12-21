@@ -1318,3 +1318,72 @@ select.input {
     font-size: 16px;
   }
 }
+
+.authorization {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.authorizationStatusRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.authorizationNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.authorizationMessage {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.authorizationCode {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  font-family: var(--ds-font-family-code);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+  user-select: all;
+}
+
+.authorizationActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.authorizationPrompt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.authorizationAnswerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.authorizationAnswerRow .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.authorization a {
+  text-decoration: none;
+}

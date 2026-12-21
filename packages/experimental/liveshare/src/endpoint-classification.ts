@@ -121,6 +121,12 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'credentials/describe': 'owner-only', // owner credentials; secrets never reach a reader
   'credentials/set': 'owner-only', // owner credentials; secrets never reach a reader
   'credentials/unset': 'owner-only', // owner credentials; secrets never reach a reader
+  'authorization/status': 'owner-only', // owner account sign-in; readers never see or start flows
+  'authorization/watch': 'owner-only', // owner account sign-in; readers never see or start flows
+  'authorization/begin': 'owner-only', // owner account sign-in; readers never see or start flows
+  'authorization/respond': 'owner-only', // owner account sign-in; readers never see or start flows
+  'authorization/cancel': 'owner-only', // owner account sign-in; readers never see or start flows
+  'authorization/signOut': 'owner-only', // owner account sign-in; readers never see or start flows
   'settings/describe': 'owner-only', // owner settings
   'settings/mutate': 'owner-only', // owner settings
   'settings/openSettingsDocument': 'owner-only', // owner settings

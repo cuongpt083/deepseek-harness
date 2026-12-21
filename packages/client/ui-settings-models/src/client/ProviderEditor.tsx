@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import type { CredentialInfo, LlmNativeAuth, SettingsNamespaceView, SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-store'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
@@ -18,6 +19,8 @@ import { apiKeyFailure } from './apiKey.ts'
 import { EditorFooter } from './EditorFooter.tsx'
 import { FoldSection } from './FoldSection.tsx'
 import { ModelListEditor } from './ModelListEditor.tsx'
+import type { AuthorizationClientActions, AuthorizationClientState } from './authorization.ts'
+import { ProviderAuthorization } from './ProviderAuthorization.tsx'
 import { validateReasoningEfforts } from './ModelReasoningEfforts.tsx'
 import type { ReasoningEffortsFailure } from './ModelReasoningEfforts.tsx'
 import { deriveKeyRef, protocolChoices, reasoningLevelChoices } from './store.ts'
@@ -80,6 +83,10 @@ export interface ProviderEditorProps {
   baseURLEnv?: readonly string[]
   /** Authentication the route performs when its profile names no credential reference; absent when the adapter reports none. */
   nativeAuth?: LlmNativeAuth
+  /** Account authorization actions for a provider whose adapter exposes a flow. */
+  authorization?: AuthorizationClientActions | undefined
+  /** Authorization status hook bound by the Models section. */
+  useAuthorization?: SnapshotSelectorHook<AuthorizationClientState> | undefined
   /** Redacted state of the profile's named credential reference, from the page snapshot. */
   credential?: CredentialInfo
   /** Redacted checks for the profile's named reference or the provider's native variables. */
@@ -514,6 +521,18 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     }
     return (
       <>
+        {props.nativeAuth?.authorizationKey !== undefined
+          && props.authorization !== undefined
+          && props.useAuthorization !== undefined
+          ? (
+            <ProviderAuthorization
+              flowKey={props.nativeAuth.authorizationKey}
+              t={t}
+              actions={props.authorization}
+              useAuthorization={props.useAuthorization}
+            />
+          )
+          : null}
         {!keylessNativeAuth
           && <div className={styles['field']}>
             <span className={styles['fieldLabel']}>

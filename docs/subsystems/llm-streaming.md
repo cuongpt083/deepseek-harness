@@ -523,7 +523,7 @@ interface LlmConfigurableProvider {
 }
 ```
 
-A settings editor shows `defaultBaseURL`, endpoint configuration variables from `baseURLEnv`, and `nativeAuth` for a profile that leaves the endpoint or the credential reference unset. Both variable lists contain names, never values.
+A settings editor shows `defaultBaseURL`, endpoint configuration variables from `baseURLEnv`, and `nativeAuth` for a profile that leaves the endpoint or the credential reference unset. When the adapter offers an OAuth login, `nativeAuth.authorizationKey` names its registered authorization flow so the editor can show account sign-in. Both variable lists contain names, never values.
 
 ```ts type-equiv
 /** Authentication a provider route performs without a credential reference in its profile. */
@@ -532,6 +532,12 @@ interface LlmNativeAuth {
   env: readonly string[]
   /** Whether a stored OAuth sign-in can authenticate the route. */
   oauth: boolean
+  /**
+   * Credential record key `<scope>/<id>` whose registered authorization flow
+   * signs this route in, when the adapter offers one through the authorization
+   * seam. Absent when the adapter withholds its OAuth login or has no flow.
+   */
+  authorizationKey?: string
 }
 ```
 

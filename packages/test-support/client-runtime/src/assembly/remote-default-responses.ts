@@ -74,6 +74,8 @@ export const remoteDefaultResponses: RemoteTable = {
     'terminal/watch': openStream([[]]),
     // ui-connector-account `apply`: the registered connector accounts, none in a default composition, then open.
     'connectorAccounts/watch': openStream([{ accounts: [] }]),
+    // ui-settings-models authorization controller `apply`: no registered flows in a default composition, then open.
+    'authorization/watch': openStream([{ flows: [] }]),
     // client-hmr browser `apply`: open without a baseline, so the page keeps the boot graph the harness composed.
     'pluginEvents/follow': openStream(),
   },

@@ -305,6 +305,12 @@ export interface LlmNativeAuth {
   env: readonly string[]
   /** Whether a stored OAuth sign-in can authenticate the route. */
   oauth: boolean
+  /**
+   * Credential record key `<scope>/<id>` whose registered authorization flow
+   * signs this route in, when the adapter offers one through the authorization
+   * seam. Absent when the adapter withholds its OAuth login or has no flow.
+   */
+  authorizationKey?: string
 }
 
 /**

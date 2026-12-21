@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import { Button, IconPlusOutlineRegular, Modal, SegmentedControl } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LlmNativeAuth, SettingsNamespaceView } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 // Type-only: pulls this package's SlotMap merge (the two Models child slots).
 import type {} from './slot-contract.ts'
 import { CustomProviderCard } from './CustomProviderCard.tsx'
@@ -18,6 +19,7 @@ import type { ModelsSettingsStore, ProviderRow } from './store.ts'
 import type { ModelsOperations } from './operations.ts'
 import type { SettingsSchemaOperations } from './schema-operations.ts'
 import { ProviderEditor, type ProviderEditorProps } from './ProviderEditor.tsx'
+import type { AuthorizationClientActions, AuthorizationClientState } from './authorization.ts'
 import { ModelsGuideLink } from './ModelsGuideLink.tsx'
 import type { en } from './locales.ts'
 import styles from './ModelsSection.module.css'
@@ -29,9 +31,13 @@ export interface ModelsSectionInjected {
   hooks: {
     /** Page snapshot bound by the UI renderer as useSnapshot. */
     snapshot: ModelsSettingsStore['store']
+    /** Authorization flow/attempt snapshot bound as useAuthorization. */
+    authorization: SnapshotStore<AuthorizationClientState>
   }
   /** The Host operations the section and its cards invoke. */
   operations: ModelsOperations
+  /** Authorization actions shared by the provider editors. */
+  authorization: AuthorizationClientActions
   /** Settings schema and immutable path callbacks. */
   schema: SettingsSchemaOperations
   /** Section copy. */
@@ -60,6 +66,10 @@ type ModelsRenderSlot = PropsRenderSlots<ModelsChildSlots>['renderSlot']
 export type ModelsSectionProps = Partial<InjectFace<ModelsSectionInjected>> & PropsRenderSlots<ModelsChildSlots>
 
 type ModelsSectionFace = InjectFace<ModelsSectionInjected>
+type ModelsSectionLoadedDeps = Pick<ModelsSectionFace, 'controller' | 'useSnapshot' | 'operations' | 'schema' | 't'> & {
+  authorization?: ModelsSectionFace['authorization'] | undefined
+  useAuthorization?: ModelsSectionFace['useAuthorization'] | undefined
+}
 
 /** Provider identity shared by row actions and confirmation copy. */
 export interface ProviderIdentity {
@@ -101,6 +111,7 @@ interface CatalogDraft {
 interface ProviderEditorRenderProps extends Pick<
   ProviderEditorProps,
   'namespace' | 'schema' | 'operations' | 't' | 'readOnly' | 'onClose' | 'hideTitle'
+  | 'authorization' | 'useAuthorization'
 > {
   target: EditorTarget
   row: ProviderRow
@@ -134,7 +145,9 @@ function renderProviderEditor({ target, row, ...props }: ProviderEditorRenderPro
 }
 
 /** The add card's catalog editor, whose close reports back to the draft it was opened for. */
-function DraftProviderEditor({ draft, credentialChecks, schema, operations, t, readOnly, onClose, onBusyChange }: {
+function DraftProviderEditor({
+  draft, credentialChecks, schema, operations, t, readOnly, onClose, onBusyChange, authorization, useAuthorization,
+}: {
   readonly draft: CatalogDraft
   readonly credentialChecks: ProviderEditorProps['credentialChecks']
   readonly schema: SettingsSchemaOperations
@@ -143,6 +156,8 @@ function DraftProviderEditor({ draft, credentialChecks, schema, operations, t, r
   readonly readOnly: boolean
   readonly onClose: (changed: boolean, target: ProviderIdentity) => void
   readonly onBusyChange: (busy: boolean) => void
+  readonly authorization?: AuthorizationClientActions | undefined
+  readonly useAuthorization?: ProviderEditorProps['useAuthorization'] | undefined
 }) {
   const close = useCallback((changed: boolean): void => { onClose(changed, draft.target) }, [draft.target, onClose])
   return (
@@ -157,6 +172,8 @@ function DraftProviderEditor({ draft, credentialChecks, schema, operations, t, r
       {...draft.target.defaultBaseURL === undefined ? {} : { defaultBaseURL: draft.target.defaultBaseURL }}
       {...draft.target.baseURLEnv === undefined ? {} : { baseURLEnv: draft.target.baseURLEnv }}
       {...draft.target.nativeAuth === undefined ? {} : { nativeAuth: draft.target.nativeAuth }}
+      authorization={authorization}
+      useAuthorization={useAuthorization}
       {...credentialChecks === undefined ? {} : { credentialChecks }}
       t={t}
       readOnly={readOnly}
@@ -266,16 +283,29 @@ export function providerCopy(template: string, target: ProviderIdentity): string
  * @returns the section, or null while the shell has not injected yet.
  */
 export function ModelsSection(props: ModelsSectionProps): ReactNode {
-  const { controller, useSnapshot, operations, schema, t, renderSlot } = props
+  const { controller, useSnapshot, operations, schema, t, renderSlot, authorization, useAuthorization } = props
   if (
     controller === undefined || useSnapshot === undefined || operations === undefined
     || schema === undefined || t === undefined
   ) return null
-  return <Loaded injected={{ controller, useSnapshot, operations, schema, t }} renderSlot={renderSlot} />
+  return (
+    <Loaded
+      injected={{
+        controller,
+        useSnapshot,
+        operations,
+        schema,
+        t,
+        authorization,
+        useAuthorization,
+      }}
+      renderSlot={renderSlot}
+    />
+  )
 }
 
-function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderSlot: ModelsRenderSlot }): ReactNode {
-  const { controller, operations, schema, t } = injected
+function Loaded({ injected, renderSlot }: { injected: ModelsSectionLoadedDeps; renderSlot: ModelsRenderSlot }): ReactNode {
+  const { controller, operations, schema, t, authorization, useAuthorization } = injected
   const snapshot = injected.useSnapshot(value => value)
   const state = { ...snapshot, rows: snapshot.rows.map(row => row.entry.provider === 'deepseek-account'
     ? { ...row, entry: { ...row.entry, displayName: t('deepSeekAccount') } } : row) }
@@ -498,6 +528,8 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   t,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeSetup(changed, target) },
+                  authorization,
+                  useAuthorization,
                 })}
               </li>
             )
@@ -616,6 +648,8 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                   hideTitle: true,
                   readOnly: !state.writable,
                   onClose: (changed) => { closeEditor(changed, target) },
+                  authorization,
+                  useAuthorization,
                 })
                 : null}
             </li>
@@ -705,6 +739,8 @@ function Loaded({ injected, renderSlot }: { injected: ModelsSectionFace; renderS
                       readOnly={!state.writable}
                       onClose={closeEditor}
                       onBusyChange={setCatalogBusy}
+                      authorization={authorization}
+                      useAuthorization={useAuthorization}
                     />
                   </div>
                 )}

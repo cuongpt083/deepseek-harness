@@ -523,7 +523,7 @@ interface LlmConfigurableProvider {
 }
 ```
 
-设置编辑器在提供方配置未设置端点或凭据引用时显示 `defaultBaseURL`、`baseURLEnv` 中的端点配置变量，以及 `nativeAuth`。两个变量列表都只包含名称，不包含值。
+设置编辑器在提供方配置未设置端点或凭据引用时显示 `defaultBaseURL`、`baseURLEnv` 中的端点配置变量，以及 `nativeAuth`。适配器提供 OAuth 登录时，`nativeAuth.authorizationKey` 指向其已注册授权流程，供编辑器显示账号登录。两个变量列表都只包含名称，不包含值。
 
 ```ts type-equiv
 /** Authentication a provider route performs without a credential reference in its profile. */
@@ -532,6 +532,12 @@ interface LlmNativeAuth {
   env: readonly string[]
   /** Whether a stored OAuth sign-in can authenticate the route. */
   oauth: boolean
+  /**
+   * Credential record key `<scope>/<id>` whose registered authorization flow
+   * signs this route in, when the adapter offers one through the authorization
+   * seam. Absent when the adapter withholds its OAuth login or has no flow.
+   */
+  authorizationKey?: string
 }
 ```
 

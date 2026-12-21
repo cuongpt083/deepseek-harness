@@ -20,6 +20,10 @@ describe('settings Remote', () => {
       'describe', 'update', 'replace', 'mutate', 'openSettingsDocument',
     ])
     expect(ctx.get('credentialsController')).toBeDefined()
+    expect(ctx.get('authorizationController')).toBeDefined()
+    expect(remoteMethods(ctx.authorizationController).map(method => method.method)).toEqual([
+      'status', 'watch', 'begin', 'respond', 'cancel', 'signOut',
+    ])
   })
 
   it('publishes the model catalog and login default without a Session controller', async () => {

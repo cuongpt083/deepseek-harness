@@ -750,6 +750,55 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'authorizationController',
+    summary: 'Host service backing the generated `ctx.remote.authorization` namespace.',
+    description: 'Host service backing the generated `ctx.remote.authorization` namespace. It lists flows with redacted record state, starts one attempt per key, relays notices and prompts to the browser, and deletes a grant on sign-out.',
+    methods: [
+      {
+        signature: '@Remote async status(): Promise<AuthorizationStatusView>',
+        description: 'List every registered flow with the stored record state and latest attempt.',
+        parameters: [],
+        returns: 'the status snapshot configuration surfaces render.',
+        throws: ['{RemoteError} when the authorization or credential service is absent.'],
+      },
+      {
+        signature: '@Remote({ mode: \'stream\' }) async *watch(signal: AbortSignal): AsyncIterable<AuthorizationStatusView>',
+        description: 'Follow flow and attempt changes, starting with the current snapshot.',
+        parameters: [{ name: 'signal', description: 'subscription lifetime.' }],
+        returns: 'status snapshots whenever a flow, record, or attempt changes.',
+        throws: ['{RemoteError} when the authorization or credential service is absent.'],
+      },
+      {
+        signature: '@Remote async begin(key: string, method: string): Promise<AuthorizationStatusView>',
+        description: 'Start one authorization attempt and return immediately with its opening view.',
+        parameters: [{ name: 'key', description: 'credential record key the flow owns.' }, { name: 'method', description: 'method id the flow offers.' }],
+        returns: 'status including the new running attempt.',
+        throws: ['{RemoteError} when the key or method is unknown or an attempt is already running.'],
+      },
+      {
+        signature: '@Remote async respond(key: string, promptId: string, answer: string): Promise<AuthorizationStatusView>',
+        description: 'Answer the active prompt of one running attempt.',
+        parameters: [{ name: 'key', description: 'credential record key of the attempt.' }, { name: 'promptId', description: 'id of the prompt the answer addresses.' }, { name: 'answer', description: 'typed text or chosen option id.' }],
+        returns: 'status after the prompt was answered.',
+        throws: ['{RemoteError} when the prompt is absent or the answer is not an offered option.'],
+      },
+      {
+        signature: '@Remote async cancel(key: string): Promise<AuthorizationStatusView>',
+        description: 'Withdraw the running attempt for one key, if any.',
+        parameters: [{ name: 'key', description: 'credential record key of the attempt.' }],
+        returns: 'status after cancellation settled.',
+        throws: ['{RemoteError} when no flow owns the key.'],
+      },
+      {
+        signature: '@Remote async signOut(key: string): Promise<AuthorizationStatusView>',
+        description: 'Cancel any running attempt and delete the stored credential record for a flow.',
+        parameters: [{ name: 'key', description: 'credential record key to clear.' }],
+        returns: 'status after the record was removed.',
+        throws: ['{RemoteError} when no flow owns the key or the credential store refuses the deletion.'],
+      },
+    ],
+  },
+  {
     key: 'browserUse',
     summary: 'Owns one optional provider registration in the shared browser-use service.',
     description: 'Owns one optional provider registration in the shared browser-use service.',
@@ -8338,12 +8387,24 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AuthKind = \'none\' | \'token\' | \'oauth\';',
   },
   {
+    name: 'AuthorizationAttemptPhase',
+    declaration: 'export type AuthorizationAttemptPhase = \'running\' | \'succeeded\' | \'failed\' | \'cancelled\';',
+  },
+  {
+    name: 'AuthorizationAttemptView',
+    declaration: 'export interface AuthorizationAttemptView {\n    readonly id: string;\n    readonly method: string;\n    readonly phase: AuthorizationAttemptPhase;\n    readonly notice?: AuthorizationNoticeView;\n    readonly prompt?: AuthorizationPromptView;\n    readonly error?: string;\n}',
+  },
+  {
     name: 'AuthorizationEntry',
     declaration: 'export interface AuthorizationEntry {\n    key: CredentialKey;\n    label: string;\n    methods: readonly AuthorizationMethod[];\n    inFlight: boolean;\n}',
   },
   {
     name: 'AuthorizationFlow',
     declaration: 'export interface AuthorizationFlow {\n    readonly key: CredentialKey;\n    readonly label: string;\n    readonly methods: readonly [\n        AuthorizationMethod,\n        ...AuthorizationMethod[]\n    ];\n    run(session: AuthorizationSession): Promise<void>;\n}',
+  },
+  {
+    name: 'AuthorizationFlowView',
+    declaration: 'export interface AuthorizationFlowView {\n    readonly key: string;\n    readonly label: string;\n    readonly methods: readonly AuthorizationMethodView[];\n    readonly configured: boolean;\n    readonly writable: boolean;\n    readonly kind?: \'api-key\' | \'grant\';\n    readonly attempt?: AuthorizationAttemptView;\n}',
   },
   {
     name: 'AuthorizationInteraction',
@@ -8354,8 +8415,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AuthorizationMethod {\n    id: string;\n    label: string;\n}',
   },
   {
+    name: 'AuthorizationMethodView',
+    declaration: 'export interface AuthorizationMethodView {\n    readonly id: string;\n    readonly label: string;\n}',
+  },
+  {
     name: 'AuthorizationNotice',
     declaration: 'export interface AuthorizationNotice {\n    message: string;\n    url?: string;\n    code?: string;\n}',
+  },
+  {
+    name: 'AuthorizationNoticeView',
+    declaration: 'export interface AuthorizationNoticeView {\n    readonly message: string;\n    readonly url?: string;\n    readonly code?: string;\n}',
   },
   {
     name: 'AuthorizationOutcome',
@@ -8368,6 +8437,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AuthorizationPromptOption',
     declaration: 'export interface AuthorizationPromptOption {\n    id: string;\n    label: string;\n    description?: string;\n}',
+  },
+  {
+    name: 'AuthorizationPromptOptionView',
+    declaration: 'export interface AuthorizationPromptOptionView {\n    readonly id: string;\n    readonly label: string;\n    readonly description?: string;\n}',
+  },
+  {
+    name: 'AuthorizationPromptView',
+    declaration: 'export type AuthorizationPromptView = {\n    readonly id: string;\n    readonly message: string;\n} & ({\n    readonly kind: \'text\' | \'secret\';\n    readonly placeholder?: string;\n} | {\n    readonly kind: \'select\';\n    readonly options: readonly AuthorizationPromptOptionView[];\n});',
   },
   {
     name: 'AuthorizationRequest',
@@ -8384,6 +8461,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'AuthorizationStatus',
     declaration: 'export type AuthorizationStatus = \'authorized\' | \'cancelled\';',
+  },
+  {
+    name: 'AuthorizationStatusView',
+    declaration: 'export interface AuthorizationStatusView {\n    readonly flows: readonly AuthorizationFlowView[];\n}',
   },
   {
     name: 'AutomationCandidate',
@@ -11123,7 +11204,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LlmNativeAuth',
-    declaration: 'export interface LlmNativeAuth {\n    env: readonly string[];\n    oauth: boolean;\n}',
+    declaration: 'export interface LlmNativeAuth {\n    env: readonly string[];\n    oauth: boolean;\n    authorizationKey?: string;\n}',
   },
   {
     name: 'LlmProviderInfo',

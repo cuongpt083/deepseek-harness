@@ -48,6 +48,19 @@ async function bench(mock = RemoteMock.create().load(remoteDefaultResponses), se
     },
     settings: mock.remote.settings,
     models: { initializeDefaultModel: vi.fn(async () => ({ ok: true, value: undefined })) },
+    authorization: {
+      watch: vi.fn((signal: AbortSignal) => (async function* () {
+        yield { flows: [] }
+        await new Promise<void>((resolve) => {
+          if (signal.aborted) resolve()
+          else signal.addEventListener('abort', () => { resolve() }, { once: true })
+        })
+      })()),
+      begin: vi.fn(),
+      respond: vi.fn(),
+      cancel: vi.fn(),
+      signOut: vi.fn(),
+    },
   })
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, locale, remote }
@@ -133,6 +146,7 @@ describe('ui-settings-models apply', () => {
   it('declares the services it uses', () => {
     expect(inject).toEqual([
       'slots', 'locale', 'remote', 'remote.credentials', 'remote.llm', 'remote.settings', 'remote.models',
+      'remote.authorization',
       'configForms', 'settingsSchema',
     ])
   })
@@ -154,6 +168,8 @@ describe('ui-settings-models apply', () => {
     expect(injected.t('deleteTitle')).toBe('删除 {provider}？')
     expect(typeof injected.controller.load).toBe('function')
     expect(injected.hooks.snapshot).toBe(injected.controller.store)
+    expect(injected.hooks.authorization).toBeDefined()
+    expect(typeof injected.authorization.start).toBe('function')
     expect(typeof injected.operations.writeSettings).toBe('function')
     const onboarding = before.slots.entries('settings.onboarding')
     expect(onboarding).toHaveLength(2)

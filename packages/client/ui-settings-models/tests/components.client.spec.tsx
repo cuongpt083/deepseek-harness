@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Schema from '@deepseek-ai/schemastery'
 import { Context } from '@deepseek-ai/cordis'
 import { bindSnapshotSelector, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {
   CredentialInfo, RemoteResult, SettingsNamespaceView,
 } from '@deepseek-ai/dsh-api-remotes/client'
@@ -17,6 +18,7 @@ import type { ModelsSectionInjected, ModelsSectionProps } from '../src/client/Mo
 import { ApiKeyInput } from '../src/client/ApiKeyInput.tsx'
 import { ProviderEditor, pathOps } from '../src/client/ProviderEditor.tsx'
 import type { ProviderEditorProps } from '../src/client/ProviderEditor.tsx'
+import type { AuthorizationClientState } from '../src/client/authorization.ts'
 import {
   DeepSeekModelsEditor, formatCapacity, modelDrafts, modelRowFailures, parseCapacity, validateDeepSeekModels,
 } from '../src/client/DeepSeekModelsEditor.tsx'
@@ -312,7 +314,10 @@ function piAiNamespaceWith(provider: string, profile: { [key: string]: JsonValue
 function renderPiAiEditor(
   provider: string,
   namespace: SettingsNamespaceView,
-  facts: Pick<ProviderEditorProps, 'defaultBaseURL' | 'baseURLEnv' | 'nativeAuth' | 'credential' | 'credentialChecks'> = {},
+  facts: Pick<
+    ProviderEditorProps,
+    'defaultBaseURL' | 'baseURLEnv' | 'nativeAuth' | 'credential' | 'credentialChecks' | 'authorization' | 'useAuthorization'
+  > = {},
 ): void {
   render(<ProviderEditor provider={provider} displayName={provider}
     namespace={namespace} settingsPath={['providers', provider]} schema={settingsSchema}
@@ -3207,4 +3212,57 @@ it.each([es, fr, de, ru, pt])('keeps capacity examples in translated validation 
       expect(parseCapacity(token!)).toBeGreaterThan(0)
     }
   }
+})
+
+function authorizationSnapshot(): AuthorizationClientState {
+  return {
+    status: {
+      flows: [{
+        key: 'llm-pi-ai/openai-codex',
+        label: 'OpenAI Codex',
+        methods: [{ id: 'oauth', label: 'OpenAI (ChatGPT Plus/Pro)' }],
+        configured: false,
+        writable: true,
+      }],
+    },
+    loading: false,
+    errorKey: undefined,
+    action: undefined,
+    actionError: undefined,
+  }
+}
+
+function authorizationActions() {
+  return {
+    start: vi.fn<(key: string, method: string) => void>(),
+    respond: vi.fn<(key: string, promptId: string, answer: string) => void>(),
+    cancel: vi.fn<(key: string) => void>(),
+    signOut: vi.fn<(key: string) => void>(),
+  }
+}
+
+it('shows account sign-in for a provider whose native auth names a flow', () => {
+  const actions = authorizationActions()
+  renderPiAiEditor('openai-codex', piAiNamespaceWith('openai-codex', {}), {
+    nativeAuth: { env: [], oauth: true, authorizationKey: 'llm-pi-ai/openai-codex' },
+    authorization: actions,
+    useAuthorization: bindSnapshotSelector(createSnapshotStore(authorizationSnapshot())),
+  })
+  expect(screen.getByText(en.authTitle)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.authSignIn }))
+  expect(actions.start).toHaveBeenCalledWith('llm-pi-ai/openai-codex', 'oauth')
+})
+
+it('renders no account sign-in without the authorization actions or status hook', () => {
+  const nativeAuth = { env: [], oauth: true, authorizationKey: 'llm-pi-ai/openai-codex' }
+  renderPiAiEditor('openai-codex', piAiNamespaceWith('openai-codex', {}), { nativeAuth })
+  expect(screen.queryByText(en.authTitle)).toBeNull()
+})
+
+it('renders no account sign-in when only the authorization actions are supplied', () => {
+  renderPiAiEditor('openai-codex', piAiNamespaceWith('openai-codex', {}), {
+    nativeAuth: { env: [], oauth: true, authorizationKey: 'llm-pi-ai/openai-codex' },
+    authorization: authorizationActions(),
+  })
+  expect(screen.queryByText(en.authTitle)).toBeNull()
 })
