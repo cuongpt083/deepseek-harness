@@ -40,6 +40,7 @@ export const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
 /** Tools that do not bear evidence about the executor's work. */
 export const NON_EVIDENCE_TOOLS: ReadonlySet<string> = new Set([
   'advisor',
+  'ask_user_question',
   'message',
   'memory_search',
   'update_goal',

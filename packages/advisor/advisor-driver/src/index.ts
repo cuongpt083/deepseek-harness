@@ -7,6 +7,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { createHash } from 'node:crypto'
 import z from '@deepseek-ai/schemastery'
 import type { Agent, PreStepDecision } from '@deepseek-ai/dsh-agent'
 import {
@@ -39,7 +40,7 @@ import {
   userApprovalTargetKey,
   writePathOfTool,
 } from '@deepseek-ai/dsh-advisor/policy'
-import { doneGateBlocks, renderDoneGateMessage } from '@deepseek-ai/dsh-advisor/ledger'
+import { doneGateBlocks, openFindings, renderDoneGateMessage } from '@deepseek-ai/dsh-advisor/ledger'
 import type { AdvisorActionClass, EffectivePolicy } from '@deepseek-ai/dsh-advisor/policy'
 
 /** Cordis plugin name. */
@@ -68,6 +69,12 @@ interface PendingCommit {
   targetKey: string
 }
 
+interface DoneGateState {
+  turn: number
+  digest: string
+  blocks: number
+}
+
 interface AgentRuntimeState {
   lastTurn: number | undefined
   lastBudgetCycle: number
@@ -76,6 +83,7 @@ interface AgentRuntimeState {
   pendingNotes: PendingNote[]
   pendingCommits: Map<string, PendingCommit>
   flushing: Promise<void> | undefined
+  doneGate: DoneGateState | undefined
 }
 
 function runtimeFor(runtime: WeakMap<Agent, AgentRuntimeState>, agent: Agent): AgentRuntimeState {
@@ -89,6 +97,7 @@ function runtimeFor(runtime: WeakMap<Agent, AgentRuntimeState>, agent: Agent): A
       pendingNotes: [],
       pendingCommits: new Map(),
       flushing: undefined,
+      doneGate: undefined,
     }
     runtime.set(agent, state)
   }
@@ -103,6 +112,20 @@ function policyFor(ctx: Context, agent: Agent, state: AdvisorProjectionState): E
 function budgetExhausted(state: AdvisorProjectionState, policy: EffectivePolicy): boolean {
   const limit = effectiveMaxUses(policy, state.cumulativeSteps)
   return limit > 0 && state.used >= limit
+}
+
+function doneGateDigest(state: AdvisorProjectionState): string {
+  // Digest only progress-bearing state, not the gate's own pending marker.
+  const openIds = openFindings(state.ledger).map(item => item.id).sort()
+  const writtenFiles = [...state.writtenFiles].sort()
+  return createHash('sha256').update(JSON.stringify({
+    openIds,
+    used: state.used,
+    ledgerUpdatedAt: state.ledger.updatedAt ?? '',
+    workSteps: state.workSteps,
+    cumulativeSteps: state.cumulativeSteps,
+    writtenFiles,
+  })).digest('hex')
 }
 
 function argsRecord(args: unknown): Record<string, unknown> | undefined {
@@ -255,9 +278,11 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (state.lastTurn !== turn) {
         state.lastTurn = turn
         state.stuckCounters.clear()
+        state.doneGate = undefined
       }
       if (messages.some(message => message.source.kind === 'user')) {
         state.stuckCounters.clear()
+        state.doneGate = undefined
       }
       await flushPendingNotes(agent)
     } catch (error: unknown) {
@@ -464,9 +489,26 @@ export function apply(ctx: Context, config: Config = {}): void {
       const state = ctx.advisor.stateOf(session)
       const policy = policyFor(ctx, agent, state)
       const exhausted = budgetExhausted(state, policy)
+      const openFindingBlock = doneGateBlocks(state.ledger, false)
+      const doneWhenBlock = ctx.advisor.config.done_gate_done_when
+        && (state.ledger.done_when ?? []).some(item => item.status !== 'met')
       if (ctx.advisor.config.ledger && state.mode === 'coding'
-        && doneGateBlocks(state.ledger, ctx.advisor.config.done_gate_done_when)
-        && !exhausted) {
+        && !exhausted
+        && (doneWhenBlock || (openFindingBlock && state.ledger.awaiting_user !== true))) {
+        const runtimeState = runtimeFor(runtime, agent)
+        const digest = doneGateDigest(state)
+        const previous = runtimeState.doneGate
+        const sameState = previous?.turn === turn && previous.digest === digest
+        const priorBlocks = previous?.turn === turn ? previous.blocks : 0
+        const maxBlocks = ctx.advisor.config.done_gate_max_blocks_per_turn
+        if (sameState) {
+          ctx.logger.warn(`advisor-driver: released done gate without steering because the same ledger state was already blocked in turn ${turn}; open findings remain in the ledger`)
+          return
+        }
+        if (priorBlocks >= maxBlocks) {
+          ctx.logger.warn(`advisor-driver: released done gate without steering after ${priorBlocks} blocks in turn ${turn} reached the per-turn cap; open findings remain in the ledger`)
+          return
+        }
         const message = renderDoneGateMessage(
           state.ledger,
           ctx.advisor.config.done_gate_done_when,
@@ -475,8 +517,10 @@ export function apply(ctx: Context, config: Config = {}): void {
         const findings = [...state.ledger.must_fix, ...state.ledger.verify]
         const marker = `gate:done:${state.used}:${turn}:${state.ledger.must_fix.length}:${state.ledger.verify.length}`
         blockWithGate(agent, { kind: 'done', message, findings }, marker)
+        runtimeState.doneGate = { turn, digest, blocks: priorBlocks + 1 }
         return
       }
+      if (state.ledger.awaiting_user === true) return
       const messages = session.deriveMessages()
       const assistant = lastAssistantMessage(messages)
       const text = assistantText(assistant)

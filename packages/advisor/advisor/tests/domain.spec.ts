@@ -25,9 +25,11 @@ import {
   doneGateBlocks,
   emptyLedger,
   findingId,
+  ledgerToJson,
   mergeLedger,
   parseAdvisorResponse,
   renderDoneGateMessage,
+  renderOpenLedger,
 } from '../src/ledger.ts'
 
 describe('advisor config and D17/D18', () => {
@@ -38,6 +40,7 @@ describe('advisor config and D17/D18', () => {
     expect(config.review_policy).toBe('legacy')
     expect(config.max_uses).toBe(0)
     expect(config.max_per_turn).toBe(2)
+    expect(config.done_gate_max_blocks_per_turn).toBe(3)
     expect(() => resolveAdvisorConfig({ review_policy: 'evidence', ledger: false })).toThrow(/review_policy.*ledger/)
     expect(() => resolveAdvisorConfig({ done_gate_done_when: true, output_template: false }))
       .toThrow(/done_gate_done_when.*output_template/)
@@ -45,6 +48,10 @@ describe('advisor config and D17/D18', () => {
     expect(() => resolveAdvisorConfig({ executor_profiles: { '*': { unknown: 1 } as never } }))
       .toThrow(/unknown/)
     expect(() => resolveAdvisorConfig({ max_per_turn: 0 })).toThrow(/max_per_turn/)
+    expect(() => resolveAdvisorConfig({ done_gate_max_blocks_per_turn: 0 }))
+      .toThrow(/done_gate_max_blocks_per_turn/)
+    expect(() => resolveAdvisorConfig({ done_gate_max_blocks_per_turn: 21 }))
+      .toThrow(/done_gate_max_blocks_per_turn/)
     expect(() => resolveAdvisorConfig({ first_consult_gap: 0 })).toThrow(/first_consult_gap/)
     expect(() => resolveAdvisorConfig({ reconsult_gap: 2 })).toThrow(/reconsult_gap/)
   })
@@ -70,6 +77,7 @@ describe('AC-10 pacing and working steps', () => {
     expect(isWorkingStep('read')).toBe(false)
     expect(isWorkingStep('web_search')).toBe(false)
     expect(isWorkingStep('advisor')).toBe(false)
+    expect(isWorkingStep('ask_user_question')).toBe(false)
     expect(isWorkingStep('message')).toBe(false)
     expect(READ_ONLY_TOOLS.has('session_list')).toBe(true)
   })
@@ -134,10 +142,11 @@ describe('AC-11 and AC-29 admission', () => {
 
 describe('AC-12 ledger', () => {
   it('parses the trailing JSON block and strips it from advice text', () => {
-    const response = 'Advice here.\n```json\n{"verdict":"revise","must_fix":["a"],"do_not":["x"],"verify":["b"],"pitfalls":["p"],"next_checkpoint":"after_steps:5"}\n```'
+    const response = 'Advice here.\n```json\n{"verdict":"revise","awaiting_user":true,"must_fix":["a"],"do_not":["x"],"verify":["b"],"pitfalls":["p"],"next_checkpoint":"after_steps:5"}\n```'
     const parsed = parseAdvisorResponse(response)
     expect(parsed.adviceText).toBe('Advice here.')
     expect(parsed.verdict).toBe('revise')
+    expect(parsed.ledger?.awaiting_user).toBe(true)
     expect(parsed.ledger?.must_fix).toEqual(['a'])
     expect(parseAdvisorResponse('no block').ledger).toBeUndefined()
     expect(parseAdvisorResponse('```json\n{bad}\n```').ledger).toBeUndefined()
@@ -173,6 +182,17 @@ describe('AC-12 ledger', () => {
     expect(mergeLedger(initial, undefined)).toBe(initial)
   })
 
+  it('keeps awaiting_user out of finding closure and clears it when a later ledger omits it', () => {
+    const waiting = mergeLedger(emptyLedger(), { must_fix: ['blocked on user'], awaiting_user: true })
+    expect(waiting.awaiting_user).toBe(true)
+    expect(doneGateBlocks(waiting, false)).toBe(true)
+    expect(renderOpenLedger(waiting)).toContain('Awaiting user: true')
+    expect(ledgerToJson(waiting)).toMatchObject({ awaiting_user: true })
+    const resumed = mergeLedger(waiting, { must_fix: ['blocked on user'], awaiting_user: false })
+    expect(resumed.awaiting_user).toBeUndefined()
+    expect(mergeLedger(waiting, { must_fix: ['blocked on user'] }).awaiting_user).toBeUndefined()
+  })
+
   it('closes findings only when approved with matching id, nonempty evidence, and no restatement', () => {
     const old = { ...emptyLedger(), must_fix: ['finding'] }
     const id = findingId('finding')
@@ -195,8 +215,11 @@ describe('AC-12 ledger', () => {
     const legacy = renderDoneGateMessage(ledger, false, false)
     expect(legacy).toContain('fix A')
     expect(legacy).toContain('verify B')
+    expect(legacy).toContain('requires a user decision')
+    expect(legacy).not.toContain('state explicitly that you will not address')
     const evidence = renderDoneGateMessage(ledger, false, true)
     expect(evidence).toContain('not yet reviewed')
+    expect(evidence).toContain('requires a user decision')
     expect(doneGateBlocks({ ...emptyLedger(), done_when: [{ text: 'x', check: '', status: 'open' }] }, true)).toBe(true)
     expect(doneGateBlocks({ ...emptyLedger(), done_when: [{ text: 'x', check: '', status: 'met' }] }, true)).toBe(false)
   })

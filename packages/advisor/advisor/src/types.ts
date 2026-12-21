@@ -59,6 +59,8 @@ export interface AdvisorLedger {
   unverified?: string[]
   /** Proposed closures from the latest evidence response. */
   closed: AdvisorClosure[]
+  /** Whether the latest advisory response says the executor must wait for a user decision. */
+  awaiting_user?: boolean
   /** Timestamp of the last ledger update. */
   updatedAt?: string
   /** Next advisory checkpoint expression from the latest response. */
@@ -422,7 +424,8 @@ declare module '@deepseek-ai/dsh-session/types' {
      */
     'advisor/mode': AdvisorModeData
     /**
-     * Clears transcript-scoped advisor state after the observed transcript shrank.
+     * Clears transcript-scoped advisor state after the observed transcript shrank while keeping durable
+     * ledger, spent count, and approvals.
      * @param data - reset reason, previous message count, and current count.
      */
     'advisor/reset': AdvisorResetData

@@ -9,8 +9,8 @@
   en: 1387c4505dde2faf
   zh: 48570fa1c13d6910
 /session-persistence-event-catalog/persistence-type-fingerprints:
-  en: 23e5c12cba3bb4c1
-  zh: 6f91db27af336a51
+  en: 1f6c48085f05a54e
+  zh: bbd4b7c7375b137d
 /session-persistence-event-catalog/event-envelope:
   en: dca22aee6198fb9f
   zh: af68e3e4c44ee5c7
@@ -1461,14 +1461,14 @@
   en: 8d42e2cb347e30b1
   zh: a9582bc50394a219
 /session-persistence-event-catalog/resolved-persistence-types/advisorgatedata:
-  en: 4b12646781b816ba
-  zh: 911ef94ff48b97ce
+  en: 3627e926dd626e38
+  zh: 1aea1efe6e7a8223
 /session-persistence-event-catalog/resolved-persistence-types/advisorledger:
-  en: 79bd830fb67ed05e
-  zh: dcd0339f295d3830
+  en: c9bc1db4f359b9e0
+  zh: 57deb4623f8c82fa
 /session-persistence-event-catalog/resolved-persistence-types/advisorledgerdata:
-  en: bfc8ce7f64db2683
-  zh: ce2e163334b786f1
+  en: e79687f0b2229001
+  zh: f5825892284988d1
 /session-persistence-event-catalog/resolved-persistence-types/advisormanifest:
   en: 549f69fa4da117eb
   zh: 158d77f7030bfc65
@@ -2793,11 +2793,11 @@
   en: c664c70bbf9e6c29
   zh: dac6ac729fcfaa40
 /session-persistence-event-catalog/resolved-persistence-types/type-advisor-gate:
-  en: a3100b733305347b
-  zh: dbf7f627b9ee0eaa
+  en: bac637b1efc74297
+  zh: 9d2202125b100fa0
 /session-persistence-event-catalog/resolved-persistence-types/type-advisor-ledger:
-  en: 6357bed732288f32
-  zh: 8a3111a8e4832026
+  en: 369e7daca4f5f6b8
+  zh: dcbbcb24f22293cb
 /session-persistence-event-catalog/resolved-persistence-types/type-advisor-mode:
   en: e3dd6c16085d18a7
   zh: cd652e2708c21c86

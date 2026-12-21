@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-advisor-driver` binds the advisor capability to agent and tool lifecycle hooks. It counts durable working steps and written files from Session events, delivers fixed-marker pacing and discussion nudges, blocks turn completion while a ledger has open findings, enforces commitment and goal gates before irreversible tools run, fires `before_write` and `after_exec` checkpoints, detects repeated failures by argument-independent signatures, and appends byte-stable notes to the affected tool results. The driver has no configuration of its own and adds no listeners while its plugin row is disabled.
+`dsh-advisor-driver` binds the advisor capability to agent and tool lifecycle hooks. It counts durable working steps and written files, delivers fixed-marker nudges, blocks turn completion while a ledger has open findings, releases the done gate after one unchanged-state block or the configured per-turn cap, yields while the ledger awaits a user decision, enforces commitment and goal gates, fires checkpoints, detects repeated failures by argument-independent signatures, and appends byte-stable notes to tool results. The driver has no configuration of its own and adds no listeners while its plugin row is disabled.
 
 ## Table of Contents
 
@@ -27,11 +27,11 @@ English | [中文](README.zh.md)
 
 ### Lifecycle integration
 
-The plugin injects `advisor` and `tools`. At `agent/pre-step` it synchronizes transcript shrink resets, clears per-turn stuck counters, and flushes queued tool notes once their target `tool/result` is logged. At `tools/pre-execute` it denies a matching `before_write` checkpoint before the write body runs, denies `update_goal` completion with `advisor_review_required` without an approved review, and asks through `ctx.approval` for high-risk actions without a covering review or one-shot user approval. At `tools/post-execute` it observes failures and writes to detect stuck signatures and fire `after_exec` and mid-run checkpoints. At `agent/turn-stopping` it appends `advisor/gate` and steers for open ledger findings, then emits at most one marker-guarded nudge and steers the next step.
+The plugin injects `advisor` and `tools`. At `agent/pre-step` it synchronizes transcript shrink resets, clears per-turn stuck counters and done-gate progress, and flushes queued tool notes once their target `tool/result` is logged. At `tools/pre-execute` it denies a matching `before_write` checkpoint before the write body runs, denies `update_goal` completion with `advisor_review_required` without an approved review, and asks through `ctx.approval` for high-risk actions without a covering review or one-shot user approval. At `tools/post-execute` it observes failures and writes to detect stuck signatures and fire `after_exec` and mid-run checkpoints. At `agent/turn-stopping` it appends `advisor/gate` and steers for open ledger findings unless the ledger awaits the user or the done gate has already blocked the same state once or reached its per-turn cap; it then emits at most one marker-guarded nudge and steers the next step, skipping nudges while the ledger awaits the user.
 
 ### Config
 
-The driver accepts an empty `Config { }`; any supplied key fails at load.
+The driver accepts an empty `Config { }`; any supplied key fails at load. The done-gate per-turn cap is `done_gate_max_blocks_per_turn` in the advisor plugin configuration.
 
 -----
 
@@ -43,7 +43,7 @@ The driver accepts an empty `Config { }`; any supplied key fails at load.
 
 ### Design concept
 
-The driver keeps only process-local counters (per-signature failure counts, pending note queue, pending commit approvals, and one mid-run note flag); durable counters and files come from the advisor projection's `tool/call` fold, so no mutable Session metadata is read or written. Pending notes wait until the tool result event exists, then append an `advisor/tool-note` (and `advisor/stuck` for repeated failures) targeting its sequence. Commitment-gate approvals from `ctx.approval` are recorded as `advisor/user-approval` and immediately consumed by the allowed call; matching durable one-shot approvals are consumed before the action runs.
+The driver keeps only process-local counters (per-signature failure counts, pending note queue, pending commit approvals, one mid-run note flag, and done-gate progress); durable counters and files come from the advisor projection's `tool/call` fold, so no mutable Session metadata is read or written. Pending notes wait until the tool result event exists, then append an `advisor/tool-note` (and `advisor/stuck` for repeated failures) targeting its sequence. Commitment-gate approvals from `ctx.approval` are recorded as `advisor/user-approval` and immediately consumed by the allowed call; matching durable one-shot approvals are consumed before the action runs.
 
 ### Source map
 
@@ -67,7 +67,7 @@ The driver keeps only process-local counters (per-signature failure counts, pend
 <a id="model-experience"></a>
 ## Model Experience
 
-Indirectly, through `dsh-advisor`'s logged nudges, gate messages, and tool-result notes, which the driver delivers as sourced `user/message` events, steering messages, tool denials, and durable note events.
+Indirectly, through `dsh-advisor`'s logged nudges, gate messages, and tool-result notes, which the driver delivers as sourced `user/message` events, steering messages, tool denials, and durable note events. A done gate may release a turn with open ledger findings after one unchanged-state block or the per-turn cap, and a ledger awaiting a user decision suppresses done gates and nudges until a real user message.
 
 #### KV Cache effect
 

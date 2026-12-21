@@ -30,7 +30,7 @@
 | `event:advisor/consult-prompt` | event | `fbae22545eb0b47633eb147169b7cb40422d6c357f2cd2ec9329bccf9b5d06a7` | [`{ type: "advisor/consult-prompt" }`](#persistence-type-sha256-fbae22545eb0b47633eb147169b7cb40422d6c357f2cd2ec9329bccf9b5d06a7) |
 | `event:advisor/consult-result` | event | `c936958a3446f625b44f1e08cfbf5a76c11bf4300a1c1626afcf985918bbed14` | [`{ type: "advisor/consult-result" }`](#persistence-type-sha256-c936958a3446f625b44f1e08cfbf5a76c11bf4300a1c1626afcf985918bbed14) |
 | `event:advisor/gate` | event | `0fb517882458c011ab2b3e668f6f71e53e6c2e3948d2b8b36bc7ebd827ff8a1a` | [`{ type: "advisor/gate" }`](#persistence-type-sha256-0fb517882458c011ab2b3e668f6f71e53e6c2e3948d2b8b36bc7ebd827ff8a1a) |
-| `event:advisor/ledger` | event | `b1b21e10ad6c6c073fc2487e9b5956b266179aa18147bda12a7df8925683e40f` | [`{ type: "advisor/ledger" }`](#persistence-type-sha256-b1b21e10ad6c6c073fc2487e9b5956b266179aa18147bda12a7df8925683e40f) |
+| `event:advisor/ledger` | event | `673fb39fd953260279829cc01f716fafafbc844cf3ffd2ec10b74c247fd2922e` | [`{ type: "advisor/ledger" }`](#persistence-type-sha256-673fb39fd953260279829cc01f716fafafbc844cf3ffd2ec10b74c247fd2922e) |
 | `event:advisor/mode` | event | `ff5865fb388939bfdc811d6fb009bbb20781a45244e7ccb9a58db95ae17a0a98` | [`{ type: "advisor/mode" }`](#persistence-type-sha256-ff5865fb388939bfdc811d6fb009bbb20781a45244e7ccb9a58db95ae17a0a98) |
 | `event:advisor/nudge` | event | `17ce0aa3f5dde915da20035112a69dd7edcca58398b1ec78fa55cdeeccfcc411` | [`{ type: "advisor/nudge" }`](#persistence-type-sha256-17ce0aa3f5dde915da20035112a69dd7edcca58398b1ec78fa55cdeeccfcc411) |
 | `event:advisor/reset` | event | `6d6f9ecce2fcb0a4d999f8f8d5a77e6f6ff7521ac45521ac298d5fbd1da328e7` | [`{ type: "advisor/reset" }`](#persistence-type-sha256-6d6f9ecce2fcb0a4d999f8f8d5a77e6f6ff7521ac45521ac298d5fbd1da328e7) |
@@ -334,7 +334,8 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 
 ```ts persistence-catalog
 /**
- * Clears transcript-scoped advisor state after the observed transcript shrank.
+ * Clears transcript-scoped advisor state after the observed transcript shrank while keeping durable
+ * ledger, spent count, and approvals.
  * @param data - reset reason, previous message count, and current count.
  */
 'advisor/reset': AdvisorResetData
@@ -4776,7 +4777,7 @@ SHA-256: `42112932257f2cb06fe1f4f1e67c1e2bd7682c0a4fce1c61e0b6393d8bfa0e55`
 | `message` | 必需 | `string` |
 | `reason` | 可选 | `string` |
 
-<a id="persistence-type-sha256-952fd630517abd0fe73fa556eab2fbf1cfd3400bf65f4fd7154d4b4952b28808"></a>
+<a id="persistence-type-sha256-289dd7841a767fce417f9a239f382ac6aa3eb68a2298e958ac94212f14bd1392"></a>
 
 <a id="persistence-type-advisorledger"></a>
 
@@ -4784,12 +4785,13 @@ SHA-256: `42112932257f2cb06fe1f4f1e67c1e2bd7682c0a4fce1c61e0b6393d8bfa0e55`
 
 ### `AdvisorLedger`
 
-SHA-256: `952fd630517abd0fe73fa556eab2fbf1cfd3400bf65f4fd7154d4b4952b28808`
+SHA-256: `289dd7841a767fce417f9a239f382ac6aa3eb68a2298e958ac94212f14bd1392`
 
 来源：[`packages/advisor/advisor/src/types.ts`](../packages/advisor/advisor/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
+| `awaiting_user` | 可选 | `boolean` |
 | `closed` | 必需 | [`AdvisorClosure[]`](#persistence-type-sha256-275d519428b92f0609c67bcd3d7efb57f49644627d8033792ae825922f9d14f1) |
 | `do_not` | 必需 | [`string[]`](#persistence-type-sha256-93c33d9687613293f8c95d46c4d922fe9ceae83b84c384beff5c3315abe005f2) |
 | `done_when` | 可选 | [`AdvisorDoneWhen[]`](#persistence-type-sha256-5bf51ae87dde78a594573d2b2dfc84c1cbfb34f601237bd79a9c0fc86d61924e) |
@@ -4803,7 +4805,7 @@ SHA-256: `952fd630517abd0fe73fa556eab2fbf1cfd3400bf65f4fd7154d4b4952b28808`
 | `verdict` | 可选 | [`union (3 variants)`](#persistence-type-sha256-d11766a0c8b1730977d3b513284132f54fda5d89b341768239d98244951a4f0d) |
 | `verify` | 必需 | [`string[]`](#persistence-type-sha256-93c33d9687613293f8c95d46c4d922fe9ceae83b84c384beff5c3315abe005f2) |
 
-<a id="persistence-type-sha256-f990b9e0db2517908ef29095eca01c381fa3f6f31a9bbef117c160057d13e27b"></a>
+<a id="persistence-type-sha256-028eb2e92283e92a185c0389c12ad014f629e1f9129fd9353ffae08ada1a921b"></a>
 
 <a id="persistence-type-advisorledgerdata"></a>
 
@@ -4811,13 +4813,13 @@ SHA-256: `952fd630517abd0fe73fa556eab2fbf1cfd3400bf65f4fd7154d4b4952b28808`
 
 ### `AdvisorLedgerData`
 
-SHA-256: `f990b9e0db2517908ef29095eca01c381fa3f6f31a9bbef117c160057d13e27b`
+SHA-256: `028eb2e92283e92a185c0389c12ad014f629e1f9129fd9353ffae08ada1a921b`
 
 来源：[`packages/advisor/advisor/src/types.ts`](../packages/advisor/advisor/src/types.ts)
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
-| `ledger` | 必需 | [`AdvisorLedger`](#persistence-type-sha256-952fd630517abd0fe73fa556eab2fbf1cfd3400bf65f4fd7154d4b4952b28808) |
+| `ledger` | 必需 | [`AdvisorLedger`](#persistence-type-sha256-289dd7841a767fce417f9a239f382ac6aa3eb68a2298e958ac94212f14bd1392) |
 | `sourceConsultId` | 可选 | `string` |
 
 <a id="persistence-type-sha256-44a7302921e0c5c81c502d7ccb420b12b0650163f164ebf12456d05d817c65de"></a>
@@ -11503,17 +11505,17 @@ SHA-256: `0fb517882458c011ab2b3e668f6f71e53e6c2e3948d2b8b36bc7ebd827ff8a1a`
 | `time` | 必需 | `number` |
 | `type` | 必需 | `"advisor/gate"` |
 
-<a id="persistence-type-sha256-b1b21e10ad6c6c073fc2487e9b5956b266179aa18147bda12a7df8925683e40f"></a>
+<a id="persistence-type-sha256-673fb39fd953260279829cc01f716fafafbc844cf3ffd2ec10b74c247fd2922e"></a>
 
 <a id="persistence-type-eventadvisorledger"></a>
 
 ### `{ type: "advisor/ledger" }`
 
-SHA-256: `b1b21e10ad6c6c073fc2487e9b5956b266179aa18147bda12a7df8925683e40f`
+SHA-256: `673fb39fd953260279829cc01f716fafafbc844cf3ffd2ec10b74c247fd2922e`
 
 | 属性 | 存在性 | 类型 |
 |---|---|---|
-| `data` | 必需 | [`AdvisorLedgerData`](#persistence-type-sha256-f990b9e0db2517908ef29095eca01c381fa3f6f31a9bbef117c160057d13e27b) |
+| `data` | 必需 | [`AdvisorLedgerData`](#persistence-type-sha256-028eb2e92283e92a185c0389c12ad014f629e1f9129fd9353ffae08ada1a921b) |
 | `ignorable` | 可选 | `true` |
 | `seq` | 必需 | `number` |
 | `time` | 必需 | `number` |

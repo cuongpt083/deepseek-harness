@@ -126,11 +126,35 @@ describe('advisor projection', () => {
     expect(ctx.advisor.stateOf(session).consultedInRun).toBe(false)
     session.append('advisor/reset', { reason: 'transcript', previousCount: 5, count: 1 })
     const reset = ctx.advisor.stateOf(session)
-    expect(reset.used).toBe(0)
-    expect(reset.ledger.must_fix).toEqual([])
+    expect(reset.used).toBe(1)
+    expect(reset.ledger.must_fix).toEqual(['m'])
+    expect(reset.approvals).toHaveLength(1)
+    expect(reset.turnUsed).toBe(0)
+    expect(reset.consultedInRun).toBe(false)
+    expect(reset.history).toEqual([])
     expect(reset.preset).toBe('strong')
     expect(reset.mode).toBe('brainstorm')
     expect(reset.epoch).toBe(2)
+  })
+
+  it('clears awaiting_user only on a real user message, never on an advisor steer', async () => {
+    const { ctx, session } = await setup()
+    session.append('advisor/ledger', { ledger: { ...emptyLedger(), must_fix: ['waiting'], awaiting_user: true } })
+    session.append('user/message', {
+      role: 'user',
+      content: [{ type: 'text', text: 'advisor gate' }],
+      source: { kind: 'advisor', marker: 'gate:done:0:1:1:0' },
+      id: brandString<MessageId>('a1'),
+    }, { surfaceOp: 'append' })
+    expect(ctx.advisor.stateOf(session).ledger.awaiting_user).toBe(true)
+    session.append('user/message', {
+      role: 'user',
+      content: [{ type: 'text', text: 'answer from user' }],
+      source: { kind: 'user' },
+      id: brandString<MessageId>('u1'),
+    }, { surfaceOp: 'append' })
+    expect(ctx.advisor.stateOf(session).ledger.awaiting_user).toBeUndefined()
+    expect(ctx.advisor.stateOf(session).ledger.must_fix).toEqual(['waiting'])
   })
 
   it('does not append when the transcript count is unchanged (AC-23 baseline)', async () => {

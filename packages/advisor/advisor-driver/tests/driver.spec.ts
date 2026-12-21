@@ -9,7 +9,8 @@ import { SessionId } from '@deepseek-ai/dsh-session'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import AdvisorService from '@deepseek-ai/dsh-advisor'
-import type { AdvisorConsultId } from '@deepseek-ai/dsh-advisor'
+import type { AdvisorConfigInput, AdvisorConsultId } from '@deepseek-ai/dsh-advisor'
+import { emptyLedger } from '@deepseek-ai/dsh-advisor/ledger'
 import * as ToolAdvisor from '@deepseek-ai/dsh-tool-advisor'
 import * as AdvisorDriver from '../src/index.ts'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
@@ -20,6 +21,7 @@ const signal = new AbortController().signal
 async function setup(
   script: ConstructorParameters<typeof MockAdapter>[0],
   counters: { writes: number; bash: number; goal: number },
+  config: AdvisorConfigInput = {},
 ): Promise<{
   ctx: Context
   adapter: MockAdapter
@@ -34,6 +36,7 @@ async function setup(
   await ctx.plugin(AdvisorService, {
     preset: 'strong',
     models: { strong: { provider: 'mock', model: 'strong-model' } },
+    ...config,
   })
   await ctx.plugin(ToolAdvisor, { toolName: 'advisor' })
   ctx.tools.register(defineTool({
@@ -235,5 +238,114 @@ describe('advisor driver', () => {
     expect(injectedText).toBe(nudgeText)
     const third = adapter.requests.at(-1)
     expect(third?.messages.some(message => message.source?.kind === 'advisor')).toBe(true)
+  })
+
+  it('does not nudge coding_result after only asking the user a question', async () => {
+    const counters = { writes: 0, bash: 0, goal: 0 }
+    const { ctx, adapter, agent } = await setup([
+      toolCallResponse('call-ask', 'ask_user_question', { question: 'Which scope?' }),
+      textResponse('waiting for your answer'),
+      textResponse('must not run'),
+    ], counters)
+    ctx.tools.register(defineTool({
+      name: 'ask_user_question',
+      host: 'independent',
+      description: 'Ask the user a question.',
+      parameters: { question: { type: 'string', required: true } },
+      output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+      async execute() {
+        return 'answered'
+      },
+    }))
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'design it' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    const events = agent.session.snapshotEvents()
+    expect(events.some(event => event.type === 'advisor/nudge')).toBe(false)
+    expect(adapter.requests).toHaveLength(2)
+  })
+
+  it('steers an unchanged done gate once and then releases the turn', async () => {
+    const counters = { writes: 0, bash: 0, goal: 0 }
+    const { agent } = await setup([
+      textResponse('finished'),
+      textResponse('finished again'),
+    ], counters)
+    agent.session.append('advisor/ledger', {
+      ledger: { ...emptyLedger(), must_fix: ['close me'] },
+    })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'finish' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    const events = agent.session.snapshotEvents()
+    const gates = events.filter(event => event.type === 'advisor/gate' && event.data.kind === 'done')
+    expect(gates).toHaveLength(1)
+    expect(events.filter(event => event.type === 'assistant/message')).toHaveLength(2)
+  })
+
+  it('caps done-gate blocks per turn even when each block follows new work', async () => {
+    const counters = { writes: 0, bash: 0, goal: 0 }
+    const { agent } = await setup([
+      toolCallResponse('w1', 'write_file', { path: 'src/a.ts', content: 'a' }),
+      textResponse('finished one'),
+      toolCallResponse('w2', 'write_file', { path: 'src/b.ts', content: 'b' }),
+      textResponse('finished two'),
+      toolCallResponse('w3', 'write_file', { path: 'src/c.ts', content: 'c' }),
+      textResponse('finished three'),
+    ], counters, { done_gate_max_blocks_per_turn: 2 })
+    agent.session.append('advisor/ledger', {
+      ledger: { ...emptyLedger(), must_fix: ['close me'] },
+    })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'finish' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    const gates = agent.session.snapshotEvents().filter(event => event.type === 'advisor/gate' && event.data.kind === 'done')
+    expect(gates).toHaveLength(2)
+    expect(counters.writes).toBe(3)
+  })
+
+  it('does not block a done gate while the ledger awaits the user and resumes after a real user message', async () => {
+    const counters = { writes: 0, bash: 0, goal: 0 }
+    const { ctx, adapter, agent } = await setup([
+      toolCallResponse('mark-waiting', 'mark_awaiting', {}),
+      textResponse('waiting'),
+      textResponse('done after answer'),
+      textResponse('still open'),
+    ], counters)
+    ctx.tools.register(defineTool({
+      name: 'mark_awaiting',
+      host: 'independent',
+      description: 'Record an advisory response that waits for the user.',
+      parameters: {},
+      output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+      async execute() {
+        agent.session.append('advisor/ledger', {
+          ledger: { ...emptyLedger(), must_fix: ['close me'], awaiting_user: true },
+        })
+        return 'marked waiting'
+      },
+    }))
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'design it' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    expect(adapter.requests).toHaveLength(2)
+    expect(agent.session.snapshotEvents().some(event => event.type === 'advisor/gate')).toBe(false)
+    expect(ctx.advisor.stateOf(agent.session).ledger.awaiting_user).toBe(true)
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'use option B' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    expect(ctx.advisor.stateOf(agent.session).ledger.awaiting_user).toBeUndefined()
+    const gates = agent.session.snapshotEvents().filter(event => event.type === 'advisor/gate' && event.data.kind === 'done')
+    expect(gates).toHaveLength(1)
+    expect(adapter.requests).toHaveLength(4)
+  })
+
+  it('keeps an unmet done_when criterion blocking while the ledger awaits the user', async () => {
+    const counters = { writes: 0, bash: 0, goal: 0 }
+    const { agent } = await setup([
+      textResponse('waiting'),
+      textResponse('still waiting'),
+    ], counters, { output_template: true, done_gate_done_when: true })
+    agent.session.append('advisor/ledger', {
+      ledger: { ...emptyLedger(), awaiting_user: true, done_when: [{ text: 'ship it', check: 'test', status: 'open' }] },
+    })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'design it' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'advisor/gate')).toHaveLength(1)
   })
 })

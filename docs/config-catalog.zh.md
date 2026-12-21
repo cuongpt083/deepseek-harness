@@ -116,6 +116,8 @@ export interface Config {
   output_template: Volatile<boolean>
   /** Whether an unmet done_when item also holds the completion gate. */
   done_gate_done_when: Volatile<boolean>
+  /** Maximum done-gate blocks in one turn before the driver releases the gate. */
+  done_gate_max_blocks_per_turn: Volatile<number>
   /** Whether mid-run checkpoint notes are enabled. */
   mid_run_checkpoints: Volatile<boolean>
   /** Whether completing a goal requires an advisory review. */

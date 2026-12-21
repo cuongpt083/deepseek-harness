@@ -15,6 +15,7 @@ import type {
 /** Parsed ledger coming from one reviewer response before merge. */
 export interface ParsedLedger {
   verdict?: AdvisorVerdict
+  awaiting_user?: boolean
   must_fix?: string[]
   verify?: string[]
   do_not?: string[]
@@ -128,6 +129,7 @@ export function parseLedgerObject(value: unknown): ParsedLedger | undefined {
   const record = value as Record<string, unknown>
   const parsed: ParsedLedger = {}
   if (isVerdict(record['verdict'])) parsed.verdict = record['verdict']
+  if (typeof record['awaiting_user'] === 'boolean') parsed.awaiting_user = record['awaiting_user']
   const mustFix = parseStringList(record['must_fix'], 6)
   if (mustFix !== undefined) parsed.must_fix = mustFix
   const verify = parseStringList(record['verify'], 6)
@@ -257,6 +259,8 @@ export function mergeLedger(
     closed: incoming.closed ?? [],
     ...incoming.verdict === undefined ? {} : { verdict: incoming.verdict },
   }
+  if (incoming.awaiting_user === true) merged.awaiting_user = true
+  else delete merged.awaiting_user
   if (incoming.goal !== undefined) merged.goal = incoming.goal
   if (incoming.done_when !== undefined) merged.done_when = mergeDoneWhen(current.done_when, incoming.done_when)
   if (incoming.steps !== undefined) merged.steps = incoming.steps
@@ -353,6 +357,9 @@ export function renderOpenLedger(ledger: AdvisorLedger): string {
     for (const item of ledger.pitfalls) lines.push(`- ${item}`)
   }
   if (ledger.goal !== undefined) lines.push(`Goal: ${ledger.goal}`)
+  if (ledger.awaiting_user === true) {
+    lines.push('Awaiting user: true (the next step needs a user decision; do not request executor work until the user answers)')
+  }
   if (ledger.done_when !== undefined && ledger.done_when.length > 0) {
     lines.push('Done when:')
     for (const item of ledger.done_when) {
@@ -394,9 +401,9 @@ export function renderDoneGateMessage(
     }
   }
   if (evidencePolicy) {
-    lines.push('Evidence you submit moves an item to repaired but not yet reviewed; only the advisor can close findings and an approved review is required before this gate clears.')
+    lines.push('Evidence you submit moves an item to repaired but not yet reviewed; only the advisor can close findings and an approved review is required before this gate clears. If an item requires a user decision, state the blocker once and end your turn.')
   } else {
-    lines.push('Address each finding or state explicitly that you will not address it. Only the advisor can close ledger items.')
+    lines.push('Address each finding with evidence. If an item requires a user decision, state the blocker once and end your turn. Only the advisor can close ledger items.')
   }
   return lines.join('\n')
 }
@@ -415,6 +422,7 @@ export function ledgerToJson(ledger: AdvisorLedger): JsonValue {
     closed: ledger.closed.map(item => ({ id: item.id, evidence: item.evidence })),
   }
   if (ledger.verdict !== undefined) out['verdict'] = ledger.verdict
+  if (ledger.awaiting_user === true) out['awaiting_user'] = true
   if (ledger.goal !== undefined) out['goal'] = ledger.goal
   if (ledger.done_when !== undefined) {
     out['done_when'] = ledger.done_when.map(item => ({ text: item.text, check: item.check, status: item.status }))

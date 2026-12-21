@@ -40,6 +40,7 @@ Giá trị mặc định và ràng buộc đọc từ cấu hình (truy vết �
 | `evidence_pack` | true | bool | Bật gói bằng chứng do harness thu (§7.3) |
 | `output_template` | false | bool | Bật mẫu đầu ra cố định và các trường sổ tương ứng |
 | `done_gate_done_when` | false | bool | Mục `done_when` chưa `met` cũng giữ cổng hoàn tất (cần `output_template`) |
+| `done_gate_max_blocks_per_turn` | 3 | 1–20 | Số lần cổng hoàn tất được chặn tối đa trong một lượt; hết trần thì cho lượt kết thúc dù còn mục mở. Cùng trạng thái sổ không tiến triển chỉ chặn một lần. |
 | `mid_run_checkpoints` | true | bool | Bật ghi chú giữa run (§7.9) |
 | `goal_complete_gate` | true | bool | Giữ `update_goal` hoàn tất cho tới khi có review |
 
@@ -50,6 +51,7 @@ Cấu hình không hợp lệ không được âm thầm tắt advisor: `review_
 ## 3. Chính sách nhịp: đếm bước làm việc
 
 - Một "bước làm việc" là một lời gọi công cụ không thuộc nhóm đọc-khảo sát và không phải công cụ không mang bằng chứng. Nhóm đọc-khảo sát gồm: đọc file, liệt kê, tìm, grep, tìm web, lấy web, liệt kê và đọc phiên, tìm phiên, liệt kê phiên exec. [V]
+- `ask_user_question` và các công cụ chỉ tương tác người dùng thuộc nhóm không mang bằng chứng, nên hỏi người dùng không tính là bước làm việc và không kích hoạt nhắc `coding_result`.
 - Đếm bắt đầu từ run hiện tại và được đặt lại về 0 khi gặp một lời gọi advisor. [V]
 - Lượt tư vấn thành công là kết quả có tiền tố `ADVISOR (`. Lời từ chối hoặc lỗi không tính. [V]
 - Mỗi lời gọi advisor (kể cả bị từ chối hoặc lỗi) đặt lại bộ đếm bước và xóa danh sách file đã ghi trong lượt quét; chỉ lượt thành công mới tính vào số lượt tư vấn. [V]
@@ -95,6 +97,8 @@ Digest scope = băm của (mục tiêu, thư mục gốc, trọng tâm, bằng c
 ### 5.1 Cấu trúc khối cuối
 Phản hồi advisor kết thúc bằng một khối JSON trong fence `json`. Các trường: `verdict` (`proceed`, `revise`, `stop`), `must_fix`, `verify`, `do_not`, `pitfalls` (tối đa 6 mục mỗi danh sách; do_not/pitfalls tối đa 8 và tích lũy), `next_checkpoint` (tối đa 160 ký tự). [V]
 
+Khi `ledger` bật, phản hồi có thể gửi thêm `awaiting_user` (boolean, tùy chọn): advisor đặt `true` khi bước tiếp theo cần quyết định người dùng và executor không thể tiếp tục. Cờ này cho phép bỏ qua phần chặn do finding mở của cổng hoàn tất; nó không đóng mục, không thay thế review, không bỏ qua `done_when`/commit/goal và chỉ bị xóa bởi tin nhắn người dùng thật.
+
 Khi bật mẫu đầu ra (`output_template`): thêm `goal`, `done_when` (chuỗi hoặc đối tượng `{text, check, status}`, trạng thái `open`/`met`/`unknown`), `steps`, `unverified`. [V]
 
 Phân tích khoan dung: không có khối hợp lệ thì sổ không đổi; khối lỗi JSON coi như không có. Thiếu `verdict` mặc định là `proceed` khi phân tích sổ, nhưng bước đọc verdict tường minh không có mặc định: thiếu verdict thì không được coi là phê duyệt. [V]
@@ -103,15 +107,18 @@ Phân tích khoan dung: không có khối hợp lệ thì sổ không đổi; kh
 - `must_fix` và `verify` mới **thay thế** các mục cũ; mục vắng mặt coi như đã đóng. [V]
 - `do_not` và `pitfalls` **tích lũy**, khử trùng không phân biệt hoa thường, giữ tối đa 8 mục gần nhất. [V]
 - `goal` và `done_when`: nếu lượt mới không nhắc, giữ nguyên lượt trước. Mục `done_when` không có trạng thái tường minh kế thừa trạng thái của mục cùng văn bản ở lượt trước, mặc định `open`. Chỉ advisor đổi được trạng thái. [V]
+- `awaiting_user` theo phản hồi mới nhất: `true` được đặt; vắng hoặc `false` bị xóa. Cờ chỉ cho lượt kết thúc, không đóng mục.
 - Ảnh hưởng: im lặng không đóng mục tiêu; chỉ advisor đóng. [V] (theo docstring và đoạn `merge`)
 
 ### 5.3 Đóng mục bằng bằng chứng
 Ở chế độ `evidence`, advisor đề xuất đóng mục bằng danh sách `closed` với `{id, evidence}`. Chỉ mục có cả id và bằng chứng không rỗng mới được tính. Mục đóng phải đã mở từ trước và không bị nêu lại trong phản hồi hiện tại. Nếu lượt review không được phê duyệt, các đề xuất đóng không được lưu lại. [V]
 
 ### 5.4 Cổng hoàn tất (done gate)
-Điều kiện cổng hoàn tất = còn mục `must_fix`/`verify` (và tùy chọn: còn `done_when` chưa `met`). [V]
+Điều kiện cổng hoàn tất = phiên ở chế độ `coding`, chưa hết trần tư vấn, và hoặc còn `done_when` chưa `met` (khi bật), hoặc còn mục `must_fix`/`verify` cùng `awaiting_user` không phải `true`. Cờ `awaiting_user` chỉ bỏ qua phần chặn do finding mở; các điều kiện `done_when` giữ nguyên. Loop breaker và cờ này chỉ tác động cổng hoàn tất; quy tắc đóng mục bằng bằng chứng, cổng commit và cổng goal giữ nguyên.
 
-Thông điệp chặn yêu cầu executor cho từng mục hoặc thừa nhận không làm. Ở chế độ evidence, executor không tự đóng mục: bằng chứng chỉ đưa mục về "đã sửa nhưng chưa review". [V]
+Cùng một trạng thái sổ (tập id mục mở, số lượt dùng, mốc cập nhật sổ, bước làm việc, file đã ghi) chỉ bị chặn một lần trong lượt; lần kết thúc kế tiếp không có tiến triển sẽ không steer nữa. Trần `done_gate_max_blocks_per_turn` (mặc định 3) giới hạn tổng số lần chặn trong một lượt ngay cả khi có tiến triển. Cả hai trường hợp đều cho lượt kết thúc và không đóng mục.
+
+Thông điệp chặn yêu cầu executor xử lý từng mục; nếu một mục cần quyết định người dùng, nêu một lần và kết thúc lượt. Ở chế độ evidence, executor không tự đóng mục: bằng chứng chỉ đưa mục về "đã sửa nhưng chưa review".
 
 ## 6. Review và cổng cam kết
 
@@ -165,7 +172,7 @@ Tham số: `focus` bị cắt ở 500 ký tự; `files` tối đa 5 đường d�
 - Một completion một lượt, không công cụ, trên runtime của preset. `max_tokens` lấy từ cấu hình; trần thời gian cứng là `timeout_seconds`. Quá hạn tính là thất bại.
 - Mức suy luận: chỉ áp khi phiên có override; không thì giữ mức của preset.
 - Nếu có khóa phiên, lời gọi mang mã phiên riêng `advisor:<khóa phiên>`. Nhờ đó nhà cung cấp định tuyến cache theo khóa mà không dùng chung hoặc đẩy cache của executor.
-- **Từ chối "ngữ cảnh mỏng"**: khi không được phép mỏng và run hiện tại không có kết quả công cụ nào ngoài nhóm không-bằng-chứng, toàn phiên có dưới 3 kết quả công cụ như vậy, và run có dưới 6000 ký tự, thì trả `insufficient_context`, miễn phí (không tính lượt) và đánh dấu "đã từ chối sớm" để lần sau được chấp nhận. Được phép mỏng khi: brainstorm, room review, đã từ chối sớm, đã dùng ít nhất một lần, hoặc người dùng yêu cầu advisor rõ ràng. Nhóm không-bằng-chứng: `advisor`, `message`, `memory_search`, `update_goal`, `create_goal`, `room_state`, `room_delegate`, `agents_list`, `workflow_run`, `mark_context_wasted`.
+- **Từ chối "ngữ cảnh mỏng"**: khi không được phép mỏng và run hiện tại không có kết quả công cụ nào ngoài nhóm không-bằng-chứng, toàn phiên có dưới 3 kết quả công cụ như vậy, và run có dưới 6000 ký tự, thì trả `insufficient_context`, miễn phí (không tính lượt) và đánh dấu "đã từ chối sớm" để lần sau được chấp nhận. Được phép mỏng khi: brainstorm, room review, đã từ chối sớm, đã dùng ít nhất một lần, hoặc người dùng yêu cầu advisor rõ ràng. Nhóm không-bằng-chứng: `advisor`, `ask_user_question`, `message`, `memory_search`, `update_goal`, `create_goal`, `room_state`, `room_delegate`, `agents_list`, `workflow_run`, `mark_context_wasted`.
 - **Cầu chì** theo khóa mô hình: từ lần lỗi thứ hai trở đi, mô hình bị khóa 30 phút; một lần thành công xóa bộ đếm. Khóa đang mở thì trả `advisor_unavailable`, không gọi. "Thất bại" gồm: ngoại lệ, quá hạn, `finish_reason` lỗi, nội dung rỗng. Cầu chì dùng chung với bước distill workflow. Cầu chì, danh sách consult đang chạy (cho WebUI) và các scope đang giữ chỉ nằm trong bộ nhớ tiến trình, không bền qua khởi động lại.
 - "Run hiện tại" là phần transcript kể từ tin người dùng thật cuối cùng (không tính lượt tự động do harness chèn).
 
@@ -179,7 +186,7 @@ Tham số: `focus` bị cắt ở 500 ký tự; `files` tối đa 5 đường d�
 
 **Mẫu đầu ra** (`output_template` bật, không brainstorm): thứ tự cố định: Verdict; Goal; Definition of done (3 đến 6 điều kiện, mỗi điều kiện nêu cách kiểm chứng); How to (tối đa 8 bước); Risks/Do not (tối đa 4); Unverified. Không đủ thông tin để nêu điều kiện thì ghi vào Unverified, không bịa. Mức dài khoảng 400 từ; khi không dùng mẫu, khoảng 300 từ.
 
-**Khối sổ cuối** (khi `ledger` bật, không brainstorm): yêu cầu đúng một khối JSON trong fence ở cuối. Dạng đơn giản gồm `verdict`, `must_fix`, `do_not`, `verify`, `pitfalls`, `next_checkpoint`; dạng mẫu thêm `goal`, `done_when` (`text`, `check`, `status`), `steps`, `unverified`. Quy tắc gửi cho reviewer: `must_fix` và `verify` chỉ gồm mục còn mở, lặp nguyên văn mục chưa giải quyết từ "Open advisor ledger" và bỏ mục đã xong, reviewer là bên duy nhất đóng mục; `done_when` gửi đầy đủ mỗi lần và chỉ đặt `met` khi có bằng chứng; `do_not`, `pitfalls` là thứ cần tránh cho cả phiên; mỗi mục khoảng 160 ký tự, tối đa 6 mục mỗi danh sách, 8 bước. Dạng chính sách `evidence` thêm mảng `closed` gồm `{id, evidence}`: một phát hiện trong "Open review findings" chỉ đóng khi reviewer thêm mục `closed` với bằng chứng, bỏ sót không đóng, và việc đóng chỉ tính khi verdict là `proceed` và không còn gì mở.
+**Khối sổ cuối** (khi `ledger` bật, không brainstorm): yêu cầu đúng một khối JSON trong fence ở cuối. Dạng đơn giản gồm `verdict`, `awaiting_user` (tùy chọn), `must_fix`, `do_not`, `verify`, `pitfalls`, `next_checkpoint`; dạng mẫu thêm `goal`, `done_when` (`text`, `check`, `status`), `steps`, `unverified`. Quy tắc gửi cho reviewer: `must_fix` và `verify` chỉ gồm mục còn mở, lặp nguyên văn mục chưa giải quyết từ "Open advisor ledger" và bỏ mục đã xong, reviewer là bên duy nhất đóng mục; `done_when` gửi đầy đủ mỗi lần và chỉ đặt `met` khi có bằng chứng; `awaiting_user` chỉ đặt `true` khi bước tiếp theo cần quyết định người dùng và executor không thể tiếp tục, và cờ này không đóng mục cũng như không bỏ qua cổng commit, goal hay `done_when`; `do_not`, `pitfalls` là thứ cần tránh cho cả phiên; mỗi mục khoảng 160 ký tự, tối đa 6 mục mỗi danh sách, 8 bước. Dạng chính sách `evidence` thêm mảng `closed` gồm `{id, evidence}`: một phát hiện trong "Open review findings" chỉ đóng khi reviewer thêm mục `closed` với bằng chứng, bỏ sót không đóng, và việc đóng chỉ tính khi verdict là `proceed` và không còn gì mở.
 
 ### 7.3 Bằng chứng do harness thu
 
@@ -233,7 +240,7 @@ Thu ở chế độ tốt-nhất-có-thể: mọi lỗi bị nuốt, không bao 
 Trạng thái nằm trong một ô riêng của trạng thái coworker của session, có số phiên bản (hiện là 2). Quy tắc chuẩn hóa mỗi lần đọc:
 - Ô thuộc phiên bản cũ: bỏ trạng thái review, cổng, phê duyệt người dùng và manifest, giữ preset, chế độ và số đếm.
 - Mục review không phải dạng đối tượng: bỏ. Manifest quá 500 đường dẫn: đánh dấu `unknown`.
-- Khi số tin của phiên ít hơn số tin đã thấy lần trước (người dùng `/new` giữ metadata nhưng xóa tin), ngân sách đi theo transcript và bị reset: số lượt dùng, cờ từ chối sớm, lịch sử, cờ người dùng yêu cầu, id kẹt, sổ, ghi chú, bộ đếm bước, cờ checkpoint, cổng gần nhất, scope đã kết luận và toàn bộ trạng thái review. Preset, chế độ và epoch được giữ.
+- Khi số tin của phiên ít hơn số tin đã thấy lần trước (ví dụ compaction), trạng thái theo transcript được reset nhưng sổ, số lượt dùng và phê duyệt người dùng được giữ lại. Các trường bị xóa gồm cờ từ chối sớm, lịch sử, cờ người dùng yêu cầu, id kẹt, ghi chú, bộ đếm bước, cờ checkpoint, cổng gần nhất, scope đã kết luận và toàn bộ trạng thái review. Preset, chế độ và epoch được giữ.
 
 Các trường: preset ghi đè (`off` là tắt), chế độ, mức suy luận ghi đè, trần tổng ghi đè (0 đến 200; trong baseline chỉ thấy chỗ đọc, không thấy đường ghi, xem ghi chú ở phần quy tắc), epoch, số lượt dùng, cờ từ chối sớm, cờ người dùng yêu cầu, bộ đếm bước làm việc, sổ, cờ checkpoint đã bắn, ghi chú theo kết quả công cụ (tối đa 60), id kẹt (tối đa 50), lịch sử hỏi–đáp (6), lần tư vấn gần nhất, review, cổng, phê duyệt người dùng, scope đã kết luận (20), mốc lượt, gợi ý nhắc, manifest đã gợi ý.
 

@@ -86,6 +86,8 @@ export interface AdvisorConfigInput {
   output_template?: boolean
   /** Whether an unmet done_when item also holds the completion gate. */
   done_gate_done_when?: boolean
+  /** Maximum done-gate blocks in one turn before the driver releases the gate. */
+  done_gate_max_blocks_per_turn?: number
   /** Whether mid-run checkpoint notes are enabled. */
   mid_run_checkpoints?: boolean
   /** Whether completing a goal requires an advisory review. */
@@ -181,6 +183,8 @@ export interface Config {
   output_template: Volatile<boolean>
   /** Whether an unmet done_when item also holds the completion gate. */
   done_gate_done_when: Volatile<boolean>
+  /** Maximum done-gate blocks in one turn before the driver releases the gate. */
+  done_gate_max_blocks_per_turn: Volatile<number>
   /** Whether mid-run checkpoint notes are enabled. */
   mid_run_checkpoints: Volatile<boolean>
   /** Whether completing a goal requires an advisory review. */
@@ -250,6 +254,7 @@ export interface ResolvedAdvisorConfig {
   readonly evidence_pack: boolean
   readonly output_template: boolean
   readonly done_gate_done_when: boolean
+  readonly done_gate_max_blocks_per_turn: number
   readonly mid_run_checkpoints: boolean
   readonly goal_complete_gate: boolean
   readonly consult_failure_threshold: number
@@ -296,6 +301,7 @@ export const ADVISOR_CONFIG_DEFAULTS: Required<Omit<AdvisorConfigInput, 'models'
   evidence_pack: true,
   output_template: false,
   done_gate_done_when: false,
+  done_gate_max_blocks_per_turn: 3,
   mid_run_checkpoints: true,
   goal_complete_gate: true,
   consult_failure_threshold: 2,
@@ -374,6 +380,7 @@ export const ConfigSchema: z<AdvisorConfigInput, Config> = z.object({
   evidence_pack: z.boolean().default(true).volatile(),
   output_template: z.boolean().default(false).volatile(),
   done_gate_done_when: z.boolean().default(false).volatile(),
+  done_gate_max_blocks_per_turn: z.number().step(1).min(1).max(20).default(3).volatile(),
   mid_run_checkpoints: z.boolean().default(true).volatile(),
   goal_complete_gate: z.boolean().default(true).volatile(),
   consult_failure_threshold: z.number().step(1).min(1).max(10).default(2).volatile(),
@@ -478,6 +485,7 @@ export function resolveAdvisorConfig(config: AdvisorConfigInput = {}): ResolvedA
     evidence_pack: config.evidence_pack ?? d.evidence_pack,
     output_template: outputTemplate,
     done_gate_done_when: doneGateDoneWhen,
+    done_gate_max_blocks_per_turn: requireRange('done_gate_max_blocks_per_turn', config.done_gate_max_blocks_per_turn ?? d.done_gate_max_blocks_per_turn, 1, 20),
     mid_run_checkpoints: config.mid_run_checkpoints ?? d.mid_run_checkpoints,
     goal_complete_gate: config.goal_complete_gate ?? d.goal_complete_gate,
     consult_failure_threshold: requireRange('consult_failure_threshold', config.consult_failure_threshold ?? d.consult_failure_threshold, 1, 10),
@@ -622,6 +630,7 @@ export function readAdvisorInput(config: Config): AdvisorConfigInput {
     evidence_pack: config.evidence_pack.get(),
     output_template: config.output_template.get(),
     done_gate_done_when: config.done_gate_done_when.get(),
+    done_gate_max_blocks_per_turn: config.done_gate_max_blocks_per_turn.get(),
     mid_run_checkpoints: config.mid_run_checkpoints.get(),
     goal_complete_gate: config.goal_complete_gate.get(),
     consult_failure_threshold: config.consult_failure_threshold.get(),

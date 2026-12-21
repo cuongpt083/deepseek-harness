@@ -31,6 +31,8 @@ Set `preset` to a key in `models`, where each entry names the concrete `{ provid
 
 Every numeric field is validated at load with an explicit range and message naming the field. Config mistakes fail load instead of silently falling back to defaults. The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-advisor) is the exhaustive field list.
 
+`done_gate_max_blocks_per_turn` defaults to `3` and bounds completion-gate blocks in one turn. A repeated done-gate decision with the same open findings and no new work, consult, or ledger update releases the turn after the first block; the per-turn cap releases it even after progress. A ledger `awaiting_user: true` suppresses the done gate's open-finding block and pacing nudges until the next real user message; it does not close findings or bypass commitment, goal, or `done_when` rules.
+
 ### Service operations
 
 `ctx.advisor.stateOf(sessionOrAgent)` reads boot-normalized state without appending events; `ledgerOf`, `policyFor`, `admit`, `classifyAction`, `evaluateReview`, and `setMode` expose the pure decisions.
@@ -39,7 +41,7 @@ When `ctx.commands` is mounted, the package also registers the `/advisor` slash 
 
 ### Events and projections
 
-The durable vocabulary is `advisor/session`, `advisor/mode`, `advisor/reset`, `advisor/consult-prompt`, `advisor/consult-result`, `advisor/consult-declined`, `advisor/ledger`, `advisor/review`, `advisor/user-approval`, `advisor/user-approval-consumed`, `advisor/tool-note`, `advisor/nudge`, `advisor/gate`, `advisor/stuck`, `advisor/checkpoint`, and `advisor/scope-concluded`. All are log-only at the current Session format version; `advisor/tool-note` is the only `@messageProjection` event and is also exported from `./tool-note` for detached replay. The host-only `advisor` projection has state version 1 and folds every field at any log cut. In-flight scopes and circuit-breaker counters live in process memory and are released on every exit path.
+The durable vocabulary is `advisor/session`, `advisor/mode`, `advisor/reset`, `advisor/consult-prompt`, `advisor/consult-result`, `advisor/consult-declined`, `advisor/ledger`, `advisor/review`, `advisor/user-approval`, `advisor/user-approval-consumed`, `advisor/tool-note`, `advisor/nudge`, `advisor/gate`, `advisor/stuck`, `advisor/checkpoint`, and `advisor/scope-concluded`. All are log-only at the current Session format version; `advisor/tool-note` is the only `@messageProjection` event and is also exported from `./tool-note` for detached replay. `advisor/reset` clears transcript-scoped state while preserving preset, mode, epoch, the ledger, the spent consult count, and stored user approvals. The host-only `advisor` projection has state version 2 and folds every field at any log cut. In-flight scopes and circuit-breaker counters live in process memory and are released on every exit path.
 
 -----
 
@@ -93,7 +95,7 @@ The service mints one boot id per process instance. Readings normalize a review 
 
 #### What the model sees
 
-`consult()` sends one auxiliary request with a deterministic reviewer system prompt (role instructions, output-template or length rules, and ledger JSON rules) and a user prompt ordered as `<executor_context>` (executor system prompt and bounded transcript), optional `<harness_evidence>`, the open advisor ledger, the `Request` focus, a word-limit sentence, and a final JSON-block reminder. The exact user prompt, evidence text, focus, files, provider, model, and transcript count are recorded on `advisor/consult-prompt` before the call, and the complete response is recorded on `advisor/consult-result`. The reviewer system prompt is built from the same config and mode, so the request is byte-reconstructable from durable events.
+`consult()` sends one auxiliary request with a deterministic reviewer system prompt (role instructions, output-template or length rules, and ledger JSON rules, including the optional `awaiting_user` field) and a user prompt ordered as `<executor_context>` (executor system prompt and bounded transcript), optional `<harness_evidence>`, the open advisor ledger, the `Request` focus, a word-limit sentence, and a final JSON-block reminder. The exact user prompt, evidence text, focus, files, provider, model, and transcript count are recorded on `advisor/consult-prompt` before the call, and the complete response is recorded on `advisor/consult-result`. The reviewer system prompt is built from the same config and mode, so the request is byte-reconstructable from durable events.
 
 #### Token effect
 
@@ -107,7 +109,7 @@ Independent model request keyed by `advisor:<sessionId>` so reviewer cache does 
 
 #### What the model sees
 
-Pacing and discussion nudges are `user/message` events whose source kind is `advisor` and whose text starts with the fixed `[advisor-nudge]` marker; the exact text and marker are also recorded in `advisor/nudge`. Completion, commitment, and goal gates steer or deny with the exact recorded `advisor/gate` message, including the full open-finding list for a done gate and `advisor_review_required` for a blocked goal completion. `advisor/tool-note` events append byte-stable notes (stuck failure, checkpoint, mid-run) to the derived content of earlier `tool/result` messages without changing the original durable message. Commitment gates may also emit `ctx.approval` asks and record one-shot user approvals.
+Pacing and discussion nudges are `user/message` events whose source kind is `advisor` and whose text starts with the fixed `[advisor-nudge]` marker; the exact text and marker are also recorded in `advisor/nudge`. Completion, commitment, and goal gates steer or deny with the exact recorded `advisor/gate` message, including the full open-finding list for a done gate and `advisor_review_required` for a blocked goal completion. A done gate is skipped while the ledger awaits the user and is released after one unchanged-state block or the configured per-turn cap; the gate message asks the executor to state a user-dependent blocker once and end its turn. `advisor/tool-note` events append byte-stable notes (stuck failure, checkpoint, mid-run) to the derived content of earlier `tool/result` messages without changing the original durable message. Commitment gates may also emit `ctx.approval` asks and record one-shot user approvals.
 
 #### Token effect
 

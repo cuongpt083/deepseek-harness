@@ -223,13 +223,14 @@ export function buildReviewerSystemPrompt(mode: AdvisorMode, config: ResolvedAdv
   }
   if (config.ledger) {
     const shape = config.output_template
-      ? '{"verdict":"proceed|revise|stop","goal":"...","done_when":[{"text":"...","check":"...","status":"open|met|unknown"}],"steps":["..."],"unverified":["..."],"must_fix":["..."],"do_not":["..."],"verify":["..."],"pitfalls":["..."],"next_checkpoint":"before_write:<glob>|after_exec:<regex>|after_steps:<2..200>"}'
-      : '{"verdict":"proceed|revise|stop","must_fix":["..."],"do_not":["..."],"verify":["..."],"pitfalls":["..."],"next_checkpoint":"before_write:<glob>|after_exec:<regex>|after_steps:<2..200>"}'
+      ? '{"verdict":"proceed|revise|stop","awaiting_user":true|false,"goal":"...","done_when":[{"text":"...","check":"...","status":"open|met|unknown"}],"steps":["..."],"unverified":["..."],"must_fix":["..."],"do_not":["..."],"verify":["..."],"pitfalls":["..."],"next_checkpoint":"before_write:<glob>|after_exec:<regex>|after_steps:<2..200>"}'
+      : '{"verdict":"proceed|revise|stop","awaiting_user":true|false,"must_fix":["..."],"do_not":["..."],"verify":["..."],"pitfalls":["..."],"next_checkpoint":"before_write:<glob>|after_exec:<regex>|after_steps:<2..200>"}'
     lines.push(
       'End your response with exactly one ```json fenced block containing the advisor ledger:',
       shape,
       'Rules: must_fix and verify contain only still-open items; repeat unresolved items verbatim from "Open advisor ledger" and omit finished items — only the advisor closes ledger items.',
       'done_when must be sent in full every time and may be marked met only with evidence. do_not and pitfalls are session-wide things to avoid. Keep each item around 160 characters, at most 6 items per list and 8 steps.',
+      'awaiting_user is optional: set it true only when the next step requires a user decision and the executor cannot proceed. It lets the executor end its turn; it does not close findings and does not bypass commit, goal, or done_when gates.',
     )
     if (config.output_template) {
       lines.push('next_checkpoint is optional and must be one of before_write:<glob>, after_exec:<regex>, or after_steps:<n> with 2 <= n <= 200.')

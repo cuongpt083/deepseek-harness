@@ -141,6 +141,11 @@ export function applyAdvisorProjection(
       const next = mutable(state)
       next.consultedInRun = false
       next.turnUsed = 0
+      if (next.ledger.awaiting_user === true) {
+        const ledger = { ...next.ledger }
+        delete ledger.awaiting_user
+        next.ledger = ledger
+      }
       return next
     }
     case 'advisor/session': {
@@ -165,6 +170,9 @@ export function applyAdvisorProjection(
       next.mode = state.mode
       next.epoch = state.epoch
       if (state.reasoningEffort !== undefined) next.reasoningEffort = state.reasoningEffort
+      next.used = state.used
+      next.ledger = structuredClone(state.ledger)
+      next.approvals = structuredClone(state.approvals)
       return next
     }
     case 'advisor/consult-prompt': {
@@ -329,7 +337,7 @@ export function applyAdvisorProjection(
 /** Host-only projection definition folded by `ctx.sessionProjections`. */
 export const advisorProjection: ProjectionDefinition<'advisor', AdvisorProjectionState> = {
   key: 'advisor',
-  stateVersion: 1,
+  stateVersion: 2,
   stateSchema,
   init: () => emptyAdvisorState(),
   apply: applyAdvisorProjection,

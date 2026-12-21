@@ -31,6 +31,8 @@ kind: "package-reference"
 
 每个数字字段都在加载时校验并给出带字段名的明确范围与消息。配置错误使加载失败而不是静默回退到默认值。生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-advisor)是完整字段列表。
 
+`done_gate_max_blocks_per_turn` 默认值为 `3`，限制单个回合内的完成关卡阻止次数。若账本仍开放同一组发现且没有新的工作、咨询或账本更新，重复的完成关卡在首次阻止后即放行回合；达到每回合上限时即使有新进展也放行。账本中的 `awaiting_user: true` 会抑制完成关卡的开放发现阻止与节奏提示，直到下一条真实用户消息；它不会关闭发现，也不会绕过提交、目标或 `done_when` 规则。
+
 ### 服务操作
 
 `ctx.advisor.stateOf(sessionOrAgent)` 无副作用读取按启动归一化的状态；`ledgerOf`、`policyFor`、`admit`、`classifyAction`、`evaluateReview` 与 `setMode` 暴露纯决策。
@@ -39,7 +41,7 @@ kind: "package-reference"
 
 ### 事件与投影
 
-持久词汇为 `advisor/session`、`advisor/mode`、`advisor/reset`、`advisor/consult-prompt`、`advisor/consult-result`、`advisor/consult-declined`、`advisor/ledger`、`advisor/review`、`advisor/user-approval`、`advisor/user-approval-consumed`、`advisor/tool-note`、`advisor/nudge`、`advisor/gate`、`advisor/stuck`、`advisor/checkpoint` 与 `advisor/scope-concluded`。所有事件在当前 Session 格式版本下都是仅日志；`advisor/tool-note` 是唯一的 `@messageProjection` 事件，并从 `./tool-note` 导出以供分离回放使用。仅宿主的 `advisor` 投影状态版本为 1，在任意日志切点折叠所有字段。进行中的 scope 与熔断计数器保存在进程内存中，并在每条退出路径释放。
+持久词汇为 `advisor/session`、`advisor/mode`、`advisor/reset`、`advisor/consult-prompt`、`advisor/consult-result`、`advisor/consult-declined`、`advisor/ledger`、`advisor/review`、`advisor/user-approval`、`advisor/user-approval-consumed`、`advisor/tool-note`、`advisor/nudge`、`advisor/gate`、`advisor/stuck`、`advisor/checkpoint` 与 `advisor/scope-concluded`。所有事件在当前 Session 格式版本下都是仅日志；`advisor/tool-note` 是唯一的 `@messageProjection` 事件，并从 `./tool-note` 导出以供分离回放使用。`advisor/reset` 清除按 transcript 作用域的状态，同时保留 preset、模式、epoch、账本、已用咨询次数与已存用户授权。仅宿主的 `advisor` 投影状态版本为 2，在任意日志切点折叠所有字段。进行中的 scope 与熔断计数器保存在进程内存中，并在每条退出路径释放。
 
 -----
 
@@ -93,7 +95,7 @@ kind: "package-reference"
 
 #### 模型看到的内容
 
-`consult()` 发送一次辅助请求，包含确定性评审系统提示词（角色说明、输出模板或长度规则、账本 JSON 规则）与按顺序排列的用户提示词：`<executor_context>`（执行器系统提示词与有界 transcript）、可选 `<harness_evidence>`、打开的顾问账本、`Request` 焦点、字数限制句与最终 JSON 块提醒。精确的用户提示词、证据文本、焦点、文件、provider、模型与 transcript 计数在调用前记录在 `advisor/consult-prompt`，完整响应记录在 `advisor/consult-result`。评审系统提示词由相同配置与模式构建，因此请求可从持久事件逐字节重建。
+`consult()` 发送一次辅助请求，包含确定性评审系统提示词（角色说明、输出模板或长度规则、账本 JSON 规则，包括可选的 `awaiting_user` 字段）与按顺序排列的用户提示词：`<executor_context>`（执行器系统提示词与有界 transcript）、可选 `<harness_evidence>`、打开的顾问账本、`Request` 焦点、字数限制句与最终 JSON 块提醒。精确的用户提示词、证据文本、焦点、文件、provider、模型与 transcript 计数在调用前记录在 `advisor/consult-prompt`，完整响应记录在 `advisor/consult-result`。评审系统提示词由相同配置与模式构建，因此请求可从持久事件逐字节重建。
 
 #### Token 影响
 
@@ -107,7 +109,7 @@ kind: "package-reference"
 
 #### 模型看到的内容
 
-节奏与讨论提示是来源类型为 `advisor` 的 `user/message` 事件，文本以固定 `[advisor-nudge]` 标记开头；精确文本与标记也记录在 `advisor/nudge`。完成、提交与目标关卡以记录的精确 `advisor/gate` 消息 steer 或拒绝，其中完成关卡列出全部未关闭发现，目标完成被阻止时返回 `advisor_review_required`。`advisor/tool-note` 事件将字节稳定的注记（卡住失败、检查点、运行中）追加到较早 `tool/result` 消息的推导内容，而不改变原持久消息。提交关卡也可能发出 `ctx.approval` 询问并记录一次性用户授权。
+节奏与讨论提示是来源类型为 `advisor` 的 `user/message` 事件，文本以固定 `[advisor-nudge]` 标记开头；精确文本与标记也记录在 `advisor/nudge`。完成、提交与目标关卡以记录的精确 `advisor/gate` 消息 steer 或拒绝，其中完成关卡列出全部未关闭发现，目标完成被阻止时返回 `advisor_review_required`。账本等待用户时跳过完成关卡；同一状态首次阻止后或达到每回合上限时放行回合。关卡消息要求执行器在发现依赖用户决定时说明一次阻碍并结束回合。`advisor/tool-note` 事件将字节稳定的注记（卡住失败、检查点、运行中）追加到较早 `tool/result` 消息的推导内容，而不改变原持久消息。提交关卡也可能发出 `ctx.approval` 询问并记录一次性用户授权。
 
 #### Token 影响
 
