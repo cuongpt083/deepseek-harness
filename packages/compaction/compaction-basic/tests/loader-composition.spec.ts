@@ -12,6 +12,7 @@ import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import BasicCompactionEngine from '@deepseek-ai/dsh-compaction-basic'
+import { resolveCompactSpec, resolveTargetPolicy } from '@deepseek-ai/dsh-compaction-basic/src/config.ts'
 import ToolResultPruner from '@deepseek-ai/dsh-compaction-tool-result-pruner'
 
 let root: string | undefined
@@ -58,6 +59,28 @@ async function loadYaml(lines: readonly string[]): Promise<Context> {
 }
 
 describe('real Loader composition', () => {
+  it('inherits the global budget and implicit retention through Loader normalization', async () => {
+    const loaded = await loadYaml([
+      "- name: '@deepseek-ai/dsh-llm'",
+      "- name: '@deepseek-ai/dsh-session-store'",
+      "- name: '@deepseek-ai/dsh-session-data-persisted'",
+      "- name: '@deepseek-ai/dsh-session-projection'",
+      "- name: '@deepseek-ai/dsh-token-meter'",
+      "- name: '@deepseek-ai/dsh-compaction-basic'",
+      '  config:',
+      '    budgetTokens: 160000',
+      '    modelPolicies:',
+      '      - provider: mock',
+      '        model: large',
+      '        thresholdRatio: 0.7',
+    ])
+    const compact = loaded.compaction as BasicCompactionEngine
+    const target = { provider: 'mock', model: 'large' }
+    expect(compact.budgetFor(target)).toEqual({ budgetTokens: 160_000, automatic: true })
+    expect(resolveCompactSpec(resolveTargetPolicy(compact.config, target), 1_000_000, 0))
+      .toMatchObject({ thresholdTokens: 160_000, retainTokens: 36_571 })
+  })
+
   it('loads the shipped token-meter, pruning, and compaction-basic YAML order', async () => {
     const loaded = await loadYaml([
       "- name: '@deepseek-ai/dsh-llm'",

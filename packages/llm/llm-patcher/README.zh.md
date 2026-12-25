@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 摘要
+## 概述
 
 `dsh-llm-patcher` 是 Anthropic OAuth patcher 代理的传输无关引擎，提供可序列化的查找/替换规则、请求与响应转换、事件感知的 SSE 重组器，以及修补 Anthropic Messages 流量的本地回环 HTTP 代理。它不注册 Cordis 服务或模型可见工具；`dsh-llm-anthropic-oauth` 提供方负责其配置、生命周期与 OAuth 凭据。
 
@@ -78,7 +78,7 @@ kind: "package-reference"
 - **Node fetch 会提供默认 Accept 头** — 删除 `accept` 的请求头规则会从重建的请求头集合中移除它，但出站 `fetch` 调用在该头缺失时会添加 `accept: */*`。
 
 <a id="dev-note"></a>
-### 开发说明
+### 开发备注
 
 <details>
 <summary>维护者工作上下文 — 点击展开</summary>

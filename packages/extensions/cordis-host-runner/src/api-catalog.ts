@@ -992,6 +992,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Abstract compaction service. Implementations own trigger policy, retention, and summarization, and may consume a separate measurement service. A successful run replaces the selected surface span with one summary node and prevents concurrent compaction of the same session. The replacement user message uses compactCheckpointSource with the transaction identity so consumers recognize and correlate it independently of the backend. Load one implementation per context as `ctx.compaction`.',
     methods: [
       {
+        signature: 'budgetFor(target: { readonly provider: string; readonly model: string }): { readonly budgetTokens: number; readonly automatic: boolean } | undefined',
+        description: 'Read the configured soft budget for a routed model, if this backend exposes one. The budget is not necessarily the actual compaction threshold.',
+        parameters: [{ name: 'target', description: 'exact provider and model.' }],
+        returns: 'the budget and automatic-policy state, or undefined when unavailable.',
+      },
+      {
         signature: 'abstract compactIfNeeded( agent: CompactionAgentContext, trigger: CompactionTrigger, signal: AbortSignal, ): Promise<CompactionResult | null>',
         description: 'Consider automatic compaction for one explicit trigger. Pressure policy uses the latest durable routed request, while context-overflow policy may force a useful balanced reduction even below the normal threshold. Return `null` when no safe range can be compacted. A single oversized retained unit or request envelope cannot be repaired through surface compaction.',
         parameters: [{ name: 'agent', description: 'agent context owning the session surface and routing options.' }, { name: 'trigger', description: 'normal pressure or provider-confirmed context overflow.' }, { name: 'signal', description: 'cancellation signal; model-backed implementations must forward it.' }],
@@ -1230,6 +1236,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'picks', description: 'the items, each with the digest its preview gave it.' }],
         returns: 'one outcome per pick, in the order of the picks.',
         throws: ['RemoteError `connectors/refused` when the profile cannot keep custom servers, or the server rows cannot be read.'],
+      },
+    ],
+  },
+  {
+    key: 'contextBudget',
+    summary: 'Read-only Remote service behind `ctx.remote.contextBudget`.',
+    description: 'Read-only Remote service behind `ctx.remote.contextBudget`.\n\nA stream follows one explicit Session identity from a current baseline and emits again when its route, live Agent, preset composition, or compaction policy changes. It reads only a live Agent already registered for the same Session; it never asks a Session controller to resume or open one.',
+    methods: [
+      {
+        signature: '@Remote({ mode: \'stream\', resources: { session: (sessionId: SessionId) => sessionId } }) async *watch(sessionId: SessionId, signal: AbortSignal): AsyncIterable<ContextBudgetView>',
+        description: 'Follow the configured soft budget of one Session\'s routed model.',
+        parameters: [{ name: 'sessionId', description: 'explicit Session identity the caller must be allowed to read.' }, { name: 'signal', description: 'caller cancellation; ends the stream and its Host listeners.' }],
+        returns: 'the current budget view, then one view whenever it changes.',
       },
     ],
   },
@@ -8216,7 +8235,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AnthropicOAuthModelView',
-    declaration: 'export interface AnthropicOAuthModelView {\n    readonly id: string;\n    readonly label: string;\n    readonly description: string;\n    readonly contextWindow: number;\n}',
+    declaration: 'export interface AnthropicOAuthModelView {\n    readonly id: string;\n    readonly label: string;\n    readonly description: string;\n    readonly contextWindow: number;\n    readonly maxOutputTokens?: number | null;\n    readonly contextWindowSource?: \'api\' | \'fallback\';\n    readonly capabilities?: import(\'./catalog.ts\').ModelCapabilities | null;\n}',
   },
   {
     name: 'AnthropicOAuthPatcherView',
@@ -8983,12 +9002,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ContentBlockType = keyof ContentBlockMap;',
   },
   {
+    name: 'ContextBudgetView',
+    declaration: 'export interface ContextBudgetView {\n    readonly budgetTokens?: number;\n    readonly automatic?: boolean;\n}',
+  },
+  {
     name: 'ContextOptimizerFreezeStatus',
     declaration: 'export interface ContextOptimizerFreezeStatus {\n    readonly lastAction?: SystemFreezeAction;\n    readonly holds: number;\n    readonly adopts: number;\n}',
   },
   {
     name: 'ContextOptimizerPressure',
-    declaration: 'export interface ContextOptimizerPressure {\n    readonly tokens: number;\n    readonly pressureTokens?: number;\n    readonly contextWindow?: number;\n    readonly ratio?: number;\n    readonly level: \'unknown\' | \'normal\' | \'soft\' | \'hard\';\n}',
+    declaration: 'export interface ContextOptimizerPressure {\n    readonly tokens: number;\n    readonly pressureTokens?: number;\n    readonly contextWindow?: number;\n    readonly budget?: {\n        readonly budgetTokens: number;\n        readonly automatic: boolean;\n    };\n    readonly ratio?: number;\n    readonly level: \'unknown\' | \'normal\' | \'soft\' | \'hard\';\n}',
   },
   {
     name: 'ContextOptimizerStatus',
@@ -11569,6 +11592,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'Model',
     declaration: 'export interface Model {\n    current(): Readonly<ModelSelection> | undefined;\n    select(selection: Readonly<ModelSelection>): void;\n}',
+  },
+  {
+    name: 'ModelCapabilities',
+    declaration: 'export interface ModelCapabilities {\n    readonly thinking: Readonly<Record<\'adaptive\' | \'enabled\' | \'disabled\' | \'between_tools\', boolean | null>>;\n    readonly effort: Readonly<Record<\'low\' | \'medium\' | \'high\' | \'max\', boolean | null>>;\n    readonly imageInput: boolean | null;\n    readonly pdfInput: boolean | null;\n    readonly contextManagement: boolean | null;\n}',
   },
   {
     name: 'ModelCatalog',

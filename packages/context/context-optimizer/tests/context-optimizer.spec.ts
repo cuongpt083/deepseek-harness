@@ -612,6 +612,32 @@ describe('optimizer service cold decisions (AC-96)', () => {
     expect(status.decisions).toBe(0)
     expect(agent.session.seq).toBe(before)
   })
+
+  it('reports soft-budget pressure while retaining the technical context capacity', async () => {
+    const { ctx, agent } = await setup({ enabled: true })
+    const session = agent.session
+    appendTurn(session, 1, 'hello')
+    session.append('request/header', {
+      header: { config: { provider: 'mock', model: 'mock' } },
+      reason: 'initial',
+    })
+    session.append('request/context', { provider: 'mock', model: 'mock', contextWindow: 10_000 })
+    const withdrawCompaction = ctx.provide('compaction', {
+      budgetFor: () => ({ budgetTokens: 10, automatic: true }),
+    } as never)
+    onTestFinished(withdrawCompaction)
+    const status = ctx.contextOptimizer.statusFor(session)
+    expect(status.pressure.contextWindow).toBe(10_000)
+    expect(status.pressure.budget).toEqual({ budgetTokens: 10, automatic: true })
+    expect(status.pressure.ratio).toBe(status.pressure.tokens / 10)
+    expect(status.pressure.level).toBe('hard')
+    ctx.set('compaction', {
+      budgetFor: () => ({ budgetTokens: 10, automatic: false }),
+    } as never)
+    const manual = ctx.contextOptimizer.statusFor(session)
+    expect(manual.pressure).toMatchObject({ contextWindow: 10_000, budget: { budgetTokens: 10, automatic: false } })
+    expect(manual.pressure.ratio).toBe(manual.pressure.tokens / 10_000)
+  })
 })
 
 describe('context optimizer live settings', () => {

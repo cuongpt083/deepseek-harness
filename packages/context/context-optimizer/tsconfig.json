@@ -21,6 +21,12 @@
       "path": "../../core/agent"
     },
     {
+      "path": "../../preset/agent-preset-registry"
+    },
+    {
+      "path": "../../compaction/compaction/tsconfig.host.json"
+    },
+    {
       "path": "../../core/session"
     },
     {

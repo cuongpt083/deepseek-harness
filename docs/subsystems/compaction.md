@@ -148,6 +148,14 @@ Abstract compaction service. Implementations own trigger policy, retention, and 
 
 ```ts cordis-catalog
 /**
+ * Read the configured soft budget for a routed model, if this backend exposes one.
+ * The budget is not necessarily the actual compaction threshold.
+ * @param target - exact provider and model.
+ * @returns the budget and automatic-policy state, or undefined when unavailable.
+ */
+budgetFor(target: { readonly provider: string; readonly model: string }): { readonly budgetTokens: number; readonly automatic: boolean } | undefined
+
+/**
  * Consider automatic compaction for one explicit trigger. Pressure policy
  * uses the latest durable routed request, while context-overflow policy may
  * force a useful balanced reduction even below the normal threshold. Return

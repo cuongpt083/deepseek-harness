@@ -1,10 +1,11 @@
 /** Anthropic OAuth model catalog parsing, caching, stale fallback, and auth rejection. */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AnthropicOAuthCatalog, fallbackModels, parseAnthropicOAuthModels, type AnthropicOAuthModel } from '../src/catalog.ts'
 import { AnthropicOAuthError } from '../src/oauth.ts'
 
 const token = { access: 'a', refresh: 'r', expires: 9_999_999_999_999 }
 const oauth = { getToken: vi.fn(async () => token) }
+afterEach(() => vi.unstubAllGlobals())
 
 const remoteModels: AnthropicOAuthModel[] = [
   { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', description: 'remote', contextWindow: 200_000 },
@@ -23,18 +24,54 @@ describe('parseAnthropicOAuthModels', () => {
         null,
       ],
     })
-    expect(models).toEqual([
+    expect(models.map(({ maxOutputTokens: _max, capabilities: _caps, contextWindowSource: _source, ...model }) => model)).toEqual([
       { id: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', description: 'Balanced Anthropic model via subscription OAuth.', contextWindow: 200_000 },
       { id: 'claude-opus-4-5', label: 'Custom Opus', description: 'Frontier Anthropic model via subscription OAuth.', contextWindow: 123 },
       { id: 'custom-model', label: 'custom-model', description: 'custom', contextWindow: 42_000 },
     ])
-    expect(parseAnthropicOAuthModels([{ model: 'x' }])).toEqual([{ id: 'x', label: 'x', description: '', contextWindow: 200_000 }])
+    expect(parseAnthropicOAuthModels([{ model: 'x' }])).toMatchObject([{ id: 'x', label: 'x', description: '', contextWindow: 200_000, maxOutputTokens: null, capabilities: null }])
     expect(parseAnthropicOAuthModels({ data: 'nope' })).toEqual([])
     expect(parseAnthropicOAuthModels(undefined)).toEqual([])
+  })
+
+  it('parses documented limits and nullable capability flags', () => {
+    const [model] = parseAnthropicOAuthModels({ data: [{
+      id: 'x',
+      max_input_tokens: 50000,
+      context_window: 100,
+      max_tokens: 4096,
+      capabilities: {
+        thinking: { types: { between_tools: { supported: false } } },
+        effort: { low: { supported: true }, max: null },
+        image_input: { supported: false },
+      },
+    }] })
+    expect(model).toMatchObject({
+      contextWindow: 50000,
+      maxOutputTokens: 4096,
+      capabilities: {
+        thinking: { between_tools: false, adaptive: null },
+        effort: { low: true, max: null },
+        imageInput: false,
+        pdfInput: null,
+      },
+    })
   })
 })
 
 describe('AnthropicOAuthCatalog', () => {
+  it('collects every page and rejects a repeated cursor', async () => {
+    const fetch = vi.fn(async (input: URL) => {
+      if (!input.searchParams.has('after_id')) return Response.json({ data: [{ id: 'one' }], has_more: true, last_id: 'one' })
+      return Response.json({ data: [{ id: 'two' }], has_more: false, last_id: 'two' })
+    })
+    vi.stubGlobal('fetch', fetch)
+    const catalog = new AnthropicOAuthCatalog(oauth)
+    expect((await catalog.get('one', undefined)).models.map(model => model.id)).toEqual(['one', 'two'])
+    expect(fetch.mock.calls[1]?.[0].searchParams.get('after_id')).toBe('one')
+    fetch.mockImplementation(async () => Response.json({ data: [{ id: 'one' }], has_more: true, last_id: 'one' }))
+    expect((await catalog.get('other', undefined)).source).toBe('fallback')
+  })
   it('serves remote models, then fresh cache, then stale cache, then fallback', async () => {
     let now = 1_000_000
     const fetchModels = vi.fn(async () => remoteModels)

@@ -5,7 +5,7 @@
  * @module @deepseek-ai/dsh-llm-anthropic-oauth
  */
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { LlmError, resolveImageAttachmentAccess } from '@deepseek-ai/dsh-llm'
@@ -80,6 +80,9 @@ function modelView(model: AnthropicOAuthModel): AnthropicOAuthModelView {
     label: model.label,
     description: model.description,
     contextWindow: model.contextWindow,
+    maxOutputTokens: model.maxOutputTokens ?? null,
+    contextWindowSource: model.contextWindowSource ?? 'fallback',
+    capabilities: model.capabilities ?? null,
   }
 }
 
@@ -93,16 +96,17 @@ function modelProfileModels(models: readonly AnthropicOAuthModel[]): Array<{
   name: string
   contextWindow: number
   maxTokens: number
-  input: ['text', 'image']
+  input: Array<'text' | 'image'>
   reasoningEfforts: Record<string, string | null>
 }> {
   return models.map(model => ({
     id: model.id,
     name: model.label,
     contextWindow: model.contextWindow,
-    maxTokens: MODEL_MAX_TOKENS,
-    input: ['text', 'image'],
-    reasoningEfforts: { off: null, low: 'low', medium: 'medium', high: 'high', max: 'max' },
+    maxTokens: Math.min(MODEL_MAX_TOKENS, model.maxOutputTokens ?? MODEL_MAX_TOKENS),
+    input: model.capabilities?.imageInput === false ? ['text'] : ['text', 'image'],
+    reasoningEfforts: Object.fromEntries(Object.entries({ off: null, low: 'low', medium: 'medium', high: 'high', max: 'max' })
+      .filter(([effort]) => effort === 'off' || model.capabilities?.effort[effort as 'low' | 'medium' | 'high' | 'max'] !== false)),
   }))
 }
 
@@ -174,6 +178,7 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
   private readonly refresher: ProactiveRefresher
   private stopped = false
   private reauthRequired = false
+  private credentialKey: string | undefined
 
   /**
    * @param ctx - owning Host context.
@@ -213,7 +218,11 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
       resolveApiKey: () => this.resolveApiKey(),
       auth,
       prepareHeaders: (_request, headers) => this.prepareHeaders(headers),
-      preparePayload: (request, payload) => prepareClaudePayload(request, payload),
+      preparePayload: (request, payload) => prepareClaudePayload(
+        request,
+        payload,
+        this.models.find(model => model.id === request.model)?.capabilities,
+      ),
       resolveAttachments: () => ctx.get('attachments'),
       resolveImageAccess: (attachments, ref) => resolveImageAttachmentAccess(
         attachments, hostPath => ctx.get('fs')?.processPathFromHostPath(hostPath), ref,
@@ -230,14 +239,14 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
     }])
     ctx.llm.registerModelDiscovery(this.settingsNs, async (request, signal) => {
       if (request.provider !== undefined && request.provider !== PROVIDER) return []
-      const snapshot = await this.catalog.get(this.catalogKey(), this.config.proxy.get(), signal)
+      const snapshot = await this.readCatalog(signal)
       this.applyCatalog(snapshot.models, snapshot.source)
       return snapshot.models.map(model => ({
         id: model.id,
         name: model.label,
         contextWindow: model.contextWindow,
-        maxTokens: MODEL_MAX_TOKENS,
-        inputModalities: ['text', 'image'],
+        maxTokens: Math.min(MODEL_MAX_TOKENS, model.maxOutputTokens ?? MODEL_MAX_TOKENS),
+        inputModalities: model.capabilities?.imageInput === false ? ['text'] : ['text', 'image'],
       }))
     })
     ctx.authorization.registerFlow({
@@ -276,8 +285,31 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
     for (const wake of [...this.watchers]) wake()
   }
 
-  private catalogKey(): string {
-    return this.config.proxy.get() ?? ''
+  private async catalogKey(): Promise<{ key: string; changed: boolean }> {
+    const token = await this.oauth.loadToken()
+    const identity = createHash('sha256').update(token?.refresh ?? token?.access ?? '').digest('hex')
+    const key = JSON.stringify([identity, this.config.proxy.get() ?? ''])
+    const changed = this.credentialKey !== undefined && this.credentialKey !== key
+    if (changed) {
+      this.catalog.invalidate()
+      this.applyCatalog(fallbackModels(), 'fallback')
+      this.changed()
+    }
+    this.credentialKey = key
+    return { key, changed }
+  }
+
+  private async readCatalog(signal?: AbortSignal): Promise<import('./catalog.ts').AnthropicOAuthCatalogSnapshot> {
+    try {
+      await this.oauth.getToken(signal === undefined ? {} : { signal })
+    } catch (_tokenUnavailable) {
+      // Catalog discovery classifies token failures and chooses stale or fallback models.
+    }
+    const { key } = await this.catalogKey()
+    const snapshot = await this.catalog.get(key, this.config.proxy.get(), signal)
+    const current = await this.catalogKey()
+    if (key !== current.key) return { models: this.models, source: this.modelSource, fetchedAt: Date.now() }
+    return snapshot
   }
 
   private applyCatalog(models: readonly AnthropicOAuthModel[], source: 'remote' | 'cache' | 'stale' | 'fallback'): boolean {
@@ -299,9 +331,11 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
    * @param signal - request cancellation.
    */
   private async ensureModelKnown(provider: string, model: string, signal?: AbortSignal): Promise<void> {
-    if (provider !== PROVIDER || this.models.some(entry => entry.id === model)) return
+    if (provider !== PROVIDER) return
+    const { changed } = await this.catalogKey()
+    if (!changed && this.models.some(entry => entry.id === model)) return
     signal?.throwIfAborted()
-    const snapshot = await this.catalog.get(this.catalogKey(), this.config.proxy.get(), signal)
+    const snapshot = await this.readCatalog(signal)
     signal?.throwIfAborted()
     if (this.applyCatalog(snapshot.models, snapshot.source)) this.changed()
   }
@@ -519,6 +553,7 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
       if (outcome.status === 'authorized') {
         this.reauthRequired = false
         this.catalog.invalidate()
+        this.applyCatalog(fallbackModels(), 'fallback')
         void this.refreshModels().catch(() => undefined)
       }
     }, (error: unknown) => {
@@ -623,6 +658,8 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
     await this.cancelSignIn()
     await this.oauth.logout()
     this.catalog.invalidate()
+    this.applyCatalog(fallbackModels(), 'fallback')
+    this.credentialKey = undefined
     this.signIn = undefined
     this.reauthRequired = false
     this.changed()
@@ -635,7 +672,7 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
    */
   @Remote
   async refreshModels(): Promise<AnthropicOAuthStatusView> {
-    const snapshot = await this.catalog.get(this.catalogKey(), this.config.proxy.get())
+    const snapshot = await this.readCatalog()
     this.applyCatalog(snapshot.models, snapshot.source)
     this.changed()
     return this.status()

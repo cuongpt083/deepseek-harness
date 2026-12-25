@@ -6,9 +6,11 @@ import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createDocumentPortal } from '@deepseek-ai/dsh-client-ui-renderer/src/client/document-portal.tsx'
 import { en as commonEn, zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/index.ts'
 import { ContextMeter, type ContextMeterProps } from '../src/client/skeleton/ContextMeter.tsx'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { contextOccupancy } from '../src/client/context-occupancy.ts'
 import css from '../src/client/skeleton/ContextMeter.module.css'
-import { en, zh } from '../src/client/locales.ts'
+import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
+import { contextBudgetAddress } from '../src/client/context-budget.ts'
 
 afterEach(cleanup)
 
@@ -19,6 +21,7 @@ const t = makeTranslate(zh, commonZh) as ContextMeterProps['t']
 const tEn = makeTranslate(en, commonEn) as ContextMeterProps['t']
 
 const BREAKDOWN = { systemTokens: 120, toolsTokens: 21_500, messageTokens: 477_000 }
+const SID = 's1' as SessionId
 
 const segmentClass = css.segment
 if (segmentClass === undefined) throw new Error('segment class missing from ContextMeter.module.css')
@@ -27,20 +30,67 @@ function projections(values: Record<string, unknown>): ContextMeterProps['usePro
   return (key: string) => values[key]
 }
 
+function resources(values: Record<string, unknown>): ContextMeterProps['useResource'] {
+  return ((key: string) => {
+    if (key === '' || values.contextBudget === undefined) {
+      return { status: 'none', value: undefined, failure: undefined }
+    }
+    if (values.contextBudgetStatus === 'failed') {
+      return { status: 'failed', value: values.contextBudget, failure: undefined }
+    }
+    return { status: 'live', value: values.contextBudget, failure: undefined }
+  }) as ContextMeterProps['useResource']
+}
+
 function meter(values: Record<string, unknown>, translate: ContextMeterProps['t'] = t) {
-  return render(<ContextMeter useProjection={projections(values)} t={translate} Portal={Portal} />)
+  return render(
+    <ContextMeter
+      useProjection={projections(values)}
+      useResource={resources(values)}
+      sessionId={SID}
+      t={translate}
+      Portal={Portal}
+    />,
+  )
 }
 
 describe('ContextMeter', () => {
   it('computes occupancy only when both a numerator and capacity are known', () => {
     expect(contextOccupancy({ pressureTokens: 32_000, projectedTokens: 6_000, contextWindow: 128_000 }))
-      .toEqual({ percent: 5, usedTokens: 6_000, contextWindow: 128_000 })
+      .toEqual({ percent: 5, fill: 5, usedTokens: 6_000, limitTokens: 128_000, limitKind: 'capacity' })
     expect(contextOccupancy({ pressureTokens: 32_000, contextWindow: 128_000 }))
-      .toEqual({ percent: 25, usedTokens: 32_000, contextWindow: 128_000 })
+      .toEqual({ percent: 25, fill: 25, usedTokens: 32_000, limitTokens: 128_000, limitKind: 'capacity' })
     expect(contextOccupancy({ pressureTokens: 32_000 })).toBeNull()
     expect(contextOccupancy({ contextWindow: 128_000 })).toBeNull()
     expect(contextOccupancy(undefined)).toBeNull()
-    expect(contextOccupancy({ pressureTokens: 300_000, contextWindow: 128_000 })?.percent).toBe(100)
+    expect(contextOccupancy({ pressureTokens: 300_000, contextWindow: 128_000 }))
+      .toEqual({ percent: 100, fill: 100, usedTokens: 300_000, limitTokens: 128_000, limitKind: 'capacity' })
+  })
+
+  it('uses an active automatic budget as the denominator and keeps raw values above 100', () => {
+    expect(contextOccupancy(
+      { pressureTokens: 76_800, contextWindow: 1_000_000 },
+      { budgetTokens: 128_000, automatic: true },
+    )).toEqual({ percent: 60, fill: 60, usedTokens: 76_800, limitTokens: 128_000, limitKind: 'budget' })
+    expect(contextOccupancy(
+      { pressureTokens: 150_000, contextWindow: 1_000_000 },
+      { budgetTokens: 128_000, automatic: true },
+    )).toEqual({ percent: 117, fill: 100, usedTokens: 150_000, limitTokens: 128_000, limitKind: 'budget' })
+    expect(contextOccupancy(
+      { pressureTokens: 150_000, contextWindow: 200_000 },
+      { budgetTokens: 300_000, automatic: true },
+    )).toEqual({ percent: 75, fill: 75, usedTokens: 150_000, limitTokens: 200_000, limitKind: 'capacity' })
+  })
+
+  it('keeps technical capacity as the denominator when automatic compaction is off', () => {
+    expect(contextOccupancy(
+      { pressureTokens: 150_000, contextWindow: 1_000_000 },
+      { budgetTokens: 128_000, automatic: false },
+    )).toEqual({ percent: 15, fill: 15, usedTokens: 150_000, limitTokens: 1_000_000, limitKind: 'capacity' })
+    expect(contextOccupancy(
+      { pressureTokens: 150_000 },
+      { budgetTokens: 128_000, automatic: false },
+    )).toEqual({ percent: 117, fill: 100, usedTokens: 150_000, limitTokens: 128_000, limitKind: 'budget' })
   })
 
   it('renders nothing until both pressure and capacity are known', () => {
@@ -146,21 +196,153 @@ describe('ContextMeter', () => {
       contextPressure: { pressureTokens: 32_000, contextWindow: 128_000 },
       contextBreakdown: BREAKDOWN,
     }
-    const view = render(<ContextMeter useProjection={(key: string) => values[key]} t={t} Portal={Portal} />)
+    const view = render(
+      <ContextMeter
+        useProjection={(key: string) => values[key]}
+        useResource={resources(values)}
+        sessionId={SID}
+        t={t}
+        Portal={Portal}
+      />,
+    )
     fireEvent.click(view.getByRole('button', { name: '上下文已用 25%' }))
     expect(view.queryByRole('dialog')).not.toBeNull()
 
     values = { contextPressure: { pressureTokens: 32_000 }, contextBreakdown: BREAKDOWN }
-    view.rerender(<ContextMeter useProjection={(key: string) => values[key]} t={t} Portal={Portal} />)
+    view.rerender(
+      <ContextMeter
+        useProjection={(key: string) => values[key]}
+        useResource={resources(values)}
+        sessionId={SID}
+        t={t}
+        Portal={Portal}
+      />,
+    )
     expect(view.container.textContent).toBe('')
 
     values = {
       contextPressure: { pressureTokens: 32_000, contextWindow: 128_000 },
       contextBreakdown: BREAKDOWN,
     }
-    view.rerender(<ContextMeter useProjection={(key: string) => values[key]} t={t} Portal={Portal} />)
+    view.rerender(
+      <ContextMeter
+        useProjection={(key: string) => values[key]}
+        useResource={resources(values)}
+        sessionId={SID}
+        t={t}
+        Portal={Portal}
+      />,
+    )
     expect(view.getByRole('button', { name: '上下文已用 25%' }).getAttribute('aria-expanded')).toBe('false')
     expect(view.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows the live budget ratio, raw >100%, and separate budget, threshold, and capacity rows', () => {
+    const view = meter({
+      contextPressure: { pressureTokens: 150_000, contextWindow: 1_000_000 },
+      contextBudget: { budgetTokens: 128_000, automatic: true },
+      contextBreakdown: BREAKDOWN,
+    })
+    const trigger = view.getByRole('button', { name: '上下文预算已用 117%' })
+    fireEvent.click(trigger)
+    const panel = view.queryByRole('dialog')!
+    expect(panel.textContent).toContain('~150K / 128K')
+    expect(panel.textContent).toContain('117%')
+    expect(panel.textContent).toContain('上下文预算128K')
+    expect(panel.textContent).toContain('压缩阈值自动；可能在预算前触发')
+    expect(panel.textContent).toContain('模型容量1M')
+  })
+
+  it('shows the configured budget and its raw ratio while capacity stays the headline when automatic compaction is off', () => {
+    const view = meter({
+      contextPressure: { pressureTokens: 150_000, contextWindow: 1_000_000 },
+      contextBudget: { budgetTokens: 128_000, automatic: false },
+    })
+    fireEvent.click(view.getByRole('button', { name: '上下文已用 15%' }))
+    const panel = view.queryByRole('dialog')!
+    expect(panel.textContent).toContain('~150K / 1M')
+    expect(panel.textContent).toContain('上下文预算128K · 117%')
+    expect(panel.textContent).toContain('压缩阈值自动压缩已关闭')
+    expect(panel.textContent).toContain('模型容量1M')
+  })
+
+  it('ignores a failed budget resource and falls back to technical capacity', () => {
+    const view = meter({
+      contextPressure: { pressureTokens: 150_000, contextWindow: 1_000_000 },
+      contextBudget: { budgetTokens: 128_000, automatic: true },
+      contextBudgetStatus: 'failed',
+    })
+    fireEvent.click(view.getByRole('button', { name: '上下文已用 15%' }))
+    const panel = view.queryByRole('dialog')!
+    expect(panel.textContent).toContain('~150K / 1M')
+    expect(panel.textContent).not.toContain('上下文预算128K')
+  })
+
+  it('re-reads the live budget when the Session changes', () => {
+    const sessionA = 'session-a' as SessionId
+    const sessionB = 'session-b' as SessionId
+    const budgets = new Map([
+      [contextBudgetAddress(sessionA), { budgetTokens: 128_000, automatic: true }],
+      [contextBudgetAddress(sessionB), { budgetTokens: 256_000, automatic: true }],
+    ])
+    const useResource = ((address: string) => {
+      const value = budgets.get(address)
+      return value === undefined
+        ? { status: 'none', value: undefined, failure: undefined }
+        : { status: 'live', value, failure: undefined }
+    }) as ContextMeterProps['useResource']
+    const pressure = { pressureTokens: 150_000, contextWindow: 1_000_000 }
+    const view = render(
+      <ContextMeter
+        useProjection={projections({ contextPressure: pressure })}
+        useResource={useResource}
+        sessionId={sessionA}
+        t={t}
+        Portal={Portal}
+      />,
+    )
+    expect(view.getByRole('button', { name: '上下文预算已用 117%' })).toBeTruthy()
+    view.rerender(
+      <ContextMeter
+        useProjection={projections({ contextPressure: pressure })}
+        useResource={useResource}
+        sessionId={sessionB}
+        t={t}
+        Portal={Portal}
+      />,
+    )
+    expect(view.getByRole('button', { name: '上下文预算已用 59%' })).toBeTruthy()
+  })
+
+  it('renders a budget ratio when capacity is missing and omits the capacity row', () => {
+    const view = meter({
+      contextPressure: { pressureTokens: 150_000 },
+      contextBudget: { budgetTokens: 128_000, automatic: true },
+    })
+    fireEvent.click(view.getByRole('button', { name: '上下文预算已用 117%' }))
+    const panel = view.queryByRole('dialog')!
+    expect(panel.textContent).toContain('~150K / 128K')
+    expect(panel.textContent).toContain('上下文预算128K')
+    expect(panel.textContent).not.toContain('模型容量')
+  })
+
+  it('defines the context budget copy in all eight locales', () => {
+    const dictionaries = [zh, en, ja, es, fr, de, ru, pt]
+    const keys = [
+      'context.budgetAria',
+      'context.budgetUsed',
+      'context.budget',
+      'context.capacity',
+      'context.threshold',
+      'context.thresholdAutomatic',
+      'context.thresholdManual',
+      'context.percent',
+    ] as const
+    for (const dictionary of dictionaries) {
+      for (const key of keys) {
+        expect(dictionary[key]).toBeTruthy()
+      }
+    }
   })
 
   it('closes on outside pointerdown and Escape — but not inside clicks', () => {

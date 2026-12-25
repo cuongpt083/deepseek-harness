@@ -37,6 +37,18 @@
     },
     {
       "path": "../../compaction/compaction-image-offload"
+    },
+    {
+      "path": "../../core/agent"
+    },
+    {
+      "path": "../../preset/agent-preset-registry"
+    },
+    {
+      "path": "../../typert/protocol"
+    },
+    {
+      "path": "../../core/tools"
     }
   ]
 }

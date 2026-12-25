@@ -6,6 +6,10 @@ export interface AnthropicOAuthModelView {
   readonly label: string
   readonly description: string
   readonly contextWindow: number
+  /** Maximum output tokens reported by the API, or null when unknown. */
+  readonly maxOutputTokens?: number | null
+  readonly contextWindowSource?: 'api' | 'fallback'
+  readonly capabilities?: import('./catalog.ts').ModelCapabilities | null
 }
 
 /** Interactive sign-in phase. */

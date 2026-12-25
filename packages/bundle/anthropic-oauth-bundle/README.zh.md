@@ -68,7 +68,7 @@ kind: "package-bundle"
 - **激活变更需要重启 profile** — 安装或移除组合包会改变 profile 的插件行，并在 profile 重启后生效。
 
 <a id="dev-note"></a>
-### 开发说明
+### 开发备注
 
 <details>
 <summary>维护者上下文 — 点击展开</summary>

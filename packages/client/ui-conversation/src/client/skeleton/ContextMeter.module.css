@@ -158,6 +158,12 @@
   margin: 6px 0 0;
 }
 
+.meta {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--dsw-alias-border-l3);
+}
+
 .row {
   display: flex;
   align-items: center;

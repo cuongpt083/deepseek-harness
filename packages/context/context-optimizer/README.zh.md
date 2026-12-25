@@ -45,6 +45,8 @@ kind: "package-reference"
 
 在每一步之前，缓存变冷时，优化器先请求 `ctx.contextWaste.dropForSession(session, { cold: true })`（若可用），使已标记配对仍使用 `context/wasted-drop`。随后它从排除自身先前投影的基线表面计算完整决策，并追加一条 `context/optimize` 事件，携带 `{ decisionId, reason: 'cache-cold', marker, policy, trimAnchorSeq, droppedSeq, rewritten, restored }`。`stateOf(session)` 读取 `{ latched, trimAnchorSeq, droppedSeq, rewrittenSeq, decisions }` 而不追加；`statusFor(session)` 额外提供待生效标志、计数、token-meter 压力和冻结计数器，也不追加。
 
+启用自动压缩时，压力状态使用实时 Agent 最近一次路由请求的已配置软压缩预算，并受报告的模型容量限制；否则使用报告的模型容量。可选 `budget` 字段也报告自动压缩是否关闭。预算不等同于实际压缩阈值，后者可能更低。没有实时归属 Agent、路由请求或支持预算的后端时，预算不可用。
+
 `context/optimize` 是 `@messageProjection` 事件。其纯投影为被取代的优化器变更恢复基线内容，为重写应用精确确定性替换内容，并清空被丢弃消息，同时保留消息身份、全部先前持久事件和其他插件投影。
 
 -----

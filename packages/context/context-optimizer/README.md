@@ -45,6 +45,8 @@ Mount the plugin beside `ctx.sessions`, `ctx.sessionProjections`, `ctx.systemPro
 
 Before each step, when the cache is cold, the optimizer first asks `ctx.contextWaste.dropForSession(session, { cold: true })` when available so marked pairs still use `context/wasted-drop`. It then computes a complete decision from the baseline surface excluding its own earlier projection and appends one `context/optimize` event with `{ decisionId, reason: 'cache-cold', marker, policy, trimAnchorSeq, droppedSeq, rewritten, restored }`. `stateOf(session)` reads `{ latched, trimAnchorSeq, droppedSeq, rewrittenSeq, decisions }` without appending; `statusFor(session)` adds pending flags, counts, token-meter pressure, and freeze counters without appending.
 
+Pressure status uses the live Agent's configured soft compaction budget for its latest routed request, limited by the reported model capacity, when automatic compaction is enabled; otherwise it uses the reported model capacity. The optional `budget` field also reports when automatic compaction is disabled. The budget is not the exact compaction threshold, which can be lower. Without a live owning Agent, routed request, or budget-capable backend, the budget is unavailable.
+
 `context/optimize` is a `@messageProjection` event. Its pure projection restores baseline content for superseded optimizer changes, applies exact deterministic replacement content for rewrites, and empties dropped messages, preserving message identities, all prior durable events, and other plugin projections.
 
 -----

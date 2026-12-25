@@ -162,6 +162,36 @@ describe('AnthropicOAuthCard', () => {
 })
 
 describe('AnthropicOAuthPage', () => {
+  it('distinguishes reported limits, fallback estimates and unknown capabilities', () => {
+    const status = statusState().status!
+    render(<AnthropicOAuthPage {...pageProps({
+      status: {
+        ...status,
+        signedIn: true,
+        state: 'signed-in',
+        models: [
+          {
+            id: 'reported', label: 'Reported model', description: '', contextWindow: 1_000_000,
+            contextWindowSource: 'api', maxOutputTokens: 32_000,
+            capabilities: {
+              thinking: { adaptive: true, enabled: null, disabled: false, between_tools: null },
+              effort: { low: true, medium: null, high: false, max: null },
+              imageInput: true, pdfInput: false, contextManagement: null,
+            },
+          },
+          { id: 'fallback', label: 'Fallback model', description: '', contextWindow: 200_000, contextWindowSource: 'fallback' },
+        ],
+      },
+    })} />)
+    fireEvent.click(screen.getByText('Reported model'))
+    fireEvent.click(screen.getByText('Fallback model'))
+    expect(screen.getByText('1,000,000 · Reported by API')).toBeTruthy()
+    expect(screen.getByText('200,000 · Fallback estimate')).toBeTruthy()
+    expect(screen.getByText('32,000')).toBeTruthy()
+    expect(screen.getByText('adaptive: Supported · enabled: Unknown · disabled: Not supported · between_tools: Unknown')).toBeTruthy()
+    expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0)
+  })
+
   it('renders OAuth controls and every patcher field', () => {
     render(<AnthropicOAuthPage {...pageProps()} />)
     expect(screen.getByRole('heading', { name: 'Anthropic OAuth', level: 2 })).toBeTruthy()

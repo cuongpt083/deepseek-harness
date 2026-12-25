@@ -18,7 +18,8 @@ describe('Claude thinking-off modes', () => {
   it('uses between_tools for Sonnet 5.5 and adaptive low for always-on families', () => {
     expect(claudeThinkingOffMode('claude-sonnet-5-5')).toBe('between_tools')
     expect(claudeThinkingOffMode('anthropic/claude-sonnet-5-5')).toBe('between_tools')
-    expect(claudeThinkingOffMode('claude-sonnet-5-6')).toBe('between_tools')
+    expect(claudeThinkingOffMode('claude-sonnet-5-6')).toBe('adaptive_low')
+    expect(claudeThinkingOffMode('claude-sonnet-5-7')).toBeUndefined()
     expect(claudeThinkingOffMode('claude-opus-5-5')).toBe('adaptive_low')
     expect(claudeThinkingOffMode('claude-fable-5-1')).toBe('adaptive_low')
     expect(claudeThinkingOffMode('claude-fable-5-2')).toBe('adaptive_low')
@@ -67,5 +68,35 @@ describe('Claude payload preparation', () => {
     const payload = { thinking: { type: 'disabled' } }
     expect(prepareClaudePayload(request('claude-sonnet-4-6'), payload)).toBeUndefined()
     expect(prepareClaudePayload({ ...request('claude-sonnet-5-5'), api: 'openai-completions' }, payload)).toBeUndefined()
+  })
+
+  it('uses reported capabilities for the thinking-off mode and unknown flags fall back to the model rule', () => {
+    const capabilities = (thinking: Partial<Record<'adaptive' | 'enabled' | 'disabled' | 'between_tools', boolean | null>>) => ({
+      thinking: { adaptive: null, enabled: null, disabled: null, between_tools: null, ...thinking },
+      effort: { low: null, medium: null, high: null, max: null },
+      imageInput: null, pdfInput: null, contextManagement: null,
+    })
+    expect(prepareClaudePayload(
+      request('claude-sonnet-5-6', 'off'),
+      { thinking: { type: 'disabled' } },
+      capabilities({ adaptive: true }),
+    )).toEqual({ thinking: { type: 'adaptive' }, output_config: { effort: 'low' } })
+    expect(prepareClaudePayload(
+      request('claude-sonnet-5-5', 'off'),
+      { thinking: { type: 'disabled' } },
+      capabilities({ between_tools: false }),
+    )).toBeUndefined()
+    expect(prepareClaudePayload(
+      request('claude-sonnet-5-6', 'off'),
+      { thinking: { type: 'disabled' } },
+      capabilities({ disabled: true }),
+    )).toEqual({ thinking: { type: 'disabled' } })
+  })
+
+  it('does not add between_tools for Sonnet 5.6 with absent effort', () => {
+    for (const effort of [undefined, 'off'] as const) {
+      expect(prepareClaudePayload(request('claude-sonnet-5-6', effort), { thinking: { type: 'disabled' }, temperature: 0.7 })).toEqual({ thinking: { type: 'adaptive' }, output_config: { effort: 'low' } })
+    }
+    expect(prepareClaudePayload(request('claude-sonnet-5-6', 'medium'), { thinking: { type: 'adaptive' }, temperature: 0.7 })).toEqual({ thinking: { type: 'adaptive' } })
   })
 })

@@ -106,6 +106,32 @@ describe('config resolution', () => {
 })
 
 describe('provider registration', () => {
+  it('keeps a catalog across access-token rotation and refreshes it after a different grant', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = new URL(requestUrl(input))
+      if (url.pathname.endsWith('/v1/models')) {
+        return Response.json({ data: [{ id: 'claude-account-model', display_name: 'Account model', max_input_tokens: 500_000 }] })
+      }
+      return new Response('unexpected', { status: 500 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { ctx, provider } = await host()
+    const writeGrant = (access: string, refresh: string) => ctx.credentials.modifyRecord(ANTHROPIC_OAUTH_KEY, async () => ({
+      kind: 'grant',
+      payload: { access, refresh, expires: Date.now() + 3_600_000 },
+    }))
+    await writeGrant('access-1', 'refresh-1')
+    await provider.refreshModels()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await writeGrant('access-2', 'refresh-1')
+    await provider.refreshModels()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await writeGrant('access-3', 'refresh-2')
+    const status = await provider.refreshModels()
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(status.models).toMatchObject([{ id: 'claude-account-model', contextWindow: 500_000, contextWindowSource: 'api' }])
+  })
+
   it('registers the adapter, configurable provider, and authorization flow with fallback models', async () => {
     const { ctx, provider } = await host()
     expect(ctx.llm.listProviders().map(row => row.id)).toEqual(['anthropic-oauth'])
@@ -176,6 +202,7 @@ describe('provider registration', () => {
           data: [
             { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', context_window: 1_000_000 },
             { id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', context_window: 1_000_000 },
+            { id: 'claude-sonnet-5-6', display_name: 'Claude Sonnet 5.6', max_input_tokens: 800_000, max_tokens: 4096 },
           ],
         }), { status: 200 })
       }
@@ -214,6 +241,9 @@ describe('provider registration', () => {
       output_config: { effort: 'low' },
     })
     expect(messageBodies[1]).not.toHaveProperty('temperature')
+    expect(await drain('claude-sonnet-5-6')).toBe('stop')
+    expect(messageBodies[2]).toMatchObject({ model: 'claude-sonnet-5-6', thinking: { type: 'adaptive' }, output_config: { effort: 'low' } })
+    expect((await ctx.llm.resolveModelInfo('anthropic-oauth', 'claude-sonnet-5-6')).defaultMaxTokens).toBe(4096)
   })
 
   it('replays signed Sonnet 5.5 thinking blocks on a tool round with thinking off', async () => {
@@ -327,7 +357,7 @@ describe('OAuth sign-in through the Remote service', () => {
     const state = new URL(signIn.url ?? '').searchParams.get('state') ?? ''
     const exchanging = await provider.submitSignInCode(`http://localhost/callback?code=abc&state=${state}`)
     expect(exchanging.signIn?.phase).toBe('exchanging')
-    const signedIn = await waitFor(() => provider.status(), value => value.signedIn)
+    const signedIn = await waitFor(() => provider.status(), value => value.signIn?.phase === 'succeeded')
     expect(signedIn).toMatchObject({ signedIn: true, state: 'signed-in', signIn: { phase: 'succeeded' } })
     expect(tokenBodies[0]).toMatchObject({ grant_type: 'authorization_code', code: 'abc', state })
     expect(await ctx.credentials.readRecord(ANTHROPIC_OAUTH_KEY)).toMatchObject({ kind: 'grant', payload: { access: 'access-1', refresh: 'refresh-1' } })

@@ -103,6 +103,7 @@ function conversationTarget(
 }
 
 const thresholdRatioSchema = z.number()
+const budgetTokensSchema = z.number().step(1).min(1)
 const headroomTokensSchema = z.number().step(1).min(0)
 const retainRatioSchema = z.number()
 const retainTokensSchema = z.number().step(1).min(0)
@@ -115,6 +116,7 @@ const maxOverflowRetriesSchema = z.number().step(1).min(0)
 const modelPolicy: z<ModelCompactPolicyConfig> = z.object({
   provider: z.string().required(),
   model: z.string().required(),
+  budgetTokens: budgetTokensSchema,
   thresholdRatio: thresholdRatioSchema,
   headroomTokens: headroomTokensSchema,
   retainRatio: retainRatioSchema,
@@ -138,6 +140,7 @@ export class BasicCompactionEngine extends CompactionEngine {
   static inject = ['llm', 'tokenMeter', 'sessions', 'sessionProjections']
 
   static Config: z<BasicCompactionConfig> = z.object({
+    budgetTokens: budgetTokensSchema,
     thresholdRatio: thresholdRatioSchema,
     headroomTokens: headroomTokensSchema,
     retainRatio: retainRatioSchema,
@@ -170,6 +173,14 @@ export class BasicCompactionEngine extends CompactionEngine {
   /** Fail plugin activation when the answered-route projection cannot register. */
   protected async [Service.init](): Promise<void> {
     await this.answeredRoute
+  }
+
+  /** Report the configured soft budget for the exact routed target. */
+  override budgetFor(target: { readonly provider: string; readonly model: string }): {
+    readonly budgetTokens: number
+    readonly automatic: boolean
+  } {
+    return { budgetTokens: resolveTargetPolicy(this.config, target).budgetTokens, automatic: this.config.auto }
   }
 
   /**

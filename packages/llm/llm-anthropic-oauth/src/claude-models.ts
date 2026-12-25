@@ -8,11 +8,6 @@ import type { PiAiRequestPayloadContext } from '@deepseek-ai/dsh-llm-pi-ai'
 
 const CLAUDE_MODEL_VERSION = /claude-(?<family>[a-z]+)-(?<major>\d+)(?:-(?<minor>\d{1,2})(?=-|$))?/u
 
-/** Sonnet 5.5 turns thinking off with `between_tools` instead of `disabled`. */
-const BETWEEN_TOOLS_MIN_VERSIONS: Readonly<Record<string, readonly [number, number]>> = {
-  sonnet: [5, 5],
-}
-
 /** These models cannot turn thinking off; the lowest adaptive effort is the closest match. */
 const THINKING_ALWAYS_ON_MIN_VERSIONS: Readonly<Record<string, readonly [number, number]>> = {
   opus: [5, 5],
@@ -49,7 +44,8 @@ export function claudeThinkingOffMode(modelId: string): ClaudeThinkingOffMode | 
     minor: Number(match.groups?.minor ?? '0'),
   }
   if (Number.isNaN(version.major) || Number.isNaN(version.minor)) return undefined
-  if (atLeast(version, BETWEEN_TOOLS_MIN_VERSIONS)) return 'between_tools'
+  if (version.family === 'sonnet' && version.major === 5 && version.minor === 5) return 'between_tools'
+  if (version.family === 'sonnet' && version.major === 5 && version.minor === 6) return 'adaptive_low'
   if (atLeast(version, THINKING_ALWAYS_ON_MIN_VERSIONS)) return 'adaptive_low'
   return undefined
 }
@@ -64,18 +60,27 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * temperature parameter is removed where these newer models reject it.
  * @param request - immutable routing metadata and resolved reasoning level.
  * @param payload - fresh request body built by pi-ai.
+ * @param capabilities - reported thinking support; unknown flags use the model-family rule.
  * @returns a replacement payload, or `undefined` when the model is unchanged.
  */
 export function prepareClaudePayload(
   request: PiAiRequestPayloadContext,
   payload: Record<string, unknown>,
+  capabilities?: import('./catalog.ts').ModelCapabilities | null,
 ): Record<string, unknown> | undefined {
   if (request.api !== 'anthropic-messages') return undefined
-  const mode = claudeThinkingOffMode(request.model)
-  if (mode === undefined) return undefined
+  let mode = claudeThinkingOffMode(request.model)
+  const sonnet56 = /claude-sonnet-5-6(?:-|$)/u.test(request.model.toLowerCase())
+  const thinking = capabilities?.thinking
+  if (thinking?.disabled === true) mode = undefined
+  else if (thinking?.between_tools === true) mode = 'between_tools'
+  else if (thinking?.adaptive === true) mode = 'adaptive_low'
+  else if (thinking?.between_tools === false && mode === 'between_tools') mode = undefined
+  if (mode === undefined && !sonnet56) return undefined
   const next: Record<string, unknown> = { ...payload }
   delete next.temperature
   if (request.reasoning !== undefined && request.reasoning !== 'off') return next
+  if (mode === undefined) return next
   if (mode === 'between_tools') {
     next.thinking = { type: 'between_tools' }
     delete next.output_config

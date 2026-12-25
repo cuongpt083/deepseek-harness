@@ -5,6 +5,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import { SettingsForm, SettingsValueField, Switch, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SettingsFieldState, SettingsFormActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { AnthropicOAuthModelView } from '@deepseek-ai/dsh-llm-anthropic-oauth/types'
 import { OAuthControls } from './OAuthControls.tsx'
 import { PATCHER_FIELDS, type AnthropicOAuthFace, type PatcherField } from './controller.ts'
 import { PATCHER_FIELD_KEYS, PATCHER_GROUPS } from './fields.ts'
@@ -12,6 +13,43 @@ import type { AnthropicOAuthLocaleKey } from './locales.ts'
 import css from './AnthropicOAuthPage.module.css'
 
 type Translate = (key: AnthropicOAuthLocaleKey) => string
+
+function supportLabel(t: Translate, value: boolean | null | undefined): string {
+  if (value === true) return t('supported')
+  if (value === false) return t('notSupported')
+  return t('unknown')
+}
+
+function ModelDetails(props: { readonly t: Translate; readonly model: AnthropicOAuthModelView }): ReactNode {
+  const { t, model } = props
+  const caps = model.capabilities
+  const context = model.contextWindow.toLocaleString()
+  let source = t('unknown')
+  if (model.contextWindowSource === 'api') source = t('reported')
+  else if (model.contextWindowSource === 'fallback') source = t('estimated')
+  const output = model.maxOutputTokens == null ? t('unknown') : model.maxOutputTokens.toLocaleString()
+  const thinking = (['adaptive', 'enabled', 'disabled', 'between_tools'] as const)
+    .map(name => `${name}: ${supportLabel(t, caps?.thinking[name])}`).join(' · ')
+  const effort = (['low', 'medium', 'high', 'max'] as const)
+    .map(name => `${name}: ${supportLabel(t, caps?.effort[name])}`).join(' · ')
+  return (
+    <li className={css.model}>
+      <details>
+        <summary className={css.modelName}>{model.label}</summary>
+        <div className={css.muted}>{model.id}</div>
+        <dl className={css.modelDetails}>
+          <div><dt>{t('contextCapacity')}</dt><dd>{context} · {source}</dd></div>
+          <div><dt>{t('maxOutput')}</dt><dd>{output}</dd></div>
+          <div><dt>{t('thinkingTypes')}</dt><dd>{thinking}</dd></div>
+          <div><dt>{t('effortLevels')}</dt><dd>{effort}</dd></div>
+          <div><dt>{t('imageInput')}</dt><dd>{supportLabel(t, caps?.imageInput)}</dd></div>
+          <div><dt>{t('pdfInput')}</dt><dd>{supportLabel(t, caps?.pdfInput)}</dd></div>
+          <div><dt>{t('contextManagement')}</dt><dd>{supportLabel(t, caps?.contextManagement)}</dd></div>
+        </dl>
+      </details>
+    </li>
+  )
+}
 
 const BOOLEAN_FIELDS = new Set<PatcherField>(['patcher.enabled', 'patcher.addSessionId'])
 const NUMBER_FIELDS = new Set<PatcherField>(['patcher.port', 'patcher.maxTools'])
@@ -178,6 +216,15 @@ export function AnthropicOAuthPage(props: AnthropicOAuthPageProps): ReactNode {
         <h3 className={css.sectionTitle}>{t('providerCardTitle')}</h3>
         <OAuthControls t={t} state={statusState} face={props} />
       </section>
+      {statusState.status?.signedIn === true && statusState.status.models.length > 0 ? (
+        <section className={css.section}>
+          <h3 className={css.sectionTitle}>{t('modelDetails')}</h3>
+          <p className={css.note}>{t('modelDetailsHint')}</p>
+          <ul className={css.models}>
+            {statusState.status.models.map(model => <ModelDetails key={model.id} t={t} model={model} />)}
+          </ul>
+        </section>
+      ) : null}
       <section className={css.section}>
         <h3 className={css.sectionTitle}>{t('sectionGeneral')}</h3>
         <p className={css.note}>{t('patcherSettingsHint')}</p>

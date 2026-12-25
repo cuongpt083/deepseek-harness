@@ -32,6 +32,7 @@ import type {
 import { contextBreakdownProjectionDefinition } from './breakdown-projection.ts'
 import { contextPressureProjectionDefinition, tokenUsageProjectionDefinition } from './usage-projection.ts'
 import type { ContextPressureState } from './usage-projection.ts'
+import { ContextBudgetService } from './budget.ts'
 import { estimateMessage, estimateToolsTokens } from './estimate.ts'
 import { advanceMeasurement, measurementProjectionDefinition } from './measurement-projection.ts'
 import type { MeasurementState } from './measurement-projection.ts'
@@ -40,6 +41,7 @@ import type { MeterSurfaceNode } from './surface-fold.ts'
 import { priceSurface } from './route-pricing.ts'
 
 export type * from './types.ts'
+export { ContextBudgetService } from './budget.ts'
 
 /** Rebuildable positional prices, excluded from projection checkpoints. */
 interface ReplayState {
@@ -111,6 +113,10 @@ export class TokenMeter extends Service {
     ctx.on('session/event', (session) => {
       if (this.states.has(session)) this._sync(session)
     })
+
+    // The Remote budget read model exists only where a Remote registry does;
+    // deployments without Typert keep the meter and skip registration.
+    ctx.inject(['typert'], (typeCtx) => { typeCtx.plugin(ContextBudgetService) })
   }
 
   /**

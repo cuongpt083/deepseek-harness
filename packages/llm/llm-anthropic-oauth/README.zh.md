@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-## 摘要
+## 概述
 
 `@deepseek-ai/dsh-llm-anthropic-oauth` 使用 Anthropic Claude Pro/Max 订阅 OAuth 令牌注册 `anthropic-oauth` 模型路由。它负责授权码 + PKCE 登录流程、带跨进程凭据锁的令牌刷新、带内置回退列表的 `/v1/models` 发现，以及可选的本地 patcher 代理。该提供方暴露一个 `TypertRemoteService`（`anthropicOAuth`），用于状态、交互式登录、退出登录和刷新模型。
 
@@ -41,7 +41,7 @@ kind: "package-reference"
 
 `oauth.ts` 负责 PKCE、JSON 令牌交换和刷新调用、永久性 grant 失败分类、凭据记录读写、已轮换访问令牌映射、状态监听器，以及带 5/10/20/40/60 分钟退避的主动刷新循环。`login.ts` 负责回环回调服务器和手动完成。`catalog.ts` 负责 `/v1/models` 解析、新鲜/过期/失败缓存以及回退模型。`config.ts` 校验易变的 patcher 字段并解析运行时 `PatcherConfig`；旧端口 `18791` 迁移到 `18793`。`index.ts` 连接 pi-ai 适配器、模型发现、授权流程、Remote 方法和 patcher 生命周期。请求的模型不在启动目录中时，适配器会在解析路由前刷新 `/v1/models` 并重建模型档案，因此已保存的远端目录预设重启后仍可使用。
 
-`claude-models.ts` 承载 Claude 系列/版本的关闭思考线上模式：Sonnet 5.5 使用 `between_tools` 关闭思考，而始终思考的 Opus 5.5、Fable 5.1+ 和 Mythos 5.1+ 将关闭思考请求映射为 adaptive 低 effort。这些模型还会省略不受支持的 temperature 字段。适配器在直接发送或经 patcher 发送之前通过 pi-ai 的请求体钩子应用该修正；启用推理的请求保留原有请求体。
+`claude-models.ts` 在可用时应用记录的思考能力标志；未知时保留现有系列兼容规则。缺少元数据时 Sonnet 5.5 使用 `between_tools`；Sonnet 5.6 以及常开思考的 Opus 5.5、Fable 5.1+ 和 Mythos 5.1+ 将关闭思考请求映射为 adaptive 低 effort。其他未知版本保持不变。适配器在直接发送或经 patcher 发送之前通过 pi-ai 的请求体钩子应用该修正。
 
 适配器通过 pi-ai 的 `resolveApiKey` 钩子传递 OAuth 访问令牌。启用 patcher 时，配置文件的 base URL 指向 `http://127.0.0.1:<patcher.port>`，适配器在 Authorization 头中发送令牌；代理在第一个需要令牌的请求时延迟启动，并在 `loader/volatile-update` 时重新加载或停止。当在途请求携带已被取代的 bearer 时，代理还会通过轮换映射解析最近轮换的访问令牌。
 
@@ -69,7 +69,7 @@ kind: "package-reference"
 
 #### Token 影响
 
-提供方自身不添加 token 估算；由提供方分词统计转换后的请求体。模型目录选择每个模型的上下文窗口以及模型配置中记录的 8192 输出上限。
+提供方自身不添加 token 估算；由提供方分词统计转换后的请求体。发现过程在可用时使用报告的输入和输出限制；否则上下文窗口使用内置值或 200,000 token 回退值。默认输出为 8192 token，且不超过报告的更低上限。
 
 #### KV 缓存影响
 
@@ -85,7 +85,7 @@ kind: "package-reference"
 - **模型目录回退** — 如果 `/v1/models` 不可用，会在刷新成功前提供内置回退模型。
 
 <a id="dev-note"></a>
-### 开发说明
+### 开发备注
 
 <details>
 <summary>维护者工作背景 — 点击展开</summary>

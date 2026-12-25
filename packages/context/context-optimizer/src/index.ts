@@ -17,7 +17,9 @@ import { foldSurface } from '@deepseek-ai/dsh-session-store'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import type { PromptPresentation } from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-cache-keepwarm'
+import type {} from '@deepseek-ai/dsh-compaction'
 import type {} from '@deepseek-ai/dsh-context-wasted'
 import type {} from '@deepseek-ai/dsh-token-meter'
 import type {} from '@deepseek-ai/dsh-settings'
@@ -67,7 +69,9 @@ export interface ContextOptimizerPressure {
   readonly pressureTokens?: number
   /** Routed context-window capacity in tokens when available. */
   readonly contextWindow?: number
-  /** Tokens divided by context window when both are available. */
+  /** Configured soft budget and automatic-compaction state, when available. */
+  readonly budget?: { readonly budgetTokens: number; readonly automatic: boolean }
+  /** Tokens divided by the active soft budget limited by reported capacity, or by context window without a budget. */
   readonly ratio?: number
   /** Configured soft/hard pressure classification. */
   readonly level: 'unknown' | 'normal' | 'soft' | 'hard'
@@ -382,8 +386,22 @@ export class ContextOptimizerService extends Service {
   private pressureOf(session: Session): ContextOptimizerPressure {
     const measurement = this.ctx.tokenMeter.measure(session)
     const { pressureTokens, contextWindow } = this.ctx.tokenMeter.contextPressure(session)
-    const ratio = contextWindow !== undefined && contextWindow > 0
-      ? measurement.totalTokens / contextWindow
+    const agent = this.ctx.get('agents')?.get(session.id)
+    const route = session.requestHeader()?.config
+    let budget: ContextOptimizerPressure['budget']
+    if (agent !== undefined && agent.session === session && route?.provider && route.model) {
+      const presets = this.ctx.get('agentPresets')
+      const composed = presets?.composedPreset(agent.ctx)
+      const compaction = composed === undefined
+        ? this.ctx.get('compaction')
+        : presets?.serviceFor(agent, 'compaction')
+      budget = compaction?.budgetFor({ provider: route.provider, model: route.model })
+    }
+    const denominator = budget?.automatic === true
+      ? Math.min(budget.budgetTokens, contextWindow ?? budget.budgetTokens)
+      : contextWindow
+    const ratio = denominator !== undefined && denominator > 0
+      ? measurement.totalTokens / denominator
       : undefined
     let level: ContextOptimizerPressure['level'] = 'unknown'
     if (ratio !== undefined) {
@@ -395,6 +413,7 @@ export class ContextOptimizerService extends Service {
       tokens: measurement.totalTokens,
       ...pressureTokens === undefined ? {} : { pressureTokens },
       ...contextWindow === undefined ? {} : { contextWindow },
+      ...budget === undefined ? {} : { budget },
       ...ratio === undefined ? {} : { ratio },
       level,
     }

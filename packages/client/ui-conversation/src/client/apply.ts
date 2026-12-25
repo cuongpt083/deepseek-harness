@@ -1,4 +1,6 @@
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import type {} from '@deepseek-ai/dsh-client-resources/client'
+import type {} from '@deepseek-ai/dsh-api-remotes/client'
 /** Registers the target-neutral Conversation assembly, shell, input, and docks. */
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { Context } from '@deepseek-ai/cordis'
@@ -32,6 +34,7 @@ import { createConversationStore, readConversationViewPreference } from './store
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 import { ConversationController, UnsupportedImageMediaTypeError, isImageMediaType } from './service.ts'
+import { contextBudgetResourceProvider } from './context-budget.ts'
 import type { IConversation } from './service.ts'
 import { ComposerBlockRegistry } from './input/blocks.ts'
 import type { ComposerBlock } from './contract/composer-blocks.ts'
@@ -155,6 +158,10 @@ function concreteConversation(ctx: Context): ConversationController {
  * @param config - Host-synced live configuration.
  */
 export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): void {
+  ctx.inject(['resources', 'remote', 'remote.contextBudget'], (scope) => {
+    scope.effect(() => scope.resources.register(contextBudgetResourceProvider(scope.remote)), 'ui-conversation: context budget resource')
+  })
+
   const sessions = ctx.sessions
   const slots = ctx.slots
   const fileUploadLimit = config.maxConcurrentFileUploads

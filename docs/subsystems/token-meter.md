@@ -99,6 +99,28 @@ interface ContextPressureProjection {
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxcontextbudget--contextbudgetservice"></a>
+
+### `ctx.contextBudget` — `ContextBudgetService`
+
+Read-only Remote service behind `ctx.remote.contextBudget`.
+
+A stream follows one explicit Session identity from a current baseline and emits again when its route, live Agent, preset composition, or compaction policy changes. It reads only a live Agent already registered for the same Session; it never asks a Session controller to resume or open one.
+
+```ts cordis-catalog
+/**
+ * Follow the configured soft budget of one Session's routed model.
+ * @param sessionId - explicit Session identity the caller must be allowed to read.
+ * @param signal - caller cancellation; ends the stream and its Host listeners.
+ * @returns the current budget view, then one view whenever it changes.
+ */
+@Remote({ mode: 'stream', resources: { session: (sessionId: SessionId) => sessionId } }) async *watch(sessionId: SessionId, signal: AbortSignal): AsyncIterable<ContextBudgetView>
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/llm/token-meter/src/budget.ts`](../../packages/llm/token-meter/src/budget.ts)
+
 <a id="ctxtokenmeter--tokenmeter"></a>
 
 ### `ctx.tokenMeter` — `TokenMeter`

@@ -19,6 +19,19 @@ export interface AnthropicOAuthModel {
   readonly label: string
   readonly description: string
   readonly contextWindow: number
+  readonly contextWindowSource?: 'api' | 'fallback'
+  /** API limits and capabilities are null when not reported. */
+  readonly maxOutputTokens?: number | null
+  readonly capabilities?: ModelCapabilities | null
+}
+
+/** Supported flags reported by the Models API; null means unknown. */
+export interface ModelCapabilities {
+  readonly thinking: Readonly<Record<'adaptive' | 'enabled' | 'disabled' | 'between_tools', boolean | null>>
+  readonly effort: Readonly<Record<'low' | 'medium' | 'high' | 'max', boolean | null>>
+  readonly imageInput: boolean | null
+  readonly pdfInput: boolean | null
+  readonly contextManagement: boolean | null
 }
 
 /** Source of the models in one catalog snapshot. */
@@ -56,6 +69,43 @@ const FALLBACK_MODELS: readonly AnthropicOAuthModel[] = [
   },
 ]
 
+function record(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+}
+
+function supported(value: unknown): boolean | null {
+  const flag = record(value)?.supported
+  return typeof flag === 'boolean' ? flag : null
+}
+
+function positiveInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined
+}
+
+function parseCapabilities(value: unknown): ModelCapabilities | null {
+  const caps = record(value)
+  if (caps === undefined) return null
+  const thinking = record(record(caps.thinking)?.types)
+  const effort = record(caps.effort)
+  const thinkingSupported = supported(caps.thinking)
+  const effortSupported = supported(caps.effort)
+  const flag = (parent: boolean | null, value: unknown): boolean | null => parent === false ? false : supported(value)
+  return {
+    thinking: {
+      adaptive: flag(thinkingSupported, thinking?.adaptive), enabled: flag(thinkingSupported, thinking?.enabled),
+      disabled: flag(thinkingSupported, thinking?.disabled), between_tools: flag(thinkingSupported, thinking?.between_tools),
+    },
+    effort: {
+      low: flag(effortSupported, effort?.low),
+      medium: flag(effortSupported, effort?.medium),
+      high: flag(effortSupported, effort?.high),
+      max: flag(effortSupported, effort?.max),
+    },
+    imageInput: supported(caps.image_input), pdfInput: supported(caps.pdf_input),
+    contextManagement: supported(caps.context_management),
+  }
+}
+
 /**
  * Curated models used when the online listing is unavailable.
  * @returns built-in fallback models.
@@ -80,6 +130,7 @@ export function parseAnthropicOAuthModels(payload: unknown): AnthropicOAuthModel
   for (const raw of rows) {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) continue
     const row = raw as Record<string, unknown>
+    if (row.lifecycle === 'retired') continue
     const rawId = [row.id, row.name, row.model].find((value): value is string => typeof value === 'string' && value.trim().length > 0)
     if (rawId === undefined) continue
     const wireId = rawId.trim().split('/').pop() ?? rawId.trim()
@@ -91,11 +142,9 @@ export function parseAnthropicOAuthModels(payload: unknown): AnthropicOAuthModel
     const description = typeof row.description === 'string' && row.description.trim().length > 0
       ? row.description.trim()
       : (fallback?.description ?? '')
-    const rawContext = row.context_window
-    const contextWindow = typeof rawContext === 'number' && Number.isFinite(rawContext) && rawContext > 0
-      ? Math.trunc(rawContext)
-      : (fallback?.contextWindow ?? 200_000)
-    models.push({ id: wireId, label, description, contextWindow })
+    const apiContext = positiveInteger(row.max_input_tokens) ?? positiveInteger(row.context_window)
+    const contextWindow = apiContext ?? fallback?.contextWindow ?? 200_000
+    models.push({ id: wireId, label, description, contextWindow, contextWindowSource: apiContext === undefined ? 'fallback' : 'api', maxOutputTokens: positiveInteger(row.max_tokens) ?? null, capabilities: parseCapabilities(row.capabilities) })
   }
   return models
 }
@@ -150,21 +199,40 @@ async function fetchModels(oauth: Pick<AnthropicOAuth, 'getToken'>, proxy: strin
       signal: signal === undefined ? AbortSignal.timeout(15_000) : AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
       ...dispatcher === undefined ? {} : { dispatcher },
     }
-    const response = await fetch(`${ANTHROPIC_OAUTH_MODELS_URL}?limit=1000`, init)
-    const text = await response.text()
-    let payload: unknown
-    try {
-      payload = JSON.parse(text)
-    } catch (_invalidCatalogJson) {
-      payload = undefined
-    }
-    if (!response.ok) {
-      if (authRejected(response.status, payload)) {
-        throw new AnthropicOAuthError('Anthropic model list requires a fresh sign-in.', 'CATALOG_AUTH_REQUIRED')
+    const models: AnthropicOAuthModel[] = []
+    const cursors = new Set<string>()
+    let cursor: string | undefined
+    while (true) {
+      if (cursors.size >= 100) throw new AnthropicOAuthError('Anthropic model catalog has too many pages.', 'CATALOG_UNAVAILABLE')
+      const url = new URL(ANTHROPIC_OAUTH_MODELS_URL)
+      url.searchParams.set('limit', '1000')
+      if (cursor !== undefined) url.searchParams.set('after_id', cursor)
+      const response = await fetch(url, init)
+      const text = await response.text()
+      let payload: unknown
+      try {
+        payload = JSON.parse(text)
+      } catch (_invalidCatalogJson) {
+        payload = undefined
       }
-      throw new AnthropicOAuthError(`Anthropic model list request failed (HTTP ${String(response.status)}).`, 'CATALOG_UNAVAILABLE')
+      if (!response.ok) {
+        if (authRejected(response.status, payload)) {
+          throw new AnthropicOAuthError('Anthropic model list requires a fresh sign-in.', 'CATALOG_AUTH_REQUIRED')
+        }
+        throw new AnthropicOAuthError(`Anthropic model list request failed (HTTP ${String(response.status)}).`, 'CATALOG_UNAVAILABLE')
+      }
+      const page = record(payload)
+      if (page === undefined || !Array.isArray(page.data)) {
+        throw new AnthropicOAuthError('Invalid Anthropic model catalog.', 'CATALOG_UNAVAILABLE')
+      }
+      models.push(...parseAnthropicOAuthModels(payload))
+      if (page.has_more !== true) return models
+      if (typeof page.last_id !== 'string' || page.last_id.length === 0 || cursors.has(page.last_id)) {
+        throw new AnthropicOAuthError('Invalid Anthropic model pagination cursor.', 'CATALOG_UNAVAILABLE')
+      }
+      cursor = page.last_id
+      cursors.add(cursor)
     }
-    return parseAnthropicOAuthModels(payload)
   } finally {
     if (dispatcher !== undefined) await dispatcher.close()
   }

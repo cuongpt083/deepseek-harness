@@ -42,7 +42,7 @@ export const InputBar = memo(function InputBar({
   toggleCommandMenu, stop, retry, t,
   renderSlot, renderSlotChain, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useAccess, useMobile, useDocumentPortal,
-  useProjection, sessionId, variant, occurrence, disabled: inert = false, blocked,
+  useProjection, useResource, sessionId, variant, occurrence, disabled: inert = false, blocked,
   workspacePickerOpen = false, onRequestWorkspace,
   placeholder, accessory,
 }: InputBarProps) {
@@ -594,7 +594,15 @@ export const InputBar = memo(function InputBar({
         {variant === 'composer' && input !== undefined && sessionId !== undefined
           ? renderSlot('conversation.composer.dock', {})
           : null}
-        {activity ? null : <ContextMeter useProjection={useProjection} t={t} Portal={Portal} />}
+        {activity ? null : (
+          <ContextMeter
+            useProjection={useProjection}
+            useResource={useResource}
+            sessionId={sessionId}
+            t={t}
+            Portal={Portal}
+          />
+        )}
       </div>
     </div>
   )

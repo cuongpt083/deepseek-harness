@@ -45,6 +45,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
 
   // ── reader-session-read ─────────────────────────────────────────────────────────────
   'commands/list': 'reader-session-read', // the page lists slash commands for a visible Session (also granted globally)
+  'contextBudget/watch': 'reader-session-read', // the page reads the context budget of a visible Session
   'fileReferences/list': 'reader-session-read', // the reader lists files of a Session workspace it can read
   'fileUploads/upload': 'reader-session-read', // the reader attaches a file to a Session it can see; visibility alone decides
   'session/control': 'reader-session-read', // the page follows a visible Session control stream (also granted globally)

@@ -4,10 +4,18 @@
  * @module @deepseek-ai/dsh-token-meter/types
  */
 
-import type { TokenUsage } from '@deepseek-ai/dsh-llm'
+import type { TokenUsage } from '@deepseek-ai/dsh-llm/types'
 import type { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session/types'
 
 export type { ContextBreakdownProjection, ContextPressureProjection, TokenUsageProjection } from './projection.ts'
+
+/** Configured soft budget for one live Session's routed model. */
+export interface ContextBudgetView {
+  /** Configured soft pressure budget in tokens; never the effective threshold. */
+  readonly budgetTokens?: number
+  /** Whether the compaction backend runs its automatic pressure policy. */
+  readonly automatic?: boolean
+}
 
 /** Token-meter plugin configuration; the fixed estimator has no settings. */
 export type TokenMeterConfig = Record<string, never>

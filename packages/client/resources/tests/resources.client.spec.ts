@@ -116,6 +116,18 @@ describe('ResourceRegistry providers', () => {
     expect(() => b.registry.register(scriptedProvider().provider)).not.toThrow()
   })
 
+  it('holds an empty address as a stable idle source for a sessionless meter', () => {
+    const b = bench()
+    const source = b.registry.source('')
+    expect(source.getSnapshot()).toMatchObject({ status: 'none', value: undefined, failure: undefined })
+    expect(b.registry.source('')).toBe(source)
+    const listener = vi.fn()
+    const unsubscribe = source.subscribe(listener)
+    expect(source.getSnapshot()).toMatchObject({ status: 'none', value: undefined, failure: undefined })
+    unsubscribe()
+    expect(b.opens).toHaveLength(0)
+  })
+
   it('reports none for an address whose protocol has no provider, and for a navigation address', () => {
     const b = bench()
     expect(b.snapshot()).toMatchObject({ status: 'none', value: undefined, failure: undefined })

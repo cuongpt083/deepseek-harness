@@ -1,15 +1,16 @@
 /** Composer context-occupancy meter: a ring and percentage below the card fed by the
- * `contextPressure` projection, with a click-open panel of the heuristic
- * `contextBreakdown` composition (system prompt, tools, conversation).
- * Renders nothing until a provider reports both pressure and a route
- * capacity. */
+ * `contextPressure` projection and the live `context-budget` resource, with a
+ * click-open panel of the heuristic `contextBreakdown` composition (system
+ * prompt, tools, conversation). Renders nothing until a provider reports both
+ * pressure and a budget or model capacity. */
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { UseProjection } from '@deepseek-ai/dsh-api-session-controller/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@deepseek-ai/dsh-token-meter/client'
+import type {} from '@deepseek-ai/dsh-client-resources/client'
 import { Tooltip, useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComposerBarProps } from '../contract/slots.ts'
+import { contextBudgetAddress } from '../context-budget.ts'
 import { contextOccupancy } from '../context-occupancy.ts'
 import css from './ContextMeter.module.css'
 
@@ -47,20 +48,24 @@ function formatTokens(value: number, t: ComposerBarProps['t']): string {
 }
 
 export interface ContextMeterProps {
-  useProjection: UseProjection
+  useProjection: ComposerBarProps['useProjection']
+  useResource: ComposerBarProps['useResource']
+  sessionId: ComposerBarProps['sessionId']
   /** The owning bar's locale seat, passed down as a plain prop. */
   t: ComposerBarProps['t']
   /** The owning bar's application-document portal, which holds the breakdown panel. */
   Portal: ReturnType<ComposerBarProps['useDocumentPortal']>
 }
 
-export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
+export function ContextMeter({ useProjection, useResource, sessionId, t, Portal }: ContextMeterProps) {
   const pressure = useProjection('contextPressure')
   const breakdown = useProjection('contextBreakdown')
+  const budgetResource = useResource<'context-budget'>(sessionId === undefined ? '' : contextBudgetAddress(sessionId))
+  const budget = budgetResource.status === 'live' ? budgetResource.value : undefined
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
-  const context = contextOccupancy(pressure)
+  const context = contextOccupancy(pressure, budget)
   const available = context !== null
   const anchorName = `--dsh-context-${useId().replace(/[^\w-]/g, '')}`
   useDismissOnOutsidePointer(rootRef, open && available, setOpen, panelRef)
@@ -78,11 +83,14 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
   if (context === null) return null
   const percent = context.percent
   const reading = `${percent}%`
-  const [headBefore = '', headAfter = ''] = t('context.aria', { percent: READING_SLOT })
+  const budgetDriven = context.limitKind === 'budget'
+  const ariaKey = budgetDriven ? 'context.budgetAria' : 'context.aria'
+  const usedKey = budgetDriven ? 'context.budgetUsed' : 'context.used'
+  const [headBefore = '', headAfter = ''] = t(ariaKey, { percent: READING_SLOT })
     .split(READING_SLOT)
     .map(part => part.trim())
 
-  // The bar's overall length stays the provider-exact percent; the heuristic
+  // The bar's overall length stays the clamped percent; the heuristic
   // breakdown only proportions its colored parts. A zero-width part is dropped
   // instead of rendered: `.segment`'s min-width keeps a hairline part visible,
   // which at 0% occupancy would draw a filled bar over an empty context.
@@ -90,17 +98,41 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
     ? 0
     : breakdown.systemTokens + breakdown.toolsTokens + breakdown.messageTokens
   const parts = breakdown === undefined || breakdownTotal === 0
-    ? [{ key: 'total', color: undefined, width: percent }]
-    : ROWS.map(row => ({ key: row.key, color: row.color, width: percent * breakdown[row.key] / breakdownTotal }))
+    ? [{ key: 'total', color: undefined, width: context.fill }]
+    : ROWS.map(row => ({ key: row.key, color: row.color, width: context.fill * breakdown[row.key] / breakdownTotal }))
   const segments = parts.filter(part => part.width > 0)
+
+  const metaRows: Array<{ key: string; label: string; value: string }> = []
+  const budgetTokens = budget?.budgetTokens !== undefined && budget.budgetTokens > 0
+    ? budget.budgetTokens
+    : undefined
+  if (budgetTokens !== undefined) {
+    let value = formatTokens(budgetTokens, t)
+    if (!budgetDriven) {
+      const budgetPercent = Math.max(0, Math.round(context.usedTokens / budgetTokens * 100))
+      value = `${value} · ${t('context.percent', { percent: budgetPercent })}`
+    }
+    metaRows.push({ key: 'budget', label: t('context.budget'), value })
+    metaRows.push({
+      key: 'threshold',
+      label: t('context.threshold'),
+      value: budget?.automatic === true ? t('context.thresholdAutomatic') : t('context.thresholdManual'),
+    })
+  }
+  const capacity = pressure?.contextWindow !== undefined && pressure.contextWindow > 0
+    ? pressure.contextWindow
+    : undefined
+  if (capacity !== undefined) {
+    metaRows.push({ key: 'capacity', label: t('context.capacity'), value: formatTokens(capacity, t) })
+  }
 
   return (
     <span ref={rootRef} style={{ anchorName }} className={css.root}>
-      <Tooltip label={t('context.aria', { percent: reading })} side="top" delayMs={200} disabled={open} portal>
+      <Tooltip label={t(ariaKey, { percent: reading })} side="top" delayMs={200} disabled={open} portal>
         <button
           type="button"
           className={css.trigger}
-          aria-label={t('context.aria', { percent: reading })}
+          aria-label={t(ariaKey, { percent: reading })}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => { setOpen(!open) }}
@@ -112,7 +144,7 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
               cx="7"
               cy="7"
               r={RADIUS}
-              strokeDasharray={`${CIRCUMFERENCE * percent / 100} ${CIRCUMFERENCE}`}
+              strokeDasharray={`${CIRCUMFERENCE * context.fill / 100} ${CIRCUMFERENCE}`}
               transform="rotate(-90 7 7)"
             />
           </svg>
@@ -126,7 +158,7 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
           className={css.panel}
           style={{ positionAnchor: anchorName }}
           role="dialog"
-          aria-label={t('context.used')}
+          aria-label={t(usedKey)}
         >
           <div className={css.header}>
             {/* Empty sides collapse through `.headline:empty` so the locale that
@@ -137,7 +169,7 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
             {/* `~`: usedTokens prefers projectedTokens, whose surface delta is
                 heuristically repriced on top of the provider-anchored sample. */}
             <span className={css.figures}>
-              {`~${formatTokens(context.usedTokens, t)} / ${formatTokens(context.contextWindow, t)}`}
+              {`~${formatTokens(context.usedTokens, t)} / ${formatTokens(context.limitTokens, t)}`}
             </span>
           </div>
           <div className={css.bar}>
@@ -158,6 +190,16 @@ export function ContextMeter({ useProjection, t, Portal }: ContextMeterProps) {
                     {t(row.label)}
                   </dt>
                   <dd>{`~${formatTokens(breakdown[row.key], t)}`}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {metaRows.length > 0 && (
+            <dl className={`${css.rows} ${css.meta}`}>
+              {metaRows.map(row => (
+                <div key={row.key} className={css.row}>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
                 </div>
               ))}
             </dl>

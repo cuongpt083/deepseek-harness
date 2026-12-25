@@ -331,6 +331,8 @@ describe('compact configuration and defaults', () => {
     const resolved = resolveConfig({})
 
     expect(resolved).toEqual({
+      budgetTokens: 128_000,
+      defaultRetention: true,
       thresholdRatio: 0.8,
       headroomTokens: 65_536,
       retainRatio: 0.16,
@@ -448,11 +450,13 @@ describe('compact configuration and defaults', () => {
   })
 
   it.each([
-    [1_048_576, 256_000, 727_040, 126_812],
-    [1_000_000, 0, 800_000, 160_000],
-    [1_000_000, 100_000, 800_000, 144_000],
-    [1_000_000, 134_464, 800_000, 138_485],
-    [1_000_000, 256_000, 678_464, 119_040],
+    [1_048_576, 256_000, 128_000, 25_600],
+    [1_000_000, 0, 128_000, 25_600],
+    [1_000_000, 100_000, 128_000, 25_600],
+    [1_000_000, 134_464, 128_000, 25_600],
+    [1_000_000, 256_000, 128_000, 25_600],
+    [200_000, 8_192, 126_272, 25_600],
+    [128_000, 8_192, 54_272, 19_169],
   ])('reserves 64K headroom in window %i with output cap %i', (window, output, threshold, retained) => {
     const policy = resolveTargetPolicy(resolveConfig({}), { provider: MODEL, model: MODEL })
 
@@ -461,6 +465,36 @@ describe('compact configuration and defaults', () => {
       thresholdTokens: threshold,
       retainTokens: retained,
     })
+  })
+
+  it('merges model budgets and preserves explicit retention semantics', () => {
+    const config = resolveConfig({
+      budgetTokens: 200_000,
+      retainRatio: 0.1,
+      modelPolicies: [{ provider: MODEL, model: MODEL, budgetTokens: 300_000 }],
+    })
+    const policy = resolveTargetPolicy(config, { provider: MODEL, model: MODEL })
+    expect(resolveCompactSpec(policy, 1_000_000, 0)).toMatchObject({
+      contextWindow: 1_000_000, thresholdTokens: 300_000, retainTokens: 100_000,
+    })
+    expect(() => resolveCompactSpec(resolveTargetPolicy(resolveConfig({ retainTokens: 128_000 }), {
+      provider: MODEL, model: MODEL,
+    }), 1_000_000, 0)).toThrow(/retainTokens.*less than threshold/)
+    expect(() => resolveCompactSpec(resolveTargetPolicy(resolveConfig({ retainRatio: 0.16 }), {
+      provider: MODEL, model: MODEL,
+    }), 1_000_000, 0)).toThrow(/retainTokens.*less than threshold/)
+  })
+
+  it('reports the configured routed budget and automatic setting', () => {
+    const compact = service({
+      auto: false,
+      budgetTokens: 150_000,
+      modelPolicies: [{ provider: MODEL, model: MODEL, budgetTokens: 250_000 }],
+    })
+    expect(compact.budgetFor({ provider: MODEL, model: MODEL }))
+      .toEqual({ budgetTokens: 250_000, automatic: false })
+    expect(compact.budgetFor({ provider: 'other', model: MODEL }))
+      .toEqual({ budgetTokens: 150_000, automatic: false })
   })
 
   it.each([500, 501])('rejects headroom %i that exhausts the remaining capacity', (headroomTokens) => {
@@ -525,6 +559,8 @@ describe('compact configuration and defaults', () => {
 
   it('validates common values and pressure-policy invariants', () => {
     const bad = [
+      [{ budgetTokens: 0 }, /budgetTokens.*positive integer/],
+      [{ modelPolicies: [{ provider: MODEL, model: MODEL, budgetTokens: 1.5 }] }, /budgetTokens.*positive integer/],
       [{ maxTokens: 0 }, /maxTokens/],
       [{ headroomTokens: -1 }, /headroomTokens.*non-negative integer/],
       [{ headroomTokens: 0.5 }, /headroomTokens.*non-negative integer/],
@@ -602,6 +638,25 @@ describe('pressure measurement and retention', () => {
     thresholdRatio: 0.5,
     retainTokens: 180,
   }
+
+  it('checks resumed large-model history against the soft budget without repeated compaction', async () => {
+    const ctx = createContext(1_000_000)
+    const compact = new TestCompactionEngine(ctx, { auto: false })
+    const short = await conversation(ctx, 2, 'x'.repeat(80_000))
+    expect(ctx.tokenMeter.measure(short).totalTokens).toBeLessThan(128_000)
+    expect(await compactIfNeeded(compact, short)).toBeNull()
+
+    const original = await conversation(ctx, 4, 'x'.repeat(100_000))
+    const resumed = await createDetachedSession(ctx, {
+      id: brandString<SessionId>('large-resume'), seed: original.snapshotEvents(),
+    })
+    expect(ctx.tokenMeter.measure(resumed).totalTokens).toBeGreaterThan(128_000)
+    expect(await compactIfNeeded(compact, resumed)).not.toBeNull()
+    expect(ctx.tokenMeter.measure(resumed).totalTokens).toBeLessThan(128_000)
+    expect(await compactIfNeeded(compact, resumed)).toBeNull()
+    expect(compact.calls).toHaveLength(1)
+    await ctx.fiber.dispose()
+  })
 
   it('skips when no durable routed model exists instead of using AgentOptions fallback', async () => {
     const compact = service(compactConfig)
