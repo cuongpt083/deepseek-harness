@@ -53,6 +53,10 @@ const DISPLAY_NAME = 'Anthropic (OAuth)'
 const DEFAULT_SETTINGS_NS = 'llm-anthropic-oauth'
 const MODEL_MAX_TOKENS = 8192
 
+function effectiveMaxOutput(model: AnthropicOAuthModel): number {
+  return Math.min(MODEL_MAX_TOKENS, model.maxOutputTokens ?? MODEL_MAX_TOKENS)
+}
+
 function signalAborted(signal: AbortSignal): boolean {
   return signal.aborted
 }
@@ -81,6 +85,7 @@ function modelView(model: AnthropicOAuthModel): AnthropicOAuthModelView {
     description: model.description,
     contextWindow: model.contextWindow,
     maxOutputTokens: model.maxOutputTokens ?? null,
+    defaultMaxOutputTokens: effectiveMaxOutput(model),
     contextWindowSource: model.contextWindowSource ?? 'fallback',
     capabilities: model.capabilities ?? null,
   }
@@ -97,17 +102,27 @@ function modelProfileModels(models: readonly AnthropicOAuthModel[]): Array<{
   contextWindow: number
   maxTokens: number
   input: Array<'text' | 'image'>
-  reasoningEfforts: Record<string, string | null>
+  reasoningEfforts: Record<string, string | null> | false
+  compat?: { readonly forceAdaptiveThinking: true }
 }> {
-  return models.map(model => ({
-    id: model.id,
-    name: model.label,
-    contextWindow: model.contextWindow,
-    maxTokens: Math.min(MODEL_MAX_TOKENS, model.maxOutputTokens ?? MODEL_MAX_TOKENS),
-    input: model.capabilities?.imageInput === false ? ['text'] : ['text', 'image'],
-    reasoningEfforts: Object.fromEntries(Object.entries({ off: null, low: 'low', medium: 'medium', high: 'high', max: 'max' })
-      .filter(([effort]) => effort === 'off' || model.capabilities?.effort[effort as 'low' | 'medium' | 'high' | 'max'] !== false)),
-  }))
+  return models.map((model) => {
+    const capabilities = model.capabilities
+    const efforts: Record<string, string | null> = { off: null }
+    for (const effort of ['low', 'medium', 'high', 'xhigh', 'max'] as const) {
+      if (capabilities?.effort[effort] !== false) efforts[effort] = effort
+    }
+    return {
+      id: model.id,
+      name: model.label,
+      contextWindow: model.contextWindow,
+      maxTokens: effectiveMaxOutput(model),
+      input: capabilities?.imageInput === false ? ['text'] : ['text', 'image'],
+      reasoningEfforts: Object.keys(efforts).some(effort => effort !== 'off') ? efforts : false,
+      ...(capabilities?.thinking.adaptive === true && capabilities.thinking.enabled === false
+        ? { compat: { forceAdaptiveThinking: true as const } }
+        : {}),
+    }
+  })
 }
 
 /**
@@ -245,7 +260,7 @@ export default class AnthropicOAuthProvider extends TypertRemoteService {
         id: model.id,
         name: model.label,
         contextWindow: model.contextWindow,
-        maxTokens: Math.min(MODEL_MAX_TOKENS, model.maxOutputTokens ?? MODEL_MAX_TOKENS),
+        maxTokens: effectiveMaxOutput(model),
         inputModalities: model.capabilities?.imageInput === false ? ['text'] : ['text', 'image'],
       }))
     })

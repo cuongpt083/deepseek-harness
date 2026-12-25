@@ -69,7 +69,7 @@ Requests on the `anthropic-oauth` route go to the Anthropic Messages API. With t
 
 #### Token effect
 
-The provider adds no token estimation of its own; provider tokenization counts the transformed request body. Discovery uses reported input and output limits when available; otherwise the context window uses the curated or 200,000-token fallback. The default output is 8192 tokens, capped by a reported lower maximum.
+The provider adds no token estimation of its own; provider tokenization counts the transformed request body. Discovery uses reported input and output limits when available; otherwise the context window uses the curated or 200,000-token fallback. The default output is 8192 tokens, capped by a reported lower maximum. Reported effort levels, including `xhigh`, become selectable; a model without a reported non-off effort is exposed without selectable reasoning levels. When capabilities report adaptive thinking but not enabled thinking, the model profile uses adaptive thinking for active effort choices instead of budget-based thinking.
 
 #### KV Cache effect
 

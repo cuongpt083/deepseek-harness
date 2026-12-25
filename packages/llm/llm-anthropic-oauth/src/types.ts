@@ -8,6 +8,8 @@ export interface AnthropicOAuthModelView {
   readonly contextWindow: number
   /** Maximum output tokens reported by the API, or null when unknown. */
   readonly maxOutputTokens?: number | null
+  /** Output cap used when a request does not select one. */
+  readonly defaultMaxOutputTokens?: number
   readonly contextWindowSource?: 'api' | 'fallback'
   readonly capabilities?: import('./catalog.ts').ModelCapabilities | null
 }

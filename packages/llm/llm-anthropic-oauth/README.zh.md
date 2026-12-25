@@ -69,7 +69,7 @@ kind: "package-reference"
 
 #### Token 影响
 
-提供方自身不添加 token 估算；由提供方分词统计转换后的请求体。发现过程在可用时使用报告的输入和输出限制；否则上下文窗口使用内置值或 200,000 token 回退值。默认输出为 8192 token，且不超过报告的更低上限。
+提供方自身不添加 token 估算；由提供方分词统计转换后的请求体。发现过程在可用时使用报告的输入和输出限制；否则上下文窗口使用内置值或 200,000 token 回退值。默认输出为 8192 token，且不超过报告的更低上限。报告的 effort 档位（包括 `xhigh`）会成为可选档位；模型没有报告任何非 off effort 时，不公开可选推理档位。当能力信息报告支持 adaptive thinking 但不支持 enabled thinking 时，模型档案会为主动 effort 选择使用 adaptive thinking，而不是基于 token 预算的 thinking。
 
 #### KV 缓存影响
 

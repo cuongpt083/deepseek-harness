@@ -73,7 +73,7 @@ describe('Claude payload preparation', () => {
   it('uses reported capabilities for the thinking-off mode and unknown flags fall back to the model rule', () => {
     const capabilities = (thinking: Partial<Record<'adaptive' | 'enabled' | 'disabled' | 'between_tools', boolean | null>>) => ({
       thinking: { adaptive: null, enabled: null, disabled: null, between_tools: null, ...thinking },
-      effort: { low: null, medium: null, high: null, max: null },
+      effort: { low: null, medium: null, high: null, xhigh: null, max: null },
       imageInput: null, pdfInput: null, contextManagement: null,
     })
     expect(prepareClaudePayload(

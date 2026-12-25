@@ -42,7 +42,7 @@ describe('parseAnthropicOAuthModels', () => {
       max_tokens: 4096,
       capabilities: {
         thinking: { types: { between_tools: { supported: false } } },
-        effort: { low: { supported: true }, max: null },
+        effort: { low: { supported: true }, high: { supported: true }, xhigh: { supported: true }, max: null },
         image_input: { supported: false },
       },
     }] })
@@ -51,7 +51,7 @@ describe('parseAnthropicOAuthModels', () => {
       maxOutputTokens: 4096,
       capabilities: {
         thinking: { between_tools: false, adaptive: null },
-        effort: { low: true, max: null },
+        effort: { low: true, high: true, xhigh: true, max: null },
         imageInput: false,
         pdfInput: null,
       },

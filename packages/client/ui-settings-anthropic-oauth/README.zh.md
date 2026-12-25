@@ -27,7 +27,7 @@ kind: "package-reference"
 
 将可选的 [`@deepseek-ai/dsh-anthropic-oauth-bundle`](../../bundle/anthropic-oauth-bundle/README.zh.md) 安装到 `web` 或 `desktop` profile，即可与 Host 提供方一起挂载此浏览器插件。插件在 `apply` 期间挂载其生成的 `anthropicOAuth` Remote 贡献，并在挂载后的 `remote.anthropicOAuth` 命名空间服务可用时注册界面；浏览器组合提供 `slots`、`locale`、`remote` 和 `configForms`。在普通浏览器中点击登录会预先打开标签页，并在 Host 给出授权 URL 后导航到该页面；Desktop 则在系统浏览器中打开该 URL。提供方卡片扩展以 `llm-anthropic-oauth` 为键注册到 `settings.models.provider-card`；设置页以 id `anthropic-oauth` 和顺序 `15` 注册到 `settings.section`。页面监听 `llm-anthropic-oauth` 命名空间的实时 patcher 设置，并调用 `anthropicOAuth` Remote 获取状态、登录、取消、退出登录和刷新模型。
 
-页面显示已登录模型的容量、输出限制和已报告的能力，区分 API 提供的上下文容量与后备估计，以及未知值与不支持的能力。页面每个命名空间保留一个保存操作。布尔字段渲染为开关，工具策略渲染为下拉框，列表/规则字段渲染为经过 schema 校验的 JSON 文本域。只读部署显示只读提示并禁用编辑；Host 未提供的命名空间显示不可用提示。
+页面显示已登录模型的容量、默认和最大输出限制以及已报告的能力，区分 API 提供的上下文容量与后备估计，以及未知值与不支持的能力。页面每个命名空间保留一个保存操作。布尔字段渲染为开关，工具策略渲染为下拉框，列表/规则字段渲染为经过 schema 校验的 JSON 文本域。只读部署显示只读提示并禁用编辑；Host 未提供的命名空间显示不可用提示。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现

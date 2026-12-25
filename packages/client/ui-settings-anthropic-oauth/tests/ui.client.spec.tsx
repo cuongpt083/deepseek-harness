@@ -172,10 +172,10 @@ describe('AnthropicOAuthPage', () => {
         models: [
           {
             id: 'reported', label: 'Reported model', description: '', contextWindow: 1_000_000,
-            contextWindowSource: 'api', maxOutputTokens: 32_000,
+            contextWindowSource: 'api', maxOutputTokens: 32_000, defaultMaxOutputTokens: 8192,
             capabilities: {
               thinking: { adaptive: true, enabled: null, disabled: false, between_tools: null },
-              effort: { low: true, medium: null, high: false, max: null },
+              effort: { low: true, medium: null, high: false, xhigh: true, max: null },
               imageInput: true, pdfInput: false, contextManagement: null,
             },
           },
@@ -187,8 +187,10 @@ describe('AnthropicOAuthPage', () => {
     fireEvent.click(screen.getByText('Fallback model'))
     expect(screen.getByText('1,000,000 · Reported by API')).toBeTruthy()
     expect(screen.getByText('200,000 · Fallback estimate')).toBeTruthy()
+    expect(screen.getByText('8,192')).toBeTruthy()
     expect(screen.getByText('32,000')).toBeTruthy()
     expect(screen.getByText('adaptive: Supported · enabled: Unknown · disabled: Not supported · between_tools: Unknown')).toBeTruthy()
+    expect(screen.getByText('low: Supported · medium: Unknown · high: Not supported · xhigh: Supported · max: Unknown')).toBeTruthy()
     expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0)
   })
 

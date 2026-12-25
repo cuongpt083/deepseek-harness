@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import AuthorizationService from '@deepseek-ai/dsh-authorization'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import LocalCredentialProvider from '@deepseek-ai/dsh-credentials-local'
 import LlmRuntime, { BlockAssembler, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import AnthropicOAuthProvider from '../src/index.ts'
 import { Config, resolvePatcherConfig } from '../src/config.ts'
 import { ANTHROPIC_OAUTH_KEY } from '../src/oauth.ts'
@@ -202,7 +204,56 @@ describe('provider registration', () => {
           data: [
             { id: 'claude-sonnet-5-5', display_name: 'Claude Sonnet 5.5', context_window: 1_000_000 },
             { id: 'claude-opus-5-5', display_name: 'Claude Opus 5.5', context_window: 1_000_000 },
-            { id: 'claude-sonnet-5-6', display_name: 'Claude Sonnet 5.6', max_input_tokens: 800_000, max_tokens: 4096 },
+            {
+              id: 'claude-no-reasoning',
+              display_name: 'Claude without reasoning',
+              max_input_tokens: 200_000,
+              capabilities: {
+                thinking: {
+                  supported: false,
+                  types: {
+                    adaptive: { supported: false },
+                    enabled: { supported: false },
+                    disabled: { supported: false },
+                    between_tools: { supported: false },
+                  },
+                },
+                effort: {
+                  supported: false,
+                  low: { supported: false },
+                  medium: { supported: false },
+                  high: { supported: false },
+                  xhigh: { supported: false },
+                  max: { supported: false },
+                },
+              },
+            },
+            {
+              id: 'claude-sonnet-5-6',
+              display_name: 'Claude Sonnet 5.6',
+              max_input_tokens: 1_000_000,
+              context_window: null,
+              max_tokens: 4096,
+              capabilities: {
+                thinking: {
+                  supported: true,
+                  types: {
+                    adaptive: { supported: true },
+                    enabled: { supported: false },
+                    disabled: { supported: false },
+                    between_tools: { supported: false },
+                  },
+                },
+                effort: {
+                  supported: true,
+                  low: { supported: true },
+                  medium: { supported: true },
+                  high: { supported: true },
+                  xhigh: { supported: true },
+                  max: { supported: true },
+                },
+              },
+            },
           ],
         }), { status: 200 })
       }
@@ -218,12 +269,13 @@ describe('provider registration', () => {
       kind: 'grant',
       payload: { access: 'access-1', refresh: 'refresh-1', expires: Date.now() + 3_600_000 },
     }))
-    const drain = async (model: string): Promise<string> => {
+    const drain = async (model: string, reasoningEffort?: ReasoningEffortId): Promise<string> => {
       const assembler = new BlockAssembler()
       for await (const chunk of ctx.llm.stream({
         provider: 'anthropic-oauth',
         model,
         maxTokens: 64,
+        ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
         messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       })) assembler.push(chunk)
       return assembler.finish.kind
@@ -243,7 +295,16 @@ describe('provider registration', () => {
     expect(messageBodies[1]).not.toHaveProperty('temperature')
     expect(await drain('claude-sonnet-5-6')).toBe('stop')
     expect(messageBodies[2]).toMatchObject({ model: 'claude-sonnet-5-6', thinking: { type: 'adaptive' }, output_config: { effort: 'low' } })
-    expect((await ctx.llm.resolveModelInfo('anthropic-oauth', 'claude-sonnet-5-6')).defaultMaxTokens).toBe(4096)
+    expect(await drain('claude-sonnet-5-6', brandString<ReasoningEffortId>('xhigh'))).toBe('stop')
+    expect(messageBodies[3]).toMatchObject({
+      model: 'claude-sonnet-5-6',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'xhigh' },
+    })
+    const resolved = await ctx.llm.resolveModelInfo('anthropic-oauth', 'claude-sonnet-5-6')
+    expect(resolved.defaultMaxTokens).toBe(4096)
+    expect(resolved.reasoning?.efforts.map(effort => effort.id)).toEqual(['off', 'low', 'medium', 'high', 'xhigh', 'max'])
+    expect((await ctx.llm.resolveModelInfo('anthropic-oauth', 'claude-no-reasoning')).reasoning).toBeUndefined()
   })
 
   it('replays signed Sonnet 5.5 thinking blocks on a tool round with thinking off', async () => {

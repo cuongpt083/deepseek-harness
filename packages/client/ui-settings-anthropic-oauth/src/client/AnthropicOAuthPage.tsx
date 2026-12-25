@@ -28,9 +28,12 @@ function ModelDetails(props: { readonly t: Translate; readonly model: AnthropicO
   if (model.contextWindowSource === 'api') source = t('reported')
   else if (model.contextWindowSource === 'fallback') source = t('estimated')
   const output = model.maxOutputTokens == null ? t('unknown') : model.maxOutputTokens.toLocaleString()
+  const defaultOutput = model.defaultMaxOutputTokens === undefined
+    ? t('unknown')
+    : model.defaultMaxOutputTokens.toLocaleString()
   const thinking = (['adaptive', 'enabled', 'disabled', 'between_tools'] as const)
     .map(name => `${name}: ${supportLabel(t, caps?.thinking[name])}`).join(' · ')
-  const effort = (['low', 'medium', 'high', 'max'] as const)
+  const effort = (['low', 'medium', 'high', 'xhigh', 'max'] as const)
     .map(name => `${name}: ${supportLabel(t, caps?.effort[name])}`).join(' · ')
   return (
     <li className={css.model}>
@@ -39,6 +42,7 @@ function ModelDetails(props: { readonly t: Translate; readonly model: AnthropicO
         <div className={css.muted}>{model.id}</div>
         <dl className={css.modelDetails}>
           <div><dt>{t('contextCapacity')}</dt><dd>{context} · {source}</dd></div>
+          <div><dt>{t('defaultOutput')}</dt><dd>{defaultOutput}</dd></div>
           <div><dt>{t('maxOutput')}</dt><dd>{output}</dd></div>
           <div><dt>{t('thinkingTypes')}</dt><dd>{thinking}</dd></div>
           <div><dt>{t('effortLevels')}</dt><dd>{effort}</dd></div>

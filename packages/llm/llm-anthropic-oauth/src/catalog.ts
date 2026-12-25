@@ -28,7 +28,7 @@ export interface AnthropicOAuthModel {
 /** Supported flags reported by the Models API; null means unknown. */
 export interface ModelCapabilities {
   readonly thinking: Readonly<Record<'adaptive' | 'enabled' | 'disabled' | 'between_tools', boolean | null>>
-  readonly effort: Readonly<Record<'low' | 'medium' | 'high' | 'max', boolean | null>>
+  readonly effort: Readonly<Record<'low' | 'medium' | 'high' | 'xhigh' | 'max', boolean | null>>
   readonly imageInput: boolean | null
   readonly pdfInput: boolean | null
   readonly contextManagement: boolean | null
@@ -99,6 +99,7 @@ function parseCapabilities(value: unknown): ModelCapabilities | null {
       low: flag(effortSupported, effort?.low),
       medium: flag(effortSupported, effort?.medium),
       high: flag(effortSupported, effort?.high),
+      xhigh: flag(effortSupported, effort?.xhigh),
       max: flag(effortSupported, effort?.max),
     },
     imageInput: supported(caps.image_input), pdfInput: supported(caps.pdf_input),

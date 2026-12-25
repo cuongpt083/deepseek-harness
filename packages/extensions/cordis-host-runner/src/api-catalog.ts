@@ -8235,7 +8235,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AnthropicOAuthModelView',
-    declaration: 'export interface AnthropicOAuthModelView {\n    readonly id: string;\n    readonly label: string;\n    readonly description: string;\n    readonly contextWindow: number;\n    readonly maxOutputTokens?: number | null;\n    readonly contextWindowSource?: \'api\' | \'fallback\';\n    readonly capabilities?: import(\'./catalog.ts\').ModelCapabilities | null;\n}',
+    declaration: 'export interface AnthropicOAuthModelView {\n    readonly id: string;\n    readonly label: string;\n    readonly description: string;\n    readonly contextWindow: number;\n    readonly maxOutputTokens?: number | null;\n    readonly defaultMaxOutputTokens?: number;\n    readonly contextWindowSource?: \'api\' | \'fallback\';\n    readonly capabilities?: import(\'./catalog.ts\').ModelCapabilities | null;\n}',
   },
   {
     name: 'AnthropicOAuthPatcherView',
@@ -11595,7 +11595,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ModelCapabilities',
-    declaration: 'export interface ModelCapabilities {\n    readonly thinking: Readonly<Record<\'adaptive\' | \'enabled\' | \'disabled\' | \'between_tools\', boolean | null>>;\n    readonly effort: Readonly<Record<\'low\' | \'medium\' | \'high\' | \'max\', boolean | null>>;\n    readonly imageInput: boolean | null;\n    readonly pdfInput: boolean | null;\n    readonly contextManagement: boolean | null;\n}',
+    declaration: 'export interface ModelCapabilities {\n    readonly thinking: Readonly<Record<\'adaptive\' | \'enabled\' | \'disabled\' | \'between_tools\', boolean | null>>;\n    readonly effort: Readonly<Record<\'low\' | \'medium\' | \'high\' | \'xhigh\' | \'max\', boolean | null>>;\n    readonly imageInput: boolean | null;\n    readonly pdfInput: boolean | null;\n    readonly contextManagement: boolean | null;\n}',
   },
   {
     name: 'ModelCatalog',
