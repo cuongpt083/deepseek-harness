@@ -18,12 +18,12 @@
     root: !!js dshHomePath('sessions')
     compression: !!js 'process.env.DSH_SNAPSHOT === undefined ? ''zstd'' : ''none'''
 
-- id: context-optimizer
-  disabled: false
-  config:
-    enabled: true
-    freeze_system_prompt: true
-
 - insert:
+    - id: context-optimizer
+      name: '@deepseek-ai/dsh-context-optimizer'
+      config:
+        enabled: true
+        freeze_system_prompt: true
+
     - id: in-history-prompt-update
       name: '../../../packages/test-support/session-snapshot/tests/fixtures/in-history-prompt-update.ts'
