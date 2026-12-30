@@ -128,7 +128,8 @@ export class ToolResultPruner extends Service {
   }
 
   /**
-   * Prune every over-budget tool result from one stable current-surface snapshot.
+   * Prune every over-budget tool result that derives a message from one stable
+   * current-surface snapshot.
    * Each replacement preserves the complete event data except for `content`,
    * cites the shadowed node so replay can recover the replacement input, and is
    * immediately preceded by a `compaction/prune` shadow-price event pricing the
@@ -151,7 +152,8 @@ export class ToolResultPruner extends Service {
     const pruned: PrunedEntry[] = []
     let charsRemoved = 0
     for (const { seq, event } of candidates) {
-      const original = session.deriveEventMessage(event) as ToolResultMessage
+      const original = session.deriveEventMessage(event)
+      if (original?.role !== 'tool') continue
       const content = this.pruneContent(original.content)
       if (content === null) continue
       const charsBefore = this.measureContent(original.content)

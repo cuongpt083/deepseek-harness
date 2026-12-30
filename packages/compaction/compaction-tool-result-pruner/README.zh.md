@@ -79,7 +79,7 @@ kind: "package-reference"
 
 ### 剪枝机制
 
-剪枝按 Unicode 码点测量 `text` 块（非文本块计为零），生成长度受限的替换——内容已在预算内时则不替换——并把每个超出预算的工具结果换为一条新追加的 `tool/result`，该事件替换原始事件并通过 `sourceEventSeqs` 引用它，前面紧跟一条 `compaction/prune` 影子价格事件。会话拒绝替换时，运行会同步失败；本次扫描中先前已提交的替换仍会保留。非文本块保持原始相对位置，切片绝不会拆分 UTF-16 代理项对。`pruneContent(blocks, limits)` 按本次调用给出的预算对单个结果做同样的变换，预算的校验与插件配置相同，并且不写入任何事件；摘要请求放不下时，`dsh-compaction-basic` 用它截短请求中的工具结果，会话中的结果保持完整。精确签名见 [`src/index.ts`](src/index.ts)。
+剪枝会跳过派生不到消息的表层工具结果（例如 `context/optimize` 决策投影为空内容的工具结果），并按 Unicode 码点测量 `text` 块（非文本块计为零），生成长度受限的替换——内容已在预算内时则不替换——并把每个超出预算的工具结果换为一条新追加的 `tool/result`，该事件替换原始事件并通过 `sourceEventSeqs` 引用它，前面紧跟一条 `compaction/prune` 影子价格事件。会话拒绝替换时，运行会同步失败；本次扫描中先前已提交的替换仍会保留。非文本块保持原始相对位置，切片绝不会拆分 UTF-16 代理项对。`pruneContent(blocks, limits)` 按本次调用给出的预算对单个结果做同样的变换，预算的校验与插件配置相同，并且不写入任何事件；摘要请求放不下时，`dsh-compaction-basic` 用它截短请求中的工具结果，会话中的结果保持完整。精确签名见 [`src/index.ts`](src/index.ts)。
 
 ### 源码地图
 

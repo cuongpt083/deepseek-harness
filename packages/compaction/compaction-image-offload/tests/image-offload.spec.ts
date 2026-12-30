@@ -14,11 +14,56 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { resolveAdapterOptions } from '@deepseek-ai/dsh-llm-deepseek'
 import { inlineImages } from '@deepseek-ai/dsh-llm-deepseek/src/images.ts'
 import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { createAssistantMessage, createToolResultMessage, createUserMessage, projectOffloadedImages, offloadedImageText, IMAGE_OFFLOAD_REQUIRED_CODE, LlmAdapter, LlmError, type ToolCallId } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
-import { isReplacementSurfaceEvent, type SessionId } from '@deepseek-ai/dsh-session'
+import { createAssistantMessage, createToolResultMessage, createUserMessage, freezeMessage, projectOffloadedImages, offloadedImageText, IMAGE_OFFLOAD_REQUIRED_CODE, LlmAdapter, LlmError, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm'
+import { isReplacementSurfaceEvent, SessionSeq, type SessionEvent, type SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionMessageProjection } from '@deepseek-ai/dsh-session/types'
 import type { Session } from '@deepseek-ai/dsh-session'
+import { foldSurface } from '@deepseek-ai/dsh-session-store'
 import * as offload from '../src/index.ts'
+import { imageOffloadProjection } from '../src/projection.ts'
+
+/** Mirrors context-optimizer's projection of dropped and empty-rewritten surface nodes to `content: []`. */
+const emptyingContextOptimizeProjection: SessionMessageProjection<'context/optimize'> = {
+  type: 'context/optimize',
+  project(event, context) {
+    const updates = new Map<SessionSeq, Message>()
+    const apply = (seq: SessionSeq, content: ContentBlock[]): void => {
+      const base = sourceMessage(context.events, context.baseSeq, context.messages, seq)
+      if (base !== undefined) updates.set(seq, freezeMessage({ ...base, content }))
+    }
+    for (const seq of event.data.droppedSeq) apply(seq, [])
+    for (const entry of event.data.rewritten) apply(entry.seq, entry.content)
+    return updates
+  },
+}
+
+function sourceMessage(
+  events: readonly SessionEvent[],
+  baseSeq: number,
+  messages: ReadonlyMap<SessionSeq, Message>,
+  seq: SessionSeq,
+): Message | undefined {
+  const previous = messages.get(seq)
+  if (previous !== undefined) return previous
+  const source = events[seq - baseSeq]
+  if (source?.type === 'user/message') return source.data
+  if (source?.type === 'tool/result') return source.data.message
+  return undefined
+}
+
+function optimizeData(droppedSeq: SessionSeq[], rewrittenSeqs: SessionSeq[] = []) {
+  return {
+    decisionId: 'test-decision',
+    reason: 'cache-cold' as const,
+    marker: 'test-marker',
+    policy: { optimize: true, trim: false },
+    trimAnchorSeq: null,
+    droppedSeq,
+    rewritten: rewrittenSeqs.map(seq => ({ seq, content: [] })),
+    restored: [],
+  }
+}
 
 type ScriptEntry = StreamChunk[] | (() => never)
 
@@ -71,6 +116,7 @@ async function harness(adapter: ScriptedAdapter): Promise<Context> {
   await mountAgentLoopTestDependencies(ctx)
   await ctx.use(offload)
   await ctx.use(AgentLoop, {})
+  ctx.sessions.registerMessageProjection(emptyingContextOptimizeProjection)
   ctx.llm.registerAdapter(['mock'], adapter)
   return ctx
 }
@@ -183,6 +229,44 @@ describe('summary image offload', () => {
     expect(adapter.requests).toHaveLength(3)
     expect(decisions(agent.session)).toHaveLength(1)
     expect(agent.session.surface.replaceGeneration).toBe(0)
+  })
+
+  it('skips summary span nodes emptied by another message projection', async () => {
+    const { ctx, agent } = await summaryHarness([])
+    const dropped = agent.session.append('tool/result', {
+      turn: 0,
+      step: 1,
+      message: createToolResultMessage({
+        callId: brandString<ToolCallId>('dropped-shot'),
+        content: [image('dropped')],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const kept = agent.session.append('tool/result', {
+      turn: 0,
+      step: 1,
+      message: createToolResultMessage({
+        callId: brandString<ToolCallId>('kept-shot'),
+        content: [image('kept')],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    agent.session.append('context/optimize', optimizeData([dropped.seq]))
+    expect(agent.session.surface.nodes).toContain(dropped.seq)
+    expect(agent.session.deriveEventMessage(agent.session.eventAt(dropped.seq)!)).toBeNull()
+
+    const handled = ctx.waterfall('compaction/summary-error', {
+      session: agent.session,
+      sourceEventSeqs: [dropped.seq, kept.seq],
+      error: new LlmError('summary image budget exceeded', IMAGE_OFFLOAD_REQUIRED_CODE, { offloadImages: 5 }),
+    }, () => false)
+
+    expect(handled).toBe(true)
+    expect(decisions(agent.session).map(event => event.data.targets)).toEqual([[{ seq: kept.seq, imageIndexes: [0] }]])
+    const fold = foldSurface(agent.session.snapshotEvents(), [imageOffloadProjection, emptyingContextOptimizeProjection])
+    expect(fold.nodes).toEqual(agent.session.surface.nodes)
+    expect(fold.projectedMessages.get(dropped.seq)?.content).toEqual([])
+    expect(fold.projectedMessages.get(kept.seq)?.content).toMatchObject([{ type: 'image', offloaded: true }])
   })
 
   it('does not record a decision after cancellation during a failed summary', async () => {
@@ -468,6 +552,71 @@ describe('compaction-image-offload', () => {
     await agent.whenIdle()
     expect(delegated).toEqual([IMAGE_OFFLOAD_REQUIRED_CODE])
     expect(replacements(agent.session)).toHaveLength(0)
+    expect(agent.session.snapshotEvents().at(-1)).toMatchObject({ type: 'turn/end', data: { reason: { kind: 'error' } } })
+  })
+
+  it('skips dropped and empty-rewritten surface nodes and offloads later retained images before retrying', async () => {
+    const adapter = new ScriptedAdapter([offloadRequired(10), textResponse('recovered')])
+    const ctx = await harness(adapter)
+    const agent = await createTestAgent(ctx, brandString<SessionId>('offload-after-context-drop'), { provider: 'mock', model: 'mock' })
+    const droppedTool = agent.session.append('tool/result', {
+      turn: 0,
+      step: 1,
+      message: createToolResultMessage({
+        callId: brandString<ToolCallId>('dropped-image'),
+        content: [image('dropped-tool')],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    const rewrittenUser = agent.session.append('user/message', createUserMessage({
+      content: [image('emptied-user')], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    const kept = agent.session.append('user/message', createUserMessage({
+      content: [image('kept-image')], source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    agent.session.append('context/optimize', optimizeData([droppedTool.seq], [rewrittenUser.seq]))
+    expect(agent.session.surface.nodes).toContain(droppedTool.seq)
+    expect(agent.session.deriveEventMessage(agent.session.eventAt(droppedTool.seq)!)).toBeNull()
+    expect(agent.session.deriveEventMessage(agent.session.eventAt(rewrittenUser.seq)!)).toBeNull()
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'continue.' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+
+    expect(adapter.requests).toHaveLength(2)
+    expect(offloadedNames(adapter.requests[1]!)).toEqual(['kept-image'])
+    expect(agent.session.snapshotEvents().filter(event => event.type === 'turn/end').at(-1))
+      .toMatchObject({ data: { reason: { kind: 'completed' } } })
+    expect(decisions(agent.session).map(event => event.data.targets)).toEqual([[{ seq: kept.seq, imageIndexes: [0] }]])
+    const fold = foldSurface(agent.session.snapshotEvents(), [imageOffloadProjection, emptyingContextOptimizeProjection])
+    expect(fold.nodes).toEqual(agent.session.surface.nodes)
+  })
+
+  it('delegates IMAGE_OFFLOAD_REQUIRED when every image-bearing node derives no message', async () => {
+    const adapter = new ScriptedAdapter([offloadRequired(1)])
+    const ctx = await harness(adapter)
+    const agent = await createTestAgent(ctx, brandString<SessionId>('offload-all-images-dropped'), { provider: 'mock', model: 'mock' })
+    const dropped = agent.session.append('tool/result', {
+      turn: 0,
+      step: 1,
+      message: createToolResultMessage({
+        callId: brandString<ToolCallId>('only-image'),
+        content: [image('dropped-only')],
+        isError: false,
+      }),
+    }, { surfaceOp: 'append' })
+    agent.session.append('context/optimize', optimizeData([dropped.seq]))
+    const delegated: string[] = []
+    ctx.on('agent/request-finish', ({ reason }, next) => {
+      if (reason.kind === 'error') delegated.push(reason.failure.code)
+      return next()
+    })
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'continue.' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+
+    expect(adapter.requests).toHaveLength(1)
+    expect(delegated).toEqual([IMAGE_OFFLOAD_REQUIRED_CODE])
+    expect(decisions(agent.session)).toEqual([])
     expect(agent.session.snapshotEvents().at(-1)).toMatchObject({ type: 'turn/end', data: { reason: { kind: 'error' } } })
   })
 })

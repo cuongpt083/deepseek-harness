@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { MemorySessionDataService, createUnpublishedSession } from '@deepseek-ai/dsh-agent-loop-testkit'
-import { type ToolCallId , createMessage, createToolResultMessage } from '@deepseek-ai/dsh-llm'
+import { type ToolCallId , createMessage, createToolResultMessage, freezeMessage } from '@deepseek-ai/dsh-llm'
+import type { Message } from '@deepseek-ai/dsh-llm'
+import type { SessionMessageProjection } from '@deepseek-ai/dsh-session/types'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import {
   type SessionId,
@@ -105,6 +107,44 @@ describe('tool-result pruning configuration', () => {
     expect(JSON.stringify(session.deriveEventMessage(replacement))).toContain('"offloaded":true')
     expect(JSON.stringify((await createUnpublishedSession(ctx, { id: brandString<SessionId>('restored-offloaded'), seed: session.snapshotEvents(), projections: [imageOffloadProjection] })).deriveMessages())).toContain('"offloaded":true')
     expect(JSON.stringify(session.eventAt(SessionSeq(seq)))).not.toContain('offloaded')
+  })
+
+  it('skips tool results projected to empty content and still prunes surviving ones', async () => {
+    const optimizeProjection: SessionMessageProjection<'context/optimize'> = {
+      type: 'context/optimize',
+      project(event, context) {
+        const updates = new Map<SessionSeq, Message>()
+        for (const seq of event.data.droppedSeq) {
+          const source = context.events[seq - context.baseSeq]
+          const base = context.messages.get(seq) ?? (source?.type === 'tool/result' ? source.data.message : undefined)
+          if (base !== undefined) updates.set(seq, freezeMessage({ ...base, content: [] }))
+        }
+        return updates
+      },
+    }
+    const ctx = serviceContext()
+    const session = await createUnpublishedSession(ctx, {
+      id: brandString<SessionId>('prune-skips-dropped'),
+      projections: [optimizeProjection],
+    })
+    const keptSeq = appendToolStep(session, 1, 'kept', [{ type: 'text', text: 'x'.repeat(200) }])
+    const droppedSeq = appendToolStep(session, 2, 'dropped', [{ type: 'text', text: 'y'.repeat(200) }])
+    session.append('context/optimize', {
+      decisionId: 'prune-test',
+      reason: 'cache-cold',
+      marker: 'marker',
+      policy: { optimize: true, trim: false },
+      trimAnchorSeq: null,
+      droppedSeq: [SessionSeq(droppedSeq)],
+      rewritten: [],
+      restored: [],
+    })
+    expect(session.deriveEventMessage(session.eventAt(SessionSeq(droppedSeq))!)).toBeNull()
+
+    const result = service().pruneSession(session)
+    expect(result.pruned.map(entry => entry.originalSeq)).toEqual([keptSeq])
+    expect(result.charsRemoved).toBeGreaterThan(0)
+    expect(session.deriveEventMessage(session.eventAt(SessionSeq(droppedSeq))!)).toBeNull()
   })
 
   it('resolves detached immutable defaults and partial overrides', () => {

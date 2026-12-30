@@ -6,8 +6,10 @@ import type { ImageOffloadTarget } from './projection.ts'
 
 /**
  * Record one decision omitting the oldest retained input-image occurrences.
- * Assistant nodes carry model output and are excluded. Image indexes count
- * every occurrence, including previously offloaded ones, within each message.
+ * Assistant nodes carry model output and nodes deriving no message (for example,
+ * projected to empty content by another message projection) are excluded. Image
+ * indexes count every occurrence, including previously offloaded ones, within
+ * each message.
  * @param session - session whose next request applies the decision.
  * @param sourceEventSeqs - input message events in the failed request's order.
  * @param count - additional retained occurrences the adapter needs omitted.
@@ -21,8 +23,8 @@ export function offloadOldestImages(session: Session, sourceEventSeqs: readonly 
     // oxlint-disable-next-line typescript/no-non-null-assertion, typescript/no-deprecated
     const event = session.eventAt(seq)!
     if (event.type !== 'user/message' && event.type !== 'tool/result') continue
-    // oxlint-disable-next-line typescript/no-non-null-assertion -- both input node types produce a message
-    const message = session.deriveEventMessage(event)!
+    const message = session.deriveEventMessage(event)
+    if (message === null) continue
     const imageIndexes: number[] = []
     let imageIndex = 0
     const visit = (blocks: readonly ContentBlock[]): void => {
