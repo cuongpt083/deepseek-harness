@@ -66,7 +66,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function prepareClaudePayload(
   request: PiAiRequestPayloadContext,
   payload: Record<string, unknown>,
-  capabilities?: import('./catalog.ts').ModelCapabilities | null,
+  capabilities?: import('./types.ts').ModelCapabilities | null,
 ): Record<string, unknown> | undefined {
   if (request.api !== 'anthropic-messages') return undefined
   let mode = claudeThinkingOffMode(request.model)

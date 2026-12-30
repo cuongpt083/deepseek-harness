@@ -4,7 +4,7 @@
  * @module @deepseek-ai/dsh-cache-keepwarm/types
  */
 
-import type { CacheRetention } from '@deepseek-ai/dsh-llm'
+import type { CacheRetention } from '@deepseek-ai/dsh-llm/types'
 import type { SessionProjectionSummaryExcluded } from '@deepseek-ai/dsh-session-projection/types'
 
 /** Session-local keep-warm override persisted as a log-only event. */

@@ -358,7 +358,7 @@ function validateRetentionBudget(
     )
   }
   if (retention.retainTokens !== undefined && retention.retainTokens >= budgetTokens) {
-    throw new Error(
+    throw /* plain-error: Plugin load-time config validation matching sibling checks. */ new Error(
       `${name}: retainTokens (${retention.retainTokens}) must be less than `
       + `budgetTokens (${budgetTokens})`,
     )

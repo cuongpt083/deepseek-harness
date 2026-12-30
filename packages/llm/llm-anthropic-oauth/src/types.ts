@@ -1,5 +1,14 @@
 /** Client-safe view of the Anthropic OAuth provider and patcher state. */
 
+/** Supported flags reported by the Models API; null means unknown. */
+export interface ModelCapabilities {
+  readonly thinking: Readonly<Record<'adaptive' | 'enabled' | 'disabled' | 'between_tools', boolean | null>>
+  readonly effort: Readonly<Record<'low' | 'medium' | 'high' | 'xhigh' | 'max', boolean | null>>
+  readonly imageInput: boolean | null
+  readonly pdfInput: boolean | null
+  readonly contextManagement: boolean | null
+}
+
 /** One model exposed by the Anthropic OAuth route. */
 export interface AnthropicOAuthModelView {
   readonly id: string
@@ -11,7 +20,7 @@ export interface AnthropicOAuthModelView {
   /** Output cap used when a request does not select one. */
   readonly defaultMaxOutputTokens?: number
   readonly contextWindowSource?: 'api' | 'fallback'
-  readonly capabilities?: import('./catalog.ts').ModelCapabilities | null
+  readonly capabilities?: ModelCapabilities | null
 }
 
 /** Interactive sign-in phase. */

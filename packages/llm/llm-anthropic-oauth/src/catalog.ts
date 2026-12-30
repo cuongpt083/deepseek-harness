@@ -12,6 +12,9 @@ import {
   AnthropicOAuthReauthRequiredError,
   type AnthropicOAuth,
 } from './oauth.ts'
+import type { ModelCapabilities } from './types.ts'
+
+export type { ModelCapabilities } from './types.ts'
 
 /** One model offered by the Anthropic OAuth route. */
 export interface AnthropicOAuthModel {
@@ -23,15 +26,6 @@ export interface AnthropicOAuthModel {
   /** API limits and capabilities are null when not reported. */
   readonly maxOutputTokens?: number | null
   readonly capabilities?: ModelCapabilities | null
-}
-
-/** Supported flags reported by the Models API; null means unknown. */
-export interface ModelCapabilities {
-  readonly thinking: Readonly<Record<'adaptive' | 'enabled' | 'disabled' | 'between_tools', boolean | null>>
-  readonly effort: Readonly<Record<'low' | 'medium' | 'high' | 'xhigh' | 'max', boolean | null>>
-  readonly imageInput: boolean | null
-  readonly pdfInput: boolean | null
-  readonly contextManagement: boolean | null
 }
 
 /** Source of the models in one catalog snapshot. */
