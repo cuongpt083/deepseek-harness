@@ -92,19 +92,19 @@ changes:
     decision: same-version
   - root: "event:agent/inbox/spliced"
     previous: "2026-12-17-graph-workflow-events"
-    after: "8087992a868a9755e4f431744214d6a861c7c0c4ac459e39f90bc9ef6ae25bd5"
+    after: "6f448c185b4c6e271abac3ac84c77b4fb8e85d76940af2596b1b4c9c0173bf10"
     decision: same-version
   - root: "event:developer/message"
     previous: "2026-12-17-graph-workflow-events"
-    after: "b6a9ed9c50a0b1006d0476b9b563ef78af1c2bbd3f8f06cf5e35712f54e73d7e"
+    after: "56a841a486f0fcef6ae90ba1e4e101eeac5beef35b5b68dd8cda265f999d235e"
     decision: same-version
   - root: "event:session/title-llm-request"
     previous: "2026-12-17-graph-workflow-events"
-    after: "62a8234b30f9586468d089aadee36066ef03ab8137d39289972bc6535746bfd5"
+    after: "fc2fcce28c1c98f212cc886ad9d56adb844af423db028fa5d3f15f82bedd25e5"
     decision: same-version
   - root: "event:user/message"
     previous: "2026-12-17-graph-workflow-events"
-    after: "c1d8680f5fae19a15ce22a2046ec51b6db8b9e249987ca74cb3f5ba2918be5bd"
+    after: "7ca00dfe061a58c1b442e52ff8435c7d5b37a266b6e6a354690bfd97828eb720"
     decision: same-version
 ```
 
@@ -116,7 +116,7 @@ changes:
 <a id="verification"></a>
 ## 验证
 
-pnpm exec vitest run packages/advisor packages/session/session-format-catalog 通过；pnpm exec tsx scripts/gen-persistence-catalog.ts 重新生成持久目录、已知事件类型与 schema 清单；pnpm exec tsx scripts/persistence-changes.ts --check 校验本记录。
+pnpm exec vitest run packages/advisor packages/session/session-format-catalog：90 个测试通过；pnpm run gen-persistence-catalog 重新生成持久目录、已知事件类型与 schema 清单；pnpm run verify-persistence-changes 校验本记录。
 
 <a id="dev-note"></a>
 ## 开发备注

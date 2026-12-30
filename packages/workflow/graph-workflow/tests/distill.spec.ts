@@ -7,6 +7,7 @@ import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import {
   createDetachedSession,
+  createTestAgent,
   mountAgentLoopTestDependencies,
 } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AdvisorService from '@deepseek-ai/dsh-advisor'
@@ -163,7 +164,7 @@ function installWorkspaceRegistry(ctx: Context, sessionIds: readonly SessionId[]
 interface Harness {
   ctx: Context
   adapter: MockAdapter
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
   root: string
   service: GraphWorkflowService
 }
@@ -188,26 +189,26 @@ async function setup(options: HarnessOptions = {}): Promise<Harness> {
   const adapter = new MockAdapter(options.script ?? [])
   ctx.llm.registerAdapter(['mock'], adapter)
   if (options.sandbox === undefined) {
-    await ctx.plugin(LocalFileSystem, { cwd: root })
+    await ctx.use(LocalFileSystem, { cwd: root })
   } else {
-    await ctx.plugin(SandboxPolicyService, { mode: options.sandbox, workspaceRoot: root })
-    await ctx.plugin(SandboxedFileSystem, { cwd: root })
+    await ctx.use(SandboxPolicyService, { mode: options.sandbox, workspaceRoot: root })
+    await ctx.use(SandboxedFileSystem, { cwd: root })
   }
   if (options.advisor === true) {
-    await ctx.plugin(AdvisorService, {
+    await ctx.use(AdvisorService, {
       preset: options.advisorPreset ?? 'strong',
       models: { strong: { provider: 'mock', model: 'strong-model' } },
       consult_failure_threshold: 2,
       consult_model_lock_seconds: 60,
     })
   }
-  if (options.commands === true) await ctx.plugin(CommandRuntime)
+  if (options.commands === true) await ctx.use(CommandRuntime)
   if (options.jobs === true) {
-    await ctx.plugin(LocalJobRegistry)
-    await ctx.plugin(toolJobs)
+    await ctx.use(LocalJobRegistry)
+    await ctx.use(toolJobs)
   }
-  if (options.contextWaste === true) await ctx.plugin(ContextWastedService)
-  await ctx.plugin(GraphWorkflowService, {
+  if (options.contextWaste === true) await ctx.use(ContextWastedService)
+  await ctx.use(GraphWorkflowService, {
     enabled: true,
     workflowsRoot: 'workflows',
     maxTurns: 50,
@@ -219,8 +220,8 @@ async function setup(options: HarnessOptions = {}): Promise<Harness> {
     skillBundleSubdir: 'workflows',
     ...options.config,
   })
-  await ctx.plugin(AgentLoop, {})
-  const agent = await ctx.agentLoop.create(
+  await ctx.use(AgentLoop, {})
+  const agent = await createTestAgent(ctx,
     brandString<SessionId>(`distill-caller-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'executor-model' },
     { cwd: root },

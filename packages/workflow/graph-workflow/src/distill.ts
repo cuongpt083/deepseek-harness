@@ -7,6 +7,7 @@
 
 import { createAssistantMessage } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, Message, RequestMessage } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-llm/types'
 import type { SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import { DistillWorkflowError } from './error.ts'
 import type { ResolvedDistillConfig } from './distill-config.ts'
@@ -718,7 +719,7 @@ export function distillTruncationMessage(): RequestMessage {
 
 export { DISTILL_DROP_TOOLS, NON_WORK_TOOLS }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface LlmRequestPurposeMap {
     'workflow-distill': string
   }

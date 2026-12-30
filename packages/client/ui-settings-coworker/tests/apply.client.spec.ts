@@ -18,7 +18,7 @@ function view(ns: string, revision = 0) {
 
 async function bench(served?: string[]) {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -37,7 +37,7 @@ async function bench(served?: string[]) {
   })
   const unmount = vi.fn(async () => {})
   vi.spyOn(remote, '$mount').mockResolvedValue(unmount)
-  await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
+  await ctx.use({ inject: [...settingsInject], apply: settingsApply }).await()
   return { ctx, slots: ctx.get('slots') as SlotRegistry, describeSettings, remote, locale, unmount }
 }
 
@@ -57,13 +57,13 @@ describe('ui-settings-coworker apply', () => {
   })
 
   it('declares the services it uses', () => {
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.models', 'configForms', 'settingsSchema'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote:models', 'configForms', 'settingsSchema'])
   })
 
   it('registers one Coworker section while the Host serves any namespace, titled in the active locale', async () => {
     const { ctx, slots, locale } = await bench(['advisor', 'cache-keepwarm'])
     declareRoot(slots)
-    await ctx.plugin({ inject: [...inject], apply }).await()
+    await ctx.use({ inject: [...inject], apply }).await()
     await vi.waitFor(() => { expect(slots.entries('settings.section')).toHaveLength(1) })
     const entry = slots.entries('settings.section')[0]!
     expect(entry.options).toMatchObject({ id: 'coworker', order: 30 })
@@ -78,7 +78,7 @@ describe('ui-settings-coworker apply', () => {
   it('registers the cache keep-warm composer control and exposes its injected hooks and toggle', async () => {
     const { ctx, slots } = await bench(['cache-keepwarm'])
     declareRoot(slots)
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     await vi.waitFor(() => { expect(slots.entries('conversation.input.left')).toHaveLength(1) })
     const entry = slots.entries('conversation.input.left')[0]!
@@ -99,13 +99,13 @@ describe('ui-settings-coworker apply', () => {
   it('registers nothing when no Coworker namespace is served, and collapses on teardown', async () => {
     const other = await bench(['shell'])
     declareRoot(other.slots)
-    await other.ctx.plugin({ inject: [...inject], apply }).await()
+    await other.ctx.use({ inject: [...inject], apply }).await()
     await vi.waitFor(() => { expect(other.describeSettings).toHaveBeenCalled() })
     expect(other.slots.entries('settings.section')).toHaveLength(0)
 
     const { ctx, slots } = await bench(['context-optimizer'])
     declareRoot(slots)
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     await vi.waitFor(() => { expect(slots.entries('settings.section')).toHaveLength(1) })
     await fiber.dispose()

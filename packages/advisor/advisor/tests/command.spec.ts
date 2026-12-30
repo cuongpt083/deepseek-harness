@@ -2,7 +2,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import type { SessionId } from '@deepseek-ai/dsh-session'
@@ -18,23 +18,27 @@ async function setup(config: Config = {
   },
 }): Promise<{
   ctx: Context
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(CommandRuntime)
-  await ctx.plugin(AgentLoop, {})
+  await ctx.use(CommandRuntime)
+  await ctx.use(AgentLoop, {})
   ctx.llm.registerAdapter(['mock'], new MockAdapter([]))
-  await ctx.plugin(AdvisorService, config)
-  const agent = await ctx.agentLoop.create(
+  await ctx.use(AdvisorService, config)
+  const agent = await createTestAgent(ctx,
     brandString<SessionId>(`advisor-command-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'executor-model' },
   )
   return { ctx, agent }
 }
 
-async function run(ctx: Context, agent: Awaited<ReturnType<Context['agentLoop']['create']>>, line: string): Promise<{ kind: string; text: string }> {
+async function run(
+  ctx: Context,
+  agent: Awaited<ReturnType<typeof createTestAgent>>,
+  line: string,
+): Promise<{ kind: string; text: string }> {
   const execution = await ctx.commands.execute(agent, line, [], new AbortController().signal)
   if (execution === undefined) throw new Error(`command did not resolve: ${line}`)
   return { kind: execution.result.kind, text: execution.result.text ?? '' }

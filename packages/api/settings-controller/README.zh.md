@@ -27,7 +27,7 @@ kind: "package-reference"
 
 `describe(refs)` 以请求的名字为键返回一份 map，因此设置页描述其各行携带的全部引用时，这些行会一起落定。单次调用最多接受 64 个名字，无效名字或空写入值报告为 `bad-request`，并逐字段复制每个答案——提供方返回超出 `CredentialInfo` 声明的内容也无法扩大跨越 wire 的字段。视图可包含提供方生成的 `masked` 预览，不包含完整的已保存值。有效的 `set(ref, value)` 与 `unset(ref)` 调用把提供方拒绝报告为 `credential-rejected`，携带提供方的消息，details 中只有该引用。完整机密值只在这个方向跨越 wire：这里没有任何方法会返回它。
 
-`models.catalog()` 返回可用的提供方和模型、默认选择、推理强度以及各提供方的独立失败。`models.initializeDefaultModel()` 在账号登录后、其他提供方均未配置 API key 时，将第一个可用账号模型保存为默认模型，已保存的默认模型若是账号目录仍列出的模型，则连同其推理强度一并保留；凭据检查使用已配置的引用，不依赖模型是否可用。提供方没有可用模型时，初始化以 `models/provider-models-unavailable` 拒绝；缺少 settings 或凭据服务时，以 `models/provider-credentials-unavailable` 拒绝。
+`models.catalog()` 返回可用的提供方和模型、默认选择、推理强度、配置档提供的活跃辅助任务以及各提供方的独立失败。自动选择预览复用同一份提供方列表，并区分查询失败和回退到主模型。`models.initializeDefaultModel()` 在账号登录后、其他提供方均未配置 API key 时，将第一个可用账号模型保存为默认模型，已保存的默认模型若是账号目录仍列出的模型，则连同其推理强度一并保留；凭据检查使用已配置的引用，不依赖模型是否可用。提供方没有可用模型时，初始化以 `models/provider-models-unavailable` 拒绝；缺少 settings 或凭据服务时，以 `models/provider-credentials-unavailable` 拒绝。
 
 `authorization` 把 harness 授权 seam 暴露给配置界面。`status()` 列出每个已注册流程及其方法、脱敏记录状态（`configured`、`writable`、`kind`）和最近一次尝试；`watch(signal)` 流式发送该快照，先发送当前状态，重连后发送新的状态。`begin(key, method)` 启动一次尝试并返回起始快照；尝试的通知与一个待答提示出现在流上。`respond(key, promptId, answer)` 回答待答提示，选择提示只接受已提供的选项 id；`cancel(key)` 撤回运行中的尝试；`signOut(key)` 取消运行中的尝试并删除已存储记录。单次调用结果是时间点快照，可能早于流程的下一步，因此消费方应跟随 `watch` 获取权威更新。通知、提示和流程错误会跨越 wire，凭据记录不会。未知键或方法、第二次运行尝试、过期提示和无效选择答案分别报告 `authorization/unknown-flow`、`authorization/unknown-method`、`authorization/already-in-flight`、`authorization/no-prompt` 和 `authorization/invalid-answer`；记录删除被拒报告 `authorization/rejected`。缺少授权或凭据服务报告 `gateway/internal`。该 namespace 不注册非 owner 访问策略，因此只有 owner Peer 可以启动、回答、取消或退出登录流程。
 

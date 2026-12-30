@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { agentEvents } from '@deepseek-ai/dsh-agent'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
@@ -74,18 +74,18 @@ async function setup(
   withWaste = false,
 ): Promise<{
   ctx: Context
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
   serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(TokenMeter)
+  await ctx.use(TokenMeter)
   ctx.llm.registerAdapter(['mock'], new MockAdapter([]))
-  await ctx.plugin(AgentLoop, {})
-  if (withWaste) await ctx.plugin(ContextWastedService, { enabled: true })
-  const serviceFiber = await ctx.plugin(ContextOptimizerService, config)
-  const agent = await ctx.agentLoop.create(
+  await ctx.use(AgentLoop, {})
+  if (withWaste) await ctx.use(ContextWastedService, { enabled: true })
+  const serviceFiber = await ctx.use(ContextOptimizerService, config)
+  const agent = await createTestAgent(ctx,
     brandString<SessionId>(`optimizer-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'mock' },
   )
@@ -148,7 +148,7 @@ function appendTurn(
 
 async function invokePreStep(
   ctx: Context,
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>,
+  agent: Awaited<ReturnType<typeof createTestAgent>>,
   turn: number,
   claimed: readonly Message[] = [user(`turn ${turn}`)],
 ): Promise<void> {

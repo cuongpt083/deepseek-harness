@@ -46,14 +46,14 @@ async function setup(enabled: boolean, config: { maxResultChars?: number } = {})
   await writeFile(join(dir, 'steps', 'end.md'), '---\ntype: end\n---\nDone.\n')
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(AgentRegistry)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolRegistry)
-  await ctx.plugin(LocalFileSystem, { cwd: root })
-  await ctx.plugin(GraphWorkflowService, {
+  await ctx.use(AgentRegistry)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(SystemPrompt)
+  await ctx.use(ToolRuntime)
+  await ctx.use(NativeToolRegistry)
+  await ctx.use(LocalFileSystem, { cwd: root })
+  await ctx.use(GraphWorkflowService, {
     enabled,
     workflowsRoot: 'workflows',
     maxTurns: 50,
@@ -64,7 +64,7 @@ async function setup(enabled: boolean, config: { maxResultChars?: number } = {})
     defaultStepTimeoutSeconds: 0,
     skillBundleSubdir: 'workflows',
   })
-  const toolFiber = await ctx.plugin(toolGraphWorkflow, { toolName: 'workflow_run', maxResultChars: config.maxResultChars ?? 50_000 })
+  const toolFiber = await ctx.use(toolGraphWorkflow, { toolName: 'workflow_run', maxResultChars: config.maxResultChars ?? 50_000 })
   const session = await createUnpublishedSession(ctx, {
     id: brandString<SessionId>('tool-agent'),
     meta: { cwd: root },
@@ -83,6 +83,7 @@ async function setup(enabled: boolean, config: { maxResultChars?: number } = {})
     steer: (message) => { steered.push(message) },
     inject: (message) => { injected.push(message) },
     send: () => {},
+    wake: () => {},
     cancel() {},
     runMaintenance: task => task(new AbortController().signal),
     whenIdle: () => Promise.resolve(),

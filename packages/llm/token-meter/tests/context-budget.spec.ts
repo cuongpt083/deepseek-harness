@@ -26,7 +26,7 @@ async function harness(): Promise<Harness> {
   const resume = vi.fn()
   ctx.provide('sessions', { get: (id: SessionId) => sessions.get(id) } as never)
   ctx.provide('agents', { get: (id: SessionId) => agents.get(id), resume } as never)
-  const fiber = await ctx.plugin(ContextBudgetService)
+  const fiber = await ctx.use(ContextBudgetService)
   return {
     ctx,
     service: ctx.contextBudget,
@@ -39,7 +39,7 @@ async function harness(): Promise<Harness> {
 
 /** Register one compaction provider on the given scope; its disposer removes the service. */
 async function provideCompaction(scope: Context, budgetFor: BudgetFor): Promise<() => Promise<void>> {
-  const fiber = await scope.plugin({
+  const fiber = await scope.use({
     name: 'test-compaction',
     apply: (pluginCtx) => { pluginCtx.provide('compaction', { budgetFor } as never) },
   })
@@ -166,7 +166,7 @@ describe('ContextBudgetService', () => {
       const id = brandString<SessionId>('budget-preset')
       liveSession(h, id, 'large')
       let scoped: { budgetFor: BudgetFor } = { budgetFor: () => ({ budgetTokens: 32_000, automatic: true }) }
-      const scopedFiber = await h.ctx.isolate('compaction').plugin({
+      const scopedFiber = await h.ctx.isolate('compaction').use({
         name: 'test-scoped-compaction',
         apply: (pluginCtx) => { pluginCtx.provide('compaction', scoped as never) },
       })
@@ -179,7 +179,7 @@ describe('ContextBudgetService', () => {
 
       scoped = { budgetFor: () => ({ budgetTokens: 48_000, automatic: true }) }
       await scopedFiber.dispose()
-      await h.ctx.isolate('compaction').plugin({
+      await h.ctx.isolate('compaction').use({
         name: 'test-scoped-compaction-replacement',
         apply: (pluginCtx) => { pluginCtx.provide('compaction', scoped as never) },
       })

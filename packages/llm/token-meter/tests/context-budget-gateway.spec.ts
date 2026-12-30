@@ -42,7 +42,7 @@ afterEach(async () => {
 async function compose(): Promise<{ ctx: Context; held: RemoteAccessBinding[] }> {
   const ctx = new Context()
   roots.push(ctx)
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   const modules = new Map<string, unknown>([
     ['@deepseek-ai/dsh-typert-registry', TypertRegistry],
     ['@deepseek-ai/dsh-api-remote-access', RemoteAccessService],

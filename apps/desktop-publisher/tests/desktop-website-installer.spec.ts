@@ -29,7 +29,7 @@ async function fixture(target: DesktopPublishRoute['target'] = 'mac-arm64') {
   return { directory, bytes, route, manifest }
 }
 
-it.each(['mac-arm64', 'mac-x64', 'win-x64', 'linux-x64'] as const)('accepts only the final %s installer without any update files or current checkout version', async (target) => {
+it.each(['mac-arm64', 'mac-x64', 'win-x64', 'win-arm64', 'linux-x64'] as const)('accepts only the final %s installer without any update files or current checkout version', async (target) => {
   const f = await fixture(target)
   f.manifest = { ...f.manifest, files: [...f.manifest.files,
     { name: 'missing-update.zip', size: 1, sha512: 'unused' }, { name: 'nightly.yml', size: 1, sha512: 'unused' }] }

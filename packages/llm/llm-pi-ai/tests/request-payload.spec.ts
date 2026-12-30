@@ -38,7 +38,7 @@ it('replaces the protocol body with the resolved reasoning and routing metadata'
   })
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(LlmRuntime)
+  await ctx.use(LlmRuntime)
   ctx.llm.registerAdapter(['payload-gateway'], adapter)
 
   await assemble(ctx, {

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
@@ -74,8 +74,8 @@ export async function loopHarness(
   await mountAgentLoopTestDependencies(ctx)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
-  await ctx.plugin(AgentLoop, {})
-  const serviceFiber = await ctx.plugin(GraphWorkflowService, {
+  await ctx.use(AgentLoop, {})
+  const serviceFiber = await ctx.use(GraphWorkflowService, {
     enabled: true,
     workflowsRoot: 'workflows',
     maxTurns: 50,
@@ -88,7 +88,7 @@ export async function loopHarness(
     ...config,
   })
   const id = brandString<SessionId>(`graph-${Math.random().toString(36).slice(2)}`)
-  const agent = await ctx.agentLoop.create(id, { provider: 'mock', model: 'mock' }, { cwd: root })
+  const agent = await createTestAgent(ctx, id, { provider: 'mock', model: 'mock' }, { cwd: root })
   return { ctx, adapter, agent, root, service: ctx.graphWorkflows, serviceFiber }
 }
 

@@ -12,6 +12,7 @@ import { createSnapshotStore, type BoundActions } from '@deepseek-ai/dsh-client-
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 // Type-only service and declaration merges used by this assembly.
+import type {} from '@deepseek-ai/dsh-client-commands/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
@@ -65,12 +66,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 /**
- * Services required by the Conversation plugin. `uiSession.sessionStatus` provides the `useSessionStatus` hook the
+ * Services required by the Conversation plugin. `uiSession:sessionStatus` provides the `useSessionStatus` hook the
  * Conversation shell renders with, and `uiResponsive` provides the input bar's `useMobile`, so the plugin unloads and
  * reloads with them.
  */
 export const inject = [
-  'slots', 'sessions', 'fileUpload', 'uiSession', 'uiSession.sessionStatus', 'uiWorkspace', 'locale', 'configForms',
+  'slots', 'sessions', 'fileUpload', 'uiSession', 'uiSession:sessionStatus', 'uiWorkspace', 'locale', 'configForms',
   'uiResponsive',
 ]
 
@@ -123,17 +124,6 @@ interface WorkspaceNavigation {
   ): Promise<void>
 }
 
-/** Action registration used by the composer without importing its command-UI consumer. */
-interface FileCommandRegistry {
-  register(contribution: {
-    name: string
-    label(): string
-    icon: typeof IconPaperclipOutlineRegular
-    available(session: { sessionId: SessionId }): boolean
-    ui: { kind: 'action'; run(session: { sessionId: SessionId }): void }
-  }): () => void
-}
-
 /** Resolve the session-scoped Conversation action face, failing loud. */
 function scopedConversation(sessions: ISessions, id: SessionId): IConversation {
   const scoped = sessions.scope(id)
@@ -158,7 +148,7 @@ function concreteConversation(ctx: Context): ConversationController {
  * @param config - Host-synced live configuration.
  */
 export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): void {
-  ctx.inject(['resources', 'remote', 'remote.contextBudget'], (scope) => {
+  ctx.inject(['resources', 'remote', 'remote:contextBudget'], (scope) => {
     scope.effect(() => scope.resources.register(contextBudgetResourceProvider(scope.remote)), 'ui-conversation: context budget resource')
   })
 
@@ -310,8 +300,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
   const composerBlocks = new ComposerBlockRegistry()
 
   ctx.inject(['commandUi'], (scope) => {
-    const commands = scope.get('commandUi') as FileCommandRegistry
-    scope.effect(() => commands.register({
+    scope.effect(() => scope.commandUi.register({
       name: 'file',
       label: () => t('input.file'),
       icon: IconPaperclipOutlineRegular,
@@ -507,6 +496,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
           toggleCommandMenu: undefined,
           stop: undefined,
           retry: undefined,
+          resumeQueue: undefined,
           hooks: {
             stopShortcut,
             busyEnter: submissionPolicy.busyEnter,
@@ -587,6 +577,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
           },
         stop: () => { stop(sessionId) },
         retry: (failureSeq) => { inputHub.retry(sessionId, failureSeq) },
+        resumeQueue: () => scopedConversation(sessions, sessionId).resumeQueue(),
         hooks: {
           stopShortcut,
           busyEnter: submissionPolicy.busyEnter,
@@ -613,11 +604,11 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     yield registerComposerBar()
   })
 
-  ctx.plugin(ConversationController, {
+  ctx.use(ConversationController, {
     input: inputHub,
     blocks: composerBlocks,
     maxConcurrentFileUploads: fileUploadLimit,
   })
-  ctx.plugin(todoDockEntry)
-  ctx.plugin(queueDockEntry)
+  ctx.use(todoDockEntry)
+  ctx.use(queueDockEntry)
 }

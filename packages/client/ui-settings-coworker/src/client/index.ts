@@ -38,7 +38,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export const NS = 'settings.coworker'
 
 /** Required services (cordis fiber inject). */
-export const inject = ['slots', 'locale', 'remote', 'remote.models', 'configForms', 'settingsSchema']
+export const inject = ['slots', 'locale', 'remote', 'remote:models', 'configForms', 'settingsSchema']
 
 /**
  * Mount the Coworker settings section while the Host serves any of its namespaces.

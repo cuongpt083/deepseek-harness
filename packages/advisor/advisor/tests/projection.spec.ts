@@ -17,7 +17,7 @@ async function setup(): Promise<{ ctx: Context; session: Session }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AdvisorService, { preset: '' })
+  await ctx.use(AdvisorService, { preset: '' })
   const session = await createLiveSession(ctx, { id: SessionId('advisor-projection') })
   return { ctx, session }
 }

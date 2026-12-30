@@ -27,12 +27,12 @@ id: 2026-12-17-graph-workflow-events
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "b5d4006073655c9e5ac7086ff139328776bef6cef2f6f9277273b4f7e80e2ce8"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "b4dd8c2bbdcd5248241b5bc287008a95b50c6021b48486ec14a87b4dd46cc6a3"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "021f525a87173e119fd4566f99ccc90021dd23347179e0203ca3e75be3601550"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "d73453d875db3f76b37a581bb567f60a2f7e865e3de08f04017c03160605a7ce"
     decision: same-version
   - root: "event:graph-workflow/graph-change-accepted"
     previous: null
@@ -83,12 +83,12 @@ changes:
     after: "d3303f2dc9ce328e7586a1e3f2b29bb38e420869effe59e56b919c019ad315cd"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "6f6874b57690ca7bf136133a8a71d20390914d1bfbe3ba6f52b0b40974c2dc61"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "a46106d710b062eed7e3a5dce18137100505421394f60953cfea448b4f61d85d"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "24535a411b27a6c916ca514df04659137281db4512f6a6be4ef0fdeb0d743a00"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "6408dd8586b4bedc09d7d267ee6bc10f25193644283a1e8a10516de17248f071"
     decision: same-version
 ```
 
@@ -100,7 +100,7 @@ changes:
 <a id="verification"></a>
 ## 验证
 
-pnpm exec vitest run packages/workflow/graph-workflow packages/workflow/tool-graph-workflow：37 个测试通过；pnpm run gen-persistence-catalog 重新生成了目录、已知事件类型与 schema 清单。
+pnpm exec vitest run packages/workflow/graph-workflow packages/workflow/tool-graph-workflow：61 个测试通过；pnpm run gen-persistence-catalog 重新生成了目录、已知事件类型与 schema 清单。
 
 <a id="dev-note"></a>
 ## 开发备注

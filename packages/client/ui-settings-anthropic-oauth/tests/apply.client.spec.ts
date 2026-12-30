@@ -59,7 +59,7 @@ function configForm() {
 
 async function bench() {
   const ctx = new Context()
-  await ctx.plugin(SlotRegistry).await()
+  await ctx.use(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   locale.setLocale('zh')
   ctx.provide('locale', locale)
@@ -76,11 +76,11 @@ async function bench() {
   // The real Client Remote mounts `remote.<namespace>` from a gateway fiber, not
   // the plugin's own ancestry; an ancestor-provided face would hide a missing inject.
   let remote: ScriptedRemote | undefined
-  const provider = ctx.plugin({
+  const provider = ctx.use({
     name: 'remote-provider',
     apply(scope) {
       remote = new ScriptedRemote(scope)
-      scope.provide('remote.anthropicOAuth', {
+      scope.provide('remote:anthropicOAuth', {
         watch: (signal: AbortSignal) => (async function* () {
           yield status
           await new Promise<void>((resolve) => { signal.addEventListener('abort', () => { resolve() }, { once: true }) })
@@ -119,7 +119,7 @@ describe('ui-settings-anthropic-oauth apply', () => {
     declareRoot(slots)
     const unmount = vi.fn(async () => {})
     const mount = vi.spyOn(remote, '$mount').mockResolvedValue(unmount)
-    const fiber = ctx.plugin({ inject: [...inject], apply })
+    const fiber = ctx.use({ inject: [...inject], apply })
     await fiber.await()
     await vi.waitFor(() => {
       expect(slots.entries('settings.section')).toHaveLength(1)

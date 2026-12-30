@@ -26,6 +26,8 @@
     {
       "path": "../store"
     },
+    { "path": "../ui-model-selection" },
+    { "path": "../ui-plugin-manager/tsconfig.client.json" },
     {
       "path": "../ui-primitives"
     },
@@ -43,6 +45,9 @@
     },
     {
       "path": "../../api/gateway/tsconfig.client.json"
+    },
+    {
+      "path": "../../api/settings-controller"
     },
     {
       "path": "../product-analytics/tsconfig.client.json"

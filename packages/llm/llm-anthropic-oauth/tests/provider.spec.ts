@@ -34,10 +34,10 @@ async function host(config: Record<string, unknown> = {}): Promise<{ ctx: Contex
   dirs.push(dir)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
-  await ctx.plugin(AuthorizationService)
-  await ctx.plugin(LlmRuntime)
-  const plugin = ctx.plugin(AnthropicOAuthProvider, config)
+  await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+  await ctx.use(AuthorizationService)
+  await ctx.use(LlmRuntime)
+  const plugin = ctx.use(AnthropicOAuthProvider, config)
   await plugin
   const provider = ctx.anthropicOAuth
   return { ctx, provider, fiber: plugin }

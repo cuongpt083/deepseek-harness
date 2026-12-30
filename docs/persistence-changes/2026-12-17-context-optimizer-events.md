@@ -28,19 +28,19 @@ baseline: false
 changes:
   - root: "event:context/optimize"
     previous: null
-    after: "7cbb0acfa6fd5792724cb41da4f4c26116c17ae887c00c99d04b20b07a89b783"
+    after: "2cd84afaa81b236c87d50210ff286852b2d93ef2db659416666d7f6a0c790994"
     decision: same-version
 ```
 
 <a id="compatibility"></a>
 ## Compatibility
 
-Existing logs remain readable with the default empty optimizer projection and unchanged request derivation. Older readers refuse a log containing the ordinary `context/optimize` event before execution or tail repair, while logs that never enable the optimizer contain none. The new reader derives requests from older logs unchanged and reproduces each recorded optimizer decision byte-for-byte; reading state appends no events.
+Existing logs remain readable with the default empty optimizer projection and unchanged request derivation. Older readers refuse a log containing the ordinary `context/optimize` event before execution or tail repair, while logs that never enable the optimizer contain none. Recorded image references may carry the optional `attachment.coordinateSpace`; older logs without it retain their existing request text and derived decisions. The new reader derives requests from older logs unchanged and reproduces each recorded optimizer decision byte-for-byte; reading state appends no events.
 
 <a id="verification"></a>
 ## Verification
 
-pnpm exec vitest run packages/context/context-optimizer packages/context/context-wasted packages/session/session-format-catalog passes; pnpm run gen-persistence-catalog regenerates the catalog, known event types, and schema inventory; pnpm run verify-persistence-changes verifies this record.
+pnpm exec vitest run packages/context/context-optimizer packages/context/context-wasted packages/session/session-format-catalog: 58 tests passed; pnpm run gen-persistence-catalog regenerates the catalog, known event types, and schema inventory; pnpm run verify-persistence-changes verifies this record.
 
 <a id="dev-note"></a>
 ## Dev Note

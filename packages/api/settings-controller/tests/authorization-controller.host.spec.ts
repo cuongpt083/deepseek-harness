@@ -16,9 +16,9 @@ const KEY_TEXT = String(KEY)
 /** Mount the controller over the real authorization seam and an in-memory record store. */
 async function boot(provider: typeof MemoryCredentials = MemoryCredentials) {
   const ctx = new Context()
-  await ctx.plugin(provider)
-  await ctx.plugin(AuthorizationService)
-  await ctx.plugin(AuthorizationController)
+  await ctx.use(provider)
+  await ctx.use(AuthorizationService)
+  await ctx.use(AuthorizationController)
   return { ctx, controller: ctx.authorizationController }
 }
 
@@ -62,7 +62,7 @@ describe('authorization Remote namespace', () => {
 
   it('reports an absent authorization or credential service with an actionable configuration error', async () => {
     const ctx = new Context()
-    await ctx.plugin(AuthorizationController)
+    await ctx.use(AuthorizationController)
     const missingAuthorization = await ctx.authorizationController.status().catch((error: unknown) => error)
     expect(remoteErrorOf(missingAuthorization)).toMatchObject({
       code: 'gateway/internal',
@@ -70,7 +70,7 @@ describe('authorization Remote namespace', () => {
     })
     const noCredentials = new Context()
     noCredentials.provide('authorization', { list: () => [], describe: () => undefined } as never)
-    await noCredentials.plugin(AuthorizationController)
+    await noCredentials.use(AuthorizationController)
     const missingCredentials = await noCredentials.authorizationController.status().catch((error: unknown) => error)
     expect(remoteErrorOf(missingCredentials)).toMatchObject({
       code: 'gateway/internal',

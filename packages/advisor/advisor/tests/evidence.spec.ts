@@ -58,7 +58,7 @@ async function initRepo(): Promise<string> {
 async function subprocessContext(): Promise<Context> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(LocalSubprocessRuntime)
+  await ctx.use(LocalSubprocessRuntime)
   return ctx
 }
 
@@ -130,7 +130,7 @@ describe('manifest and evidence collection (AC-15, AC-25, AC-30)', () => {
     const deps = new Context()
     onTestFinished(async () => { await deps.fiber.dispose() })
     await mountAgentLoopTestDependencies(deps)
-    await deps.plugin(LocalSubprocessRuntime)
+    await deps.use(LocalSubprocessRuntime)
     const session = await createLiveSession(deps, { id: SessionId('evidence-session'), meta: { cwd: root } })
     const config = resolveAdvisorConfig({
       preset: '',

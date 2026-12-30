@@ -116,7 +116,7 @@ export class TokenMeter extends Service {
 
     // The Remote budget read model exists only where a Remote registry does;
     // deployments without Typert keep the meter and skip registration.
-    ctx.inject(['typert'], (typeCtx) => { typeCtx.plugin(ContextBudgetService) })
+    ctx.inject(['typert'], (typeCtx) => { typeCtx.use(ContextBudgetService) })
   }
 
   /**

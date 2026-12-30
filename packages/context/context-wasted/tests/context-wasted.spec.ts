@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
   createAssistantMessage,
@@ -26,17 +26,17 @@ async function setup(
   mountTool = true,
 ): Promise<{
   ctx: Context
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
   serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
   ctx.llm.registerAdapter(['mock'], new MockAdapter([]))
-  await ctx.plugin(AgentLoop, {})
-  const serviceFiber = await ctx.plugin(ContextWastedService, config)
-  if (mountTool) await ctx.plugin(ToolContextWasted)
-  const agent = await ctx.agentLoop.create(
+  await ctx.use(AgentLoop, {})
+  const serviceFiber = await ctx.use(ContextWastedService, config)
+  if (mountTool) await ctx.use(ToolContextWasted)
+  const agent = await createTestAgent(ctx,
     brandString<SessionId>(`wasted-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'mock' },
   )

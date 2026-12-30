@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import { SessionId } from '@deepseek-ai/dsh-session'
@@ -11,15 +11,15 @@ import * as ToolAdvisor from '../src/index.ts'
 
 async function setup(preset = ''): Promise<{
   ctx: Context
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(AgentLoop, {})
-  await ctx.plugin(AdvisorService, { preset })
-  await ctx.plugin(ToolAdvisor, { toolName: 'advisor' })
-  const agent = await ctx.agentLoop.create(SessionId(`tool-advisor-${Math.random().toString(36).slice(2)}`), {})
+  await ctx.use(AgentLoop, {})
+  await ctx.use(AdvisorService, { preset })
+  await ctx.use(ToolAdvisor, { toolName: 'advisor' })
+  const agent = await createTestAgent(ctx, SessionId(`tool-advisor-${Math.random().toString(36).slice(2)}`), {})
   return { ctx, agent }
 }
 
@@ -43,8 +43,8 @@ describe('dsh-tool-advisor', () => {
     const ctx = new Context()
     onTestFinished(async () => { await ctx.fiber.dispose() })
     await mountAgentLoopTestDependencies(ctx)
-    await ctx.plugin(AdvisorService, { preset: '' })
-    await ctx.plugin(ToolAdvisor, { toolName: 'ask_advisor' })
+    await ctx.use(AdvisorService, { preset: '' })
+    await ctx.use(ToolAdvisor, { toolName: 'ask_advisor' })
     expect(ctx.tools.get('ask_advisor')).toBeDefined()
     expect(ctx.tools.get('advisor')).toBeUndefined()
   })

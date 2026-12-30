@@ -38,7 +38,7 @@ async function storage(): Promise<{ oauth: AnthropicOAuth; now: () => number; se
   dirs.push(dir)
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+  await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
   let current = 1_000_000
   const oauth = new AnthropicOAuth(ctx.credentials, { now: () => current })
   return { oauth, now: () => current, setNow: (value) => { current = value } }
@@ -133,7 +133,7 @@ describe('credential lifecycle', () => {
     dirs.push(dir)
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+    await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
     const events: Array<[string, AnthropicToken | undefined]> = []
     const refresh = vi.fn(async (refreshToken: string) => {
       expect(refreshToken).toBe('r1')
@@ -164,7 +164,7 @@ describe('credential lifecycle', () => {
     dirs.push(dir)
     const ctx = new Context()
     contexts.push(ctx)
-    await ctx.plugin(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
+    await ctx.use(LocalCredentialProvider, { path: join(dir, '.credentials.yaml'), watch: false })
     let current = 1_000_000
     const rotating = new AnthropicOAuth(ctx.credentials, { now: () => current })
     rotating.recordRotatedAccessToken('old', 'new')

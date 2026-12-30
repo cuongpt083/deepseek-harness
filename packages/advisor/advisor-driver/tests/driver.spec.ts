@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createUserMessage, HarnessError } from '@deepseek-ai/dsh-llm'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
@@ -25,20 +25,20 @@ async function setup(
 ): Promise<{
   ctx: Context
   adapter: MockAdapter
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
-  await ctx.plugin(AgentLoop, {})
-  await ctx.plugin(AdvisorService, {
+  await ctx.use(AgentLoop, {})
+  await ctx.use(AdvisorService, {
     preset: 'strong',
     models: { strong: { provider: 'mock', model: 'strong-model' } },
     ...config,
   })
-  await ctx.plugin(ToolAdvisor, { toolName: 'advisor' })
+  await ctx.use(ToolAdvisor, { toolName: 'advisor' })
   ctx.tools.register(defineTool({
     name: 'write_file',
     host: 'independent',
@@ -75,8 +75,8 @@ async function setup(
       return 'goal updated'
     },
   }))
-  await ctx.plugin(AdvisorDriver, {})
-  const agent = await ctx.agentLoop.create(
+  await ctx.use(AdvisorDriver, {})
+  const agent = await createTestAgent(ctx,
     SessionId(`driver-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'executor-model' },
   )

@@ -21,7 +21,7 @@ class RetentionAdapter extends LlmAdapter {
 async function harness(capabilities?: LlmCacheCapabilities): Promise<Context> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  await ctx.plugin(LlmRuntime)
+  await ctx.use(LlmRuntime)
   ctx.llm.registerAdapter(['route'], new RetentionAdapter(capabilities))
   return ctx
 }

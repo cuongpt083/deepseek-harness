@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
@@ -22,7 +22,7 @@ async function setup(
 ): Promise<{
   ctx: Context
   adapter: MockAdapter
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
   serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const ctx = new Context()
@@ -30,13 +30,13 @@ async function setup(
   await mountAgentLoopTestDependencies(ctx)
   const adapter = new MockAdapter(script)
   ctx.llm.registerAdapter(['mock'], adapter)
-  await ctx.plugin(AgentLoop, {})
-  const serviceFiber = await ctx.plugin(AdvisorService, {
+  await ctx.use(AgentLoop, {})
+  const serviceFiber = await ctx.use(AdvisorService, {
     preset: 'strong',
     models: { strong: { provider: 'mock', model: 'strong-model' } },
     ...config,
   })
-  const agent = await ctx.agentLoop.create(
+  const agent = await createTestAgent(ctx,
     brandString<SessionId>(`advisor-${Math.random().toString(36).slice(2)}`),
     { provider: 'mock', model: 'executor-model' },
   )

@@ -303,7 +303,9 @@ async function writeDraft(
   try {
     for (const file of fileList) {
       const target = await fs.resolve(join(bundlePath, file.path), { cwd, ...signal === undefined ? {} : { signal } })
-      await fs.writeText(target, file.content, { kind: 'createIfAbsent' }, signal, policy)
+      await fs.writeText(target, file.content, {
+        createMode: 0o644, expected: { kind: 'createIfAbsent' },
+      }, signal, policy)
       written.push(target)
       if (file.path === 'DISTILL_NOTES.md') notesPath = target.displayPath
     }

@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { createVolatile, updateVolatile } from '@deepseek-ai/cosmokit'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { LlmResolvedModelInfo } from '@deepseek-ai/dsh-llm'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
@@ -144,26 +144,26 @@ async function setup(
 ): Promise<{
   ctx: Context
   adapter: CapabilityAdapter
-  agent: Awaited<ReturnType<Context['agentLoop']['create']>>
+  agent: Awaited<ReturnType<typeof createTestAgent>>
   serviceFiber: Awaited<ReturnType<Context['plugin']>>
 }> {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(TokenMeter)
-  if (options.commands) await ctx.plugin(CommandRuntime)
+  await ctx.use(TokenMeter)
+  if (options.commands) await ctx.use(CommandRuntime)
   const adapter = new CapabilityAdapter(script)
   ctx.llm.registerAdapter(['anthropic-direct', 'openai', 'mock'], adapter)
-  await ctx.plugin(AgentLoop, {})
-  const serviceFiber = await ctx.plugin(CacheKeepWarmService, { tick_seconds: 3600, ...config })
-  const agent = await ctx.agentLoop.create(
+  await ctx.use(AgentLoop, {})
+  const serviceFiber = await ctx.use(CacheKeepWarmService, { tick_seconds: 3600, ...config })
+  const agent = await createTestAgent(ctx,
     brandString<SessionId>(`keepwarm-${Math.random().toString(36).slice(2)}`),
     { provider: options.provider ?? 'anthropic-direct', model: 'test-model' },
   )
   return { ctx, adapter, agent, serviceFiber }
 }
 
-async function warmSession(_ctx: Context, agent: Awaited<ReturnType<Context['agentLoop']['create']>>): Promise<void> {
+async function warmSession(_ctx: Context, agent: Awaited<ReturnType<typeof createTestAgent>>): Promise<void> {
   agent.followup(createUserMessage({ content: [{ type: 'text', text: 'hi' }], source: { kind: 'user' } }))
   await agent.whenIdle()
 }

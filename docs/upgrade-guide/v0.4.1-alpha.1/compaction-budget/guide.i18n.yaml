@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.4.1-alpha.1/compaction-budget/guide.md
+/:
+  en: ea8c2cfbe9f02679
+  zh: cb4478b4e28ebf45
+/compaction-budget-changes-the-default-trigger:
+  en: 9be0ccac4fb625d4
+  zh: 4f69fae9a74edf40
+/compaction-budget-changes-the-default-trigger/change:
+  en: 13c196486655b9ca
+  zh: ecfb13fb40ff5677
+/compaction-budget-changes-the-default-trigger/migration:
+  en: 583b993e5b6069e2
+  zh: 97d2389ce1f91166

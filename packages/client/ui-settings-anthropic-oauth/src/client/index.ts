@@ -36,7 +36,7 @@ export const inject = ['slots', 'locale', 'remote', 'configForms']
 /**
  * Register the Anthropic OAuth provider card and settings page once the Remote
  * namespace mounted by `apply` is available.
- * @param ctx - browser plugin scope carrying `remote.anthropicOAuth`.
+ * @param ctx - browser plugin scope carrying `remote:anthropicOAuth`.
  */
 function registerUi(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-anthropic-oauth: dictionaries')
@@ -65,7 +65,7 @@ function registerUi(ctx: ClientContext): void {
  */
 export async function apply(ctx: ClientContext): Promise<() => Promise<void>> {
   const unmountRemote = await ctx.remote.$mount(remote)
-  const ui = ctx.inject(['remote.anthropicOAuth', 'slots', 'locale', 'configForms'], registerUi)
+  const ui = ctx.inject(['remote:anthropicOAuth', 'slots', 'locale', 'configForms'], registerUi)
   try {
     await ui
   } catch (error) {

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-anthropic-oauth-bundle",
   "description": "Optional Anthropic OAuth and patcher bundle: Anthropic subscription provider, local patcher proxy, and Anthropic OAuth settings page",
-  "version": "0.3.0-rc.4",
+  "version": "0.4.1-alpha.1",
   "publishConfig": {
     "access": "public"
   },
