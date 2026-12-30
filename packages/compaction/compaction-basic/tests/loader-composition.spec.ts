@@ -69,6 +69,7 @@ describe('real Loader composition', () => {
       "- name: '@deepseek-ai/dsh-compaction-basic'",
       '  config:',
       '    budgetTokens: 160000',
+      '    retainTail: true',
       '    modelPolicies:',
       '      - provider: mock',
       '        model: large',
